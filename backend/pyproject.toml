@@ -1,0 +1,15 @@
+[project]
+name = "prakruti-backend"
+version = "0.1.0"
+description = "Prakruti backend scaffold"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.30.0"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
