@@ -8,13 +8,14 @@ from app.api.v1.forward_contract.router import router as forward_contract_router
 from app.api.v1.market.router import router as market_router
 from app.api.v1.recommendation.router import router as recommendation_router
 from app.api.v1.weather.router import router as weather_router
+from app.core.config import settings
 
 app = FastAPI(title="Prakruti Backend", version="0.1.0")
 
 
 @app.get("/health")
 def health_check() -> dict[str, str]:
-    return {"status": "ok"}
+    return {"status": "ok", "environment": settings.environment}
 
 
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
