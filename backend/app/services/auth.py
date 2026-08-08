@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from uuid import UUID
+
+from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.core.security import create_access_token, create_refresh_token, generate_otp, hash_otp, verify_otp_hash
+from app.repositories.auth import AuthRepository
+from app.schemas.auth import OTPResponse, TokenResponse, UserResponse
+
+
+class AuthService:
+    def __init__(self, db: Session) -> None:
+        self.repo = AuthRepository(db)
+        self.db = db
+
+    def request_otp(self, phone: str) -> OTPResponse:
+        if not phone or len(phone) < 7:
+            raise HTTPException(status_code=400, detail="phone is invalid")
+        otp = generate_otp()
+        otp_hash = hash_otp(otp)
+        expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+        self.repo.invalidate_otp_challenges(phone)
+        self.repo.save_otp_challenge(phone, otp_hash, expires_at)
+        self.db.commit()
+        return OTPResponse(message="OTP generated", phone=phone, debug_otp=otp)
+
+    def verify_otp(self, phone: str, otp: str) -> TokenResponse:
+        challenge = self.repo.get_latest_otp_challenge(phone)
+        if challenge is None or challenge.expires_at < datetime.now(timezone.utc):
+            raise HTTPException(status_code=401, detail="OTP expired or invalid")
+        if not verify_otp_hash(otp, challenge.otp_hash):
+            raise HTTPException(status_code=401, detail="OTP invalid")
+
+        user = self.repo.get_or_create_user(phone)
+        challenge.expires_at = datetime.now(timezone.utc)
+        access_token = create_access_token(str(user.id))
+        refresh_token = create_refresh_token(str(user.id))
+        expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+        self.repo.create_refresh_token(user.id, refresh_token, expires_at)
+        self.db.commit()
+
+        return TokenResponse(
+            access_token=access_token,
+            refresh_token=refresh_token,
+            user=UserResponse(
+                id=str(user.id),
+                phone=user.phone,
+                email=user.email,
+                full_name=user.full_name,
+                preferred_language=user.preferred_language,
+                role=user.role,
+                profile_photo=user.profile_photo,
+            ),
+        )
+
+    def refresh(self, refresh_token: str) -> TokenResponse:
+        token_record = self.repo.get_active_refresh_token(refresh_token)
+        if token_record is None or token_record.expires_at < datetime.now(timezone.utc):
+            raise HTTPException(status_code=401, detail="invalid refresh token")
+        user = self.repo.get_user_by_id(token_record.user_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="user not found")
+        access_token = create_access_token(str(user.id))
+        new_refresh_token = create_refresh_token(str(user.id))
+        token_record.token = new_refresh_token
+        token_record.expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+        self.db.commit()
+        return TokenResponse(
+            access_token=access_token,
+            refresh_token=new_refresh_token,
+            user=UserResponse(
+                id=str(user.id),
+                phone=user.phone,
+                email=user.email,
+                full_name=user.full_name,
+                preferred_language=user.preferred_language,
+                role=user.role,
+                profile_photo=user.profile_photo,
+            ),
+        )
+
+    def logout(self, refresh_token: str | None) -> dict[str, str]:
+        if refresh_token:
+            self.repo.revoke_refresh_token(refresh_token)
+            self.db.commit()
+        return {"message": "logged out"}
+
+    def get_me(self, user_id: UUID) -> UserResponse:
+        user = self.repo.get_user_by_id(user_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="user not found")
+        return UserResponse(
+            id=str(user.id),
+            phone=user.phone,
+            email=user.email,
+            full_name=user.full_name,
+            preferred_language=user.preferred_language,
+            role=user.role,
+            profile_photo=user.profile_photo,
+        )

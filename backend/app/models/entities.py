@@ -1,0 +1,228 @@
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .base import Base, SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin
+
+
+class OTPChallenge(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "otp_challenges"
+
+    phone: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    otp_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+
+
+class AuthToken(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "auth_tokens"
+
+    user_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    token: Mapped[str] = mapped_column(String(500), nullable=False, unique=True, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+
+    user: Mapped["User"] = relationship(back_populates="auth_tokens")
+
+
+class User(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
+    __tablename__ = "users"
+
+    phone: Mapped[str | None] = mapped_column(String(20), nullable=True, unique=True, index=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True, unique=True, index=True)
+    full_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    preferred_language: Mapped[str] = mapped_column(String(20), nullable=False, default="en")
+    role: Mapped[str] = mapped_column(String(20), nullable=False, default="farmer", index=True)
+    profile_photo: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    farmer_profile: Mapped["FarmerProfile | None"] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    farms: Mapped[list["Farm"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    recommendations: Mapped[list["Recommendation"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    conversations: Mapped[list["Conversation"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    auth_tokens: Mapped[list[AuthToken]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+
+class FarmerProfile(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
+    __tablename__ = "farmer_profiles"
+
+    user_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    district: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    taluk: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    village: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    soil_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    water_source: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    irrigation: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    preferred_crops: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+
+    user: Mapped[User] = relationship(back_populates="farmer_profile")
+
+
+class Farm(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
+    __tablename__ = "farms"
+
+    user_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    farm_name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    district: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    taluk: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    village: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    area: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    unit: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    soil_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    water_source: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    irrigation: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+    user: Mapped[User] = relationship(back_populates="farms")
+    recommendations: Mapped[list["Recommendation"]] = relationship(
+        back_populates="farm",
+        cascade="all, delete-orphan",
+    )
+    conversations: Mapped[list["Conversation"]] = relationship(
+        back_populates="farm",
+        cascade="all, delete-orphan",
+    )
+
+
+class Recommendation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "recommendations"
+
+    user_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    farm_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("farms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    season: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    weather_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    market_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    soil_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    recommendation_version: Mapped[str] = mapped_column(String(50), nullable=False, default="v1")
+    confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    reasoning_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+
+    user: Mapped[User] = relationship(back_populates="recommendations")
+    farm: Mapped[Farm] = relationship(back_populates="recommendations")
+    conversations: Mapped[list["Conversation"]] = relationship(
+        back_populates="recommendation",
+        cascade="all, delete-orphan",
+    )
+
+
+class Conversation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "conversations"
+
+    user_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    farm_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("farms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    recommendation_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("recommendations.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    user: Mapped[User] = relationship(back_populates="conversations")
+    farm: Mapped[Farm] = relationship(back_populates="conversations")
+    recommendation: Mapped[Recommendation | None] = relationship(back_populates="conversations")
+    messages: Mapped[list["ChatMessage"]] = relationship(
+        back_populates="conversation",
+        cascade="all, delete-orphan",
+    )
+
+
+class ChatMessage(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "chat_messages"
+
+    conversation_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("conversations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    role: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    tool_calls: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    references: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+
+    conversation: Mapped[Conversation] = relationship(back_populates="messages")
+
+
+class WeatherCache(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "weather_cache"
+
+    district: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    taluk: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    forecast_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    temperature: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    rainfall: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    humidity: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    wind_speed: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
+    source: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    ttl: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class MarketPrice(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "market_prices"
+
+    crop: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    mandi: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    district: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    arrival: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    msp: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    source: Mapped[str | None] = mapped_column(String(100), nullable=True)
