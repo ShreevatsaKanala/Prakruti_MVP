@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -28,6 +29,25 @@ def db_session(tmp_path: Path):
         Base.metadata.tables["farms"],
     ]
     Base.metadata.create_all(bind=engine, tables=tables)
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            """
+            CREATE TABLE recommendations (
+                id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                farm_id TEXT NOT NULL,
+                season TEXT NOT NULL,
+                weather_snapshot TEXT,
+                market_snapshot TEXT,
+                soil_snapshot TEXT,
+                recommendation_version TEXT NOT NULL,
+                confidence NUMERIC,
+                reasoning_json TEXT
+            )
+            """
+        )
     SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     session = SessionLocal()
     try:
@@ -96,6 +116,12 @@ def create_farm(client: TestClient, access_token: str, **overrides: object) -> s
     return response.json()["id"]
 
 
+def extract_recommendation_id(response: dict[str, object]) -> str:
+    recommendation_id = response["recommendation_id"]
+    assert isinstance(recommendation_id, str)
+    return recommendation_id
+
+
 def test_authenticated_recommendation_request_succeeds(client: TestClient) -> None:
     auth = authenticate(client, "9100000001")
     farm_id = create_farm(client, str(auth["access_token"]))
@@ -111,6 +137,23 @@ def test_authenticated_recommendation_request_succeeds(client: TestClient) -> No
     assert body["farm"]["id"] == farm_id
     assert body["engine_type"] == "rule-based-mvp"
     assert len(body["top_crops"]) == 3
+    assert extract_recommendation_id(body)
+
+
+def test_generated_response_contains_persisted_recommendation_id(client: TestClient) -> None:
+    auth = authenticate(client, "9100000012")
+    farm_id = create_farm(client, str(auth["access_token"]))
+
+    response = client.post(
+        "/api/v1/recommendation",
+        json={"farm_id": farm_id},
+        headers=auth_headers(str(auth["access_token"])),
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    recommendation_id = extract_recommendation_id(body)
+    assert recommendation_id != farm_id
 
 
 def test_unauthenticated_request_is_rejected(client: TestClient) -> None:
@@ -184,6 +227,95 @@ def test_response_follows_defined_schema(client: TestClient) -> None:
     }
     assert len(body["top_crops"]) == 3
     assert len({item["crop_name"] for item in body["top_crops"]}) == 3
+
+
+def test_generation_persists_record_and_history_returns_newest_first(client: TestClient) -> None:
+    auth = authenticate(client, "9100000013")
+    headers = auth_headers(str(auth["access_token"]))
+    first_farm = create_farm(client, str(auth["access_token"]), farm_name="First Farm")
+    second_farm = create_farm(client, str(auth["access_token"]), farm_name="Second Farm", soil_type="red")
+
+    first_response = client.post("/api/v1/recommendation", json={"farm_id": first_farm}, headers=headers)
+    second_response = client.post("/api/v1/recommendation", json={"farm_id": second_farm}, headers=headers)
+
+    assert first_response.status_code == 200
+    assert second_response.status_code == 200
+
+    history_response = client.get("/api/v1/recommendation/history", headers=headers)
+    assert history_response.status_code == 200
+    history = history_response.json()
+    assert len(history) >= 2
+    assert history[0]["recommendation_id"] == second_response.json()["recommendation_id"]
+    assert history[1]["recommendation_id"] == first_response.json()["recommendation_id"]
+
+
+def test_another_users_recommendations_are_not_visible_in_history(client: TestClient) -> None:
+    owner = authenticate(client, "9100000014")
+    intruder = authenticate(client, "9100000015")
+    owner_headers = auth_headers(str(owner["access_token"]))
+    intruder_headers = auth_headers(str(intruder["access_token"]))
+
+    owner_farm = create_farm(client, str(owner["access_token"]), farm_name="Owner Farm")
+    intruder_farm = create_farm(client, str(intruder["access_token"]), farm_name="Intruder Farm")
+
+    owner_rec = client.post("/api/v1/recommendation", json={"farm_id": owner_farm}, headers=owner_headers)
+    intruder_rec = client.post("/api/v1/recommendation", json={"farm_id": intruder_farm}, headers=intruder_headers)
+
+    assert owner_rec.status_code == 200
+    assert intruder_rec.status_code == 200
+
+    owner_history = client.get("/api/v1/recommendation/history", headers=owner_headers)
+    owner_ids = {item["recommendation_id"] for item in owner_history.json()}
+    assert intruder_rec.json()["recommendation_id"] not in owner_ids
+
+
+def test_single_recommendation_retrieval_works(client: TestClient) -> None:
+    auth = authenticate(client, "9100000016")
+    headers = auth_headers(str(auth["access_token"]))
+    farm_id = create_farm(client, str(auth["access_token"]), farm_name="Lookup Farm")
+    create_response = client.post("/api/v1/recommendation", json={"farm_id": farm_id}, headers=headers)
+    recommendation_id = create_response.json()["recommendation_id"]
+
+    response = client.get(f"/api/v1/recommendation/{recommendation_id}", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["recommendation_id"] == recommendation_id
+
+
+def test_another_users_recommendation_returns_404(client: TestClient) -> None:
+    owner = authenticate(client, "9100000017")
+    intruder = authenticate(client, "9100000018")
+    owner_headers = auth_headers(str(owner["access_token"]))
+    intruder_headers = auth_headers(str(intruder["access_token"]))
+    farm_id = create_farm(client, str(owner["access_token"]), farm_name="Private Recommendation Farm")
+    recommendation_id = client.post("/api/v1/recommendation", json={"farm_id": farm_id}, headers=owner_headers).json()["recommendation_id"]
+
+    response = client.get(f"/api/v1/recommendation/{recommendation_id}", headers=intruder_headers)
+
+    assert response.status_code == 404
+
+
+def test_nonexistent_recommendation_returns_404(client: TestClient) -> None:
+    auth = authenticate(client, "9100000019")
+
+    response = client.get(
+        "/api/v1/recommendation/00000000-0000-0000-0000-000000000000",
+        headers=auth_headers(str(auth["access_token"])),
+    )
+
+    assert response.status_code == 404
+
+
+def test_unauthenticated_history_is_rejected(client: TestClient) -> None:
+    response = client.get("/api/v1/recommendation/history")
+
+    assert response.status_code == 401
+
+
+def test_unauthenticated_single_retrieval_is_rejected(client: TestClient) -> None:
+    response = client.get("/api/v1/recommendation/00000000-0000-0000-0000-000000000000")
+
+    assert response.status_code == 401
 
 
 def test_recommendation_service_is_invoked(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

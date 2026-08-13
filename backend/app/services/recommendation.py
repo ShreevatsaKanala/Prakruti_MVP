@@ -3,12 +3,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.repositories.farms import FarmRepository
+from app.repositories.recommendation import RecommendationRepository
 from app.schemas.recommendation import CropRecommendationItem, FarmSnapshot, RecommendationResponse
 
 
@@ -41,13 +42,44 @@ class RecommendationService:
     def __init__(self, db: Session) -> None:
         self.db = db
         self.farm_repo = FarmRepository(db)
+        self.repo = RecommendationRepository(db)
 
     def generate_recommendation(self, *, user_id: UUID, farm_id: UUID) -> RecommendationResponse:
         farm = self.farm_repo.get_by_id(farm_id=farm_id, user_id=user_id)
         if farm is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Farm not found")
 
-        farm_snapshot = FarmSnapshot(
+        farm_snapshot = self._build_farm_snapshot(farm)
+        structured_result, confidence = self._build_structured_result(farm_snapshot, farm)
+        record = self.repo.create(
+            user_id=user_id,
+            farm_id=farm.id,
+            season="current",
+            recommendation_version=RULE_VERSION,
+            confidence=confidence,
+            reasoning_json=structured_result,
+            soil_snapshot={
+                "soil_type": farm.soil_type,
+                "water_source": farm.water_source,
+                "irrigation": farm.irrigation,
+            },
+        )
+        self.db.commit()
+        self.db.refresh(record)
+        return self._record_to_response(record)
+
+    def list_recommendations(self, *, user_id: UUID, limit: int = 10) -> list[RecommendationResponse]:
+        records = self.repo.list_for_user(user_id=user_id, limit=limit)
+        return [self._record_to_response(record) for record in records]
+
+    def get_recommendation(self, *, user_id: UUID, recommendation_id: UUID) -> RecommendationResponse:
+        record = self.repo.get_by_id(user_id=user_id, recommendation_id=recommendation_id)
+        if record is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recommendation not found")
+        return self._record_to_response(record)
+
+    def _build_farm_snapshot(self, farm) -> FarmSnapshot:
+        return FarmSnapshot(
             id=str(farm.id),
             farm_name=farm.farm_name,
             district=farm.district,
@@ -62,6 +94,7 @@ class RecommendationService:
             irrigation=farm.irrigation,
         )
 
+    def _build_structured_result(self, farm_snapshot: FarmSnapshot, farm) -> tuple[dict[str, object], Decimal]:
         scored_crops = [self._score_crop(profile, farm) for profile in CROP_PROFILES]
         scored_crops.sort(key=lambda item: (-item["score"], item["crop_name"]))
 
@@ -69,26 +102,47 @@ class RecommendationService:
         alternatives = [item["crop_name"] for item in scored_crops[3:6]]
         confidence = self._confidence_from_scores(top_three)
 
-        return RecommendationResponse(
-            recommendation_id=str(uuid4()),
-            farm=farm_snapshot,
-            engine_type=ENGINE_TYPE,
-            rule_version=RULE_VERSION,
-            confidence=confidence,
-            generated_at=datetime.now(timezone.utc),
-            top_crops=[
-                CropRecommendationItem(
-                    rank=index + 1,
-                    crop_name=item["crop_name"],
-                    score=item["score"],
-                    profit_estimate_band=item["profit_estimate_band"],
-                    weather_risk=item["weather_risk"],
-                    explanation=item["explanation"],
-                )
+        payload = {
+            "engine_type": ENGINE_TYPE,
+            "rule_version": RULE_VERSION,
+            "confidence": str(confidence),
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "farm": farm_snapshot.model_dump(mode="json"),
+            "top_crops": [
+                {
+                    "rank": index + 1,
+                    "crop_name": item["crop_name"],
+                    "score": item["score"],
+                    "profit_estimate_band": item["profit_estimate_band"],
+                    "weather_risk": item["weather_risk"],
+                    "explanation": item["explanation"],
+                }
                 for index, item in enumerate(top_three)
             ],
-            alternatives=alternatives,
-            notes="Rule-based MVP recommendation using farm profile only. Not ML-based.",
+            "alternatives": alternatives,
+            "notes": "Rule-based MVP recommendation using farm profile only. Not ML-based.",
+        }
+        return payload, confidence
+
+    def _record_to_response(self, record) -> RecommendationResponse:
+        payload = dict(record.reasoning_json or {})
+        farm_payload = payload.get("farm")
+        if not isinstance(farm_payload, dict):
+            farm_payload = self._build_farm_snapshot(record.farm).model_dump(mode="json")
+
+        return RecommendationResponse(
+            recommendation_id=str(record.id),
+            farm=FarmSnapshot.model_validate(farm_payload),
+            engine_type=str(payload.get("engine_type") or ENGINE_TYPE),
+            rule_version=str(payload.get("rule_version") or record.recommendation_version),
+            confidence=record.confidence if record.confidence is not None else Decimal(str(payload.get("confidence", "0.00"))),
+            generated_at=record.created_at,
+            top_crops=[
+                CropRecommendationItem.model_validate(item)
+                for item in (payload.get("top_crops") or [])
+            ],
+            alternatives=list(payload.get("alternatives") or []),
+            notes=str(payload.get("notes") or "Rule-based MVP recommendation using farm profile only. Not ML-based."),
         )
 
     def _score_crop(self, profile: CropProfile, farm) -> dict[str, object]:
