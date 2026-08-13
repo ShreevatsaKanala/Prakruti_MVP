@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from uuid import UUID
 
 from sqlalchemy import select
@@ -37,5 +38,5 @@ class FarmRepository:
         return farm
 
     def delete(self, farm: Farm) -> None:
-        farm.deleted_at = farm.updated_at
+        farm.deleted_at = datetime.now(timezone.utc)
         self.db.flush()

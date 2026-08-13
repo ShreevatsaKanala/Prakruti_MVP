@@ -16,6 +16,12 @@ class AuthService:
         self.repo = AuthRepository(db)
         self.db = db
 
+    @staticmethod
+    def _ensure_utc(dt: datetime) -> datetime:
+        if dt.tzinfo is None:
+            return dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+
     def request_otp(self, phone: str) -> OTPResponse:
         if not phone or len(phone) < 7:
             raise HTTPException(status_code=400, detail="phone is invalid")
@@ -29,7 +35,7 @@ class AuthService:
 
     def verify_otp(self, phone: str, otp: str) -> TokenResponse:
         challenge = self.repo.get_latest_otp_challenge(phone)
-        if challenge is None or challenge.expires_at < datetime.now(timezone.utc):
+        if challenge is None or self._ensure_utc(challenge.expires_at) < datetime.now(timezone.utc):
             raise HTTPException(status_code=401, detail="OTP expired or invalid")
         if not verify_otp_hash(otp, challenge.otp_hash):
             raise HTTPException(status_code=401, detail="OTP invalid")
@@ -58,7 +64,7 @@ class AuthService:
 
     def refresh(self, refresh_token: str) -> TokenResponse:
         token_record = self.repo.get_active_refresh_token(refresh_token)
-        if token_record is None or token_record.expires_at < datetime.now(timezone.utc):
+        if token_record is None or self._ensure_utc(token_record.expires_at) < datetime.now(timezone.utc):
             raise HTTPException(status_code=401, detail="invalid refresh token")
         user = self.repo.get_user_by_id(token_record.user_id)
         if user is None:

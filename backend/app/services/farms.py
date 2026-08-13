@@ -15,16 +15,11 @@ class FarmService:
         self.repo = FarmRepository(db)
 
     def create_farm(self, *, user_id: UUID, payload: FarmCreateRequest) -> FarmResponse:
-        data = payload.model_dump(exclude_unset=True)
+        data = payload.model_dump()
         farm = self.repo.create(user_id=user_id, data=data)
         self.db.commit()
-        return FarmResponse(
-            id=str(farm.id),
-            user_id=str(farm.user_id),
-            created_at=farm.created_at,
-            updated_at=farm.updated_at,
-            **self._serialize_farm(farm),
-        )
+        self.db.refresh(farm)
+        return self._to_response(farm)
 
     def list_farms(self, *, user_id: UUID) -> list[FarmResponse]:
         farms = self.repo.list_for_user(user_id=user_id)
@@ -41,12 +36,13 @@ class FarmService:
         if farm is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Farm not found")
 
-        data = payload.model_dump(exclude_unset=True, exclude_none=True)
+        data = payload.model_dump(exclude_unset=True)
         if not data:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="No fields provided")
 
         self.repo.update(farm, data)
         self.db.commit()
+        self.db.refresh(farm)
         return self._to_response(farm)
 
     def delete_farm(self, *, user_id: UUID, farm_id: UUID) -> dict[str, str]:
@@ -70,17 +66,14 @@ class FarmService:
     def _serialize_farm(self, farm) -> dict[str, object]:
         return {
             "farm_name": farm.farm_name,
-            "village": farm.village,
-            "taluk": farm.taluk,
             "district": farm.district,
-            "state": farm.state,
-            "country": farm.country,
+            "taluk": farm.taluk,
+            "village": farm.village,
             "latitude": farm.latitude,
             "longitude": farm.longitude,
-            "total_area": farm.total_area,
-            "cultivated_area": farm.cultivated_area,
-            "irrigation_type": farm.irrigation_type,
+            "area": farm.area,
+            "unit": farm.unit,
             "soil_type": farm.soil_type,
-            "primary_crop": farm.primary_crop,
-            "secondary_crop": farm.secondary_crop,
+            "water_source": farm.water_source,
+            "irrigation": farm.irrigation,
         }
