@@ -40,6 +40,7 @@ class CropRecommendationItem(BaseModel):
 
 class WeatherContext(BaseModel):
     available: bool
+    stale: bool = False
     risk: str
     summary: str
     snapshot: dict[str, Any] | None = None
@@ -47,6 +48,7 @@ class WeatherContext(BaseModel):
 
 class MarketContext(BaseModel):
     available: bool
+    stale: bool = False
     risk: str
     summary: str
     snapshot: dict[str, Any] | None = None

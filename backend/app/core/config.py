@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     jwt_access_token_ttl_minutes: int = 15
     jwt_refresh_token_ttl_days: int = 7
     environment: str = "development"
+    weather_provider: str = "mock"
+    market_provider: str = "mock"
+    openweather_api_key: str | None = None
+    data_gov_in_api_key: str | None = None
+    weather_cache_ttl_seconds: int = 3600
+    market_cache_ttl_seconds: int = 86400
+    provider_http_timeout_seconds: float = 10.0
 
 
 settings = Settings()

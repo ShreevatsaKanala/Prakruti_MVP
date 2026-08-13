@@ -170,6 +170,7 @@ class RecommendationService:
         if not isinstance(weather_payload, dict):
             weather_payload = {
                 "available": record.weather_snapshot is not None,
+                "stale": False,
                 "risk": "unavailable" if record.weather_snapshot is None else "low",
                 "summary": "Weather data unavailable for this recommendation." if record.weather_snapshot is None else "Weather data persisted with this recommendation.",
                 "snapshot": record.weather_snapshot,
@@ -179,6 +180,7 @@ class RecommendationService:
         if not isinstance(market_payload, dict):
             market_payload = {
                 "available": record.market_snapshot is not None,
+                "stale": False,
                 "risk": "unavailable" if record.market_snapshot is None else "mixed",
                 "summary": "Market data unavailable for this recommendation." if record.market_snapshot is None else "Market data persisted with this recommendation.",
                 "snapshot": record.market_snapshot,
