@@ -10,7 +10,15 @@ from sqlalchemy.orm import Session
 
 from app.repositories.farms import FarmRepository
 from app.repositories.recommendation import RecommendationRepository
-from app.schemas.recommendation import CropRecommendationItem, FarmSnapshot, RecommendationResponse
+from app.schemas.recommendation import (
+    CropRecommendationItem,
+    FarmSnapshot,
+    MarketContext,
+    RecommendationResponse,
+    WeatherContext,
+)
+from app.services.market import MarketService
+from app.services.weather import WeatherService
 
 
 RULE_VERSION = "rule-based-mvp-v1"
@@ -43,6 +51,8 @@ class RecommendationService:
         self.db = db
         self.farm_repo = FarmRepository(db)
         self.repo = RecommendationRepository(db)
+        self.weather_service = WeatherService(db)
+        self.market_service = MarketService(db)
 
     def generate_recommendation(self, *, user_id: UUID, farm_id: UUID) -> RecommendationResponse:
         farm = self.farm_repo.get_by_id(farm_id=farm_id, user_id=user_id)
@@ -50,14 +60,31 @@ class RecommendationService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Farm not found")
 
         farm_snapshot = self._build_farm_snapshot(farm)
-        structured_result, confidence = self._build_structured_result(farm_snapshot, farm)
+        weather_context = self.weather_service.build_context(
+            district=farm.district,
+            taluk=farm.taluk,
+            latitude=farm.latitude,
+            longitude=farm.longitude,
+        )
+        market_context = self.market_service.build_context(
+            district=farm.district,
+            crop_names=[profile.name for profile in CROP_PROFILES],
+        )
+        structured_result, confidence = self._build_structured_result(
+            farm_snapshot,
+            farm,
+            weather_context,
+            market_context,
+        )
         record = self.repo.create(
             user_id=user_id,
             farm_id=farm.id,
-            season="current",
+            season=self._season_from_weather(weather_context),
             recommendation_version=RULE_VERSION,
             confidence=confidence,
             reasoning_json=structured_result,
+            weather_snapshot=weather_context.snapshot,
+            market_snapshot=market_context.snapshot,
             soil_snapshot={
                 "soil_type": farm.soil_type,
                 "water_source": farm.water_source,
@@ -94,8 +121,14 @@ class RecommendationService:
             irrigation=farm.irrigation,
         )
 
-    def _build_structured_result(self, farm_snapshot: FarmSnapshot, farm) -> tuple[dict[str, object], Decimal]:
-        scored_crops = [self._score_crop(profile, farm) for profile in CROP_PROFILES]
+    def _build_structured_result(
+        self,
+        farm_snapshot: FarmSnapshot,
+        farm,
+        weather_context: WeatherContext,
+        market_context: MarketContext,
+    ) -> tuple[dict[str, object], Decimal]:
+        scored_crops = [self._score_crop(profile, farm, weather_context, market_context) for profile in CROP_PROFILES]
         scored_crops.sort(key=lambda item: (-item["score"], item["crop_name"]))
 
         top_three = scored_crops[:3]
@@ -108,6 +141,8 @@ class RecommendationService:
             "confidence": str(confidence),
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "farm": farm_snapshot.model_dump(mode="json"),
+            "weather": weather_context.model_dump(mode="json"),
+            "market": market_context.model_dump(mode="json"),
             "top_crops": [
                 {
                     "rank": index + 1,
@@ -115,12 +150,13 @@ class RecommendationService:
                     "score": item["score"],
                     "profit_estimate_band": item["profit_estimate_band"],
                     "weather_risk": item["weather_risk"],
+                    "market_risk": item["market_risk"],
                     "explanation": item["explanation"],
                 }
                 for index, item in enumerate(top_three)
             ],
             "alternatives": alternatives,
-            "notes": "Rule-based MVP recommendation using farm profile only. Not ML-based.",
+            "notes": self._notes_from_context(weather_context, market_context),
         }
         return payload, confidence
 
@@ -129,6 +165,24 @@ class RecommendationService:
         farm_payload = payload.get("farm")
         if not isinstance(farm_payload, dict):
             farm_payload = self._build_farm_snapshot(record.farm).model_dump(mode="json")
+
+        weather_payload = payload.get("weather")
+        if not isinstance(weather_payload, dict):
+            weather_payload = {
+                "available": record.weather_snapshot is not None,
+                "risk": "unavailable" if record.weather_snapshot is None else "low",
+                "summary": "Weather data unavailable for this recommendation." if record.weather_snapshot is None else "Weather data persisted with this recommendation.",
+                "snapshot": record.weather_snapshot,
+            }
+
+        market_payload = payload.get("market")
+        if not isinstance(market_payload, dict):
+            market_payload = {
+                "available": record.market_snapshot is not None,
+                "risk": "unavailable" if record.market_snapshot is None else "mixed",
+                "summary": "Market data unavailable for this recommendation." if record.market_snapshot is None else "Market data persisted with this recommendation.",
+                "snapshot": record.market_snapshot,
+            }
 
         return RecommendationResponse(
             recommendation_id=str(record.id),
@@ -143,9 +197,17 @@ class RecommendationService:
             ],
             alternatives=list(payload.get("alternatives") or []),
             notes=str(payload.get("notes") or "Rule-based MVP recommendation using farm profile only. Not ML-based."),
+            weather=WeatherContext.model_validate(weather_payload),
+            market=MarketContext.model_validate(market_payload),
         )
 
-    def _score_crop(self, profile: CropProfile, farm) -> dict[str, object]:
+    def _score_crop(
+        self,
+        profile: CropProfile,
+        farm,
+        weather_context: WeatherContext,
+        market_context: MarketContext,
+    ) -> dict[str, object]:
         score = 40
         soil = self._normalize(farm.soil_type)
         irrigation = self._normalize(farm.irrigation)
@@ -175,8 +237,10 @@ class RecommendationService:
             if area < 3 and profile.small_area_bonus:
                 score += profile.small_area_bonus
 
+        weather_adjustment, weather_risk, weather_summary = self._weather_adjustment(profile, weather_context, irrigation, water_source)
+        market_adjustment, market_risk, market_summary = self._market_adjustment(profile, market_context)
+        score += weather_adjustment + market_adjustment
         score = max(0, min(100, score))
-        weather_risk = self._weather_risk(profile, irrigation, water_source)
         profit_band = profile.profit_band
 
         explanation_parts = [
@@ -188,6 +252,8 @@ class RecommendationService:
             explanation_parts.append(f"and irrigation is {irrigation}")
         if water_source:
             explanation_parts.append(f"with water source {water_source}")
+        explanation_parts.append(f"weather context is {weather_summary}")
+        explanation_parts.append(f"market context is {market_summary}")
         explanation_parts.append("in a deterministic rule-based MVP model")
 
         return {
@@ -195,10 +261,141 @@ class RecommendationService:
             "score": score,
             "profit_estimate_band": profit_band,
             "weather_risk": weather_risk,
+            "market_risk": market_risk,
             "explanation": "; ".join(explanation_parts),
         }
 
-    def _weather_risk(self, profile: CropProfile, irrigation: str | None, water_source: str | None) -> str:
+    def _weather_adjustment(
+        self,
+        profile: CropProfile,
+        weather_context: WeatherContext,
+        irrigation: str | None,
+        water_source: str | None,
+    ) -> tuple[int, str, str]:
+        if not weather_context.available or not isinstance(weather_context.snapshot, dict):
+            return 0, "unavailable", "weather data was unavailable"
+
+        snapshot = weather_context.snapshot
+        temperature = self._decimal(snapshot.get("temperature"))
+        rainfall = self._decimal(snapshot.get("rainfall"))
+        humidity = self._decimal(snapshot.get("humidity"))
+
+        adjustment = 0
+        notes: list[str] = []
+
+        if temperature is not None:
+            if Decimal("22") <= temperature <= Decimal("32"):
+                adjustment += 5
+                notes.append(f"temperature {temperature}C is favorable")
+            elif Decimal("18") <= temperature <= Decimal("36"):
+                adjustment += 2
+                notes.append(f"temperature {temperature}C is acceptable")
+            else:
+                adjustment -= 4
+                notes.append(f"temperature {temperature}C is stressful")
+
+        if rainfall is not None:
+            if profile.water_need == "high":
+                if rainfall >= Decimal("5"):
+                    adjustment += 5
+                    notes.append(f"rainfall {rainfall}mm supports high water demand")
+                elif rainfall >= Decimal("1"):
+                    adjustment += 1
+                    notes.append(f"rainfall {rainfall}mm is limited for high water demand")
+                else:
+                    adjustment -= 5
+                    notes.append(f"rainfall {rainfall}mm is too low for high water demand")
+            elif profile.water_need == "medium":
+                if Decimal("1") <= rainfall <= Decimal("8"):
+                    adjustment += 4
+                    notes.append(f"rainfall {rainfall}mm suits medium water demand")
+                elif rainfall == 0:
+                    adjustment -= 3
+                    notes.append("rainfall is absent")
+                else:
+                    adjustment -= 1
+                    notes.append(f"rainfall {rainfall}mm is somewhat heavy")
+            else:
+                if rainfall <= Decimal("3"):
+                    adjustment += 4
+                    notes.append(f"rainfall {rainfall}mm suits low water demand")
+                elif rainfall <= Decimal("8"):
+                    adjustment += 1
+                    notes.append(f"rainfall {rainfall}mm is acceptable for low water demand")
+                else:
+                    adjustment -= 4
+                    notes.append(f"rainfall {rainfall}mm is heavy for low water demand")
+
+        if humidity is not None:
+            if Decimal("45") <= humidity <= Decimal("85"):
+                adjustment += 1
+                notes.append(f"humidity {humidity}% is balanced")
+            elif humidity < Decimal("35") or humidity > Decimal("90"):
+                adjustment -= 1
+                notes.append(f"humidity {humidity}% is stressful")
+
+        if irrigation in {"drip", "sprinkler"}:
+            adjustment += 1
+        if water_source in {"canal", "tank", "river", "borewell", "well"}:
+            adjustment += 1
+
+        if adjustment >= 6:
+            risk = "low"
+        elif adjustment >= 1:
+            risk = "medium"
+        else:
+            risk = "high"
+
+        summary = ", ".join(notes) if notes else "weather conditions were evaluated"
+        return adjustment, risk, summary
+
+    def _market_adjustment(self, profile: CropProfile, market_context: MarketContext) -> tuple[int, str, str]:
+        if not market_context.available or not isinstance(market_context.snapshot, dict):
+            return 0, "unavailable", "market data was unavailable"
+
+        records = market_context.snapshot.get("records")
+        if not isinstance(records, dict):
+            return 0, "unavailable", "market data was unavailable"
+
+        record = records.get(profile.name)
+        if not isinstance(record, dict):
+            return 0, "unavailable", "market data was unavailable for this crop"
+
+        price = self._decimal(record.get("price"))
+        msp = self._decimal(record.get("msp"))
+        price_band = str(record.get("price_band") or "unavailable")
+        if price is None or msp is None or msp <= 0:
+            return 0, "limited", f"market data exists for {profile.name} but price support is incomplete"
+
+        spread = (price - msp) / msp
+        if spread >= Decimal("0.20"):
+            return 6, "supportive", f"price {price} is well above msp {msp}"
+        if spread >= Decimal("0.05"):
+            return 4, "supportive", f"price {price} is above msp {msp}"
+        if spread >= Decimal("0.00"):
+            return 2, "neutral", f"price {price} is near msp {msp}"
+        if spread >= Decimal("-0.10"):
+            return -1, "weak", f"price {price} is slightly below msp {msp}"
+        return -4, "weak", f"price {price} is below msp {msp}"
+
+    def _notes_from_context(self, weather_context: WeatherContext, market_context: MarketContext) -> str:
+        weather_note = weather_context.summary if weather_context.available else "Weather data was unavailable."
+        market_note = market_context.summary if market_context.available else "Market data was unavailable."
+        return f"{weather_note} {market_note}"
+
+    def _season_from_weather(self, weather_context: WeatherContext) -> str:
+        if not weather_context.available or not isinstance(weather_context.snapshot, dict):
+            return "unavailable"
+        forecast_date = weather_context.snapshot.get("forecast_date")
+        if not isinstance(forecast_date, str):
+            return "current"
+        if "-" in forecast_date:
+            month = int(forecast_date[5:7])
+            if month in {6, 7, 8, 9}:
+                return "kharif"
+            if month in {10, 11, 12}:
+                return "rabi"
+        return "current"
         if profile.water_need == "high" and irrigation not in {"drip", "sprinkler", "flood"} and water_source not in {
             "canal",
             "tank",
@@ -223,3 +420,8 @@ class RecommendationService:
             return None
         text = str(value).strip().lower()
         return text or None
+
+    def _decimal(self, value: object) -> Decimal | None:
+        if value is None:
+            return None
+        return Decimal(str(value))

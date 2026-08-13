@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Any
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
@@ -37,6 +38,20 @@ class CropRecommendationItem(BaseModel):
     explanation: str = Field(..., min_length=1)
 
 
+class WeatherContext(BaseModel):
+    available: bool
+    risk: str
+    summary: str
+    snapshot: dict[str, Any] | None = None
+
+
+class MarketContext(BaseModel):
+    available: bool
+    risk: str
+    summary: str
+    snapshot: dict[str, Any] | None = None
+
+
 class RecommendationResponse(BaseModel):
     recommendation_id: str
     farm: FarmSnapshot
@@ -47,3 +62,5 @@ class RecommendationResponse(BaseModel):
     top_crops: list[CropRecommendationItem]
     alternatives: list[str]
     notes: str
+    weather: WeatherContext | None = None
+    market: MarketContext | None = None
