@@ -15,6 +15,7 @@ from app.schemas.auth import (
     RefreshTokenRequest,
     TokenResponse,
     UserResponse,
+    UserUpdateRequest,
 )
 from app.services.auth import AuthService
 
@@ -58,3 +59,12 @@ def get_me(
     service: AuthService = Depends(get_auth_service),
 ) -> UserResponse:
     return service.get_me(user[0])
+
+
+@router.patch("/me", status_code=status.HTTP_200_OK, response_model=UserResponse)
+def update_me(
+    payload: UserUpdateRequest,
+    user: tuple[UUID, str] = Depends(get_current_user),
+    service: AuthService = Depends(get_auth_service),
+) -> UserResponse:
+    return service.update_me(user[0], payload)

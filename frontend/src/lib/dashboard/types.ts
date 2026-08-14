@@ -1,0 +1,141 @@
+export type DataSource = "live" | "demo" | "estimated";
+
+export type AlertSeverity = "INFO" | "WATCH" | "IMPORTANT" | "URGENT";
+
+export type SeasonPhaseView = "pre_sowing" | "in_season" | "near_harvest";
+
+export interface Sourced<T> {
+  value: T;
+  source: DataSource;
+}
+
+export interface IntelligenceHeroVM {
+  headline: string;
+  subheadline: string;
+  primaryLabel: string;
+  primaryValue: string;
+  metrics: Array<{ label: string; value: string; source: DataSource }>;
+  ctaLabel?: string;
+  ctaHref?: string;
+}
+
+export interface FarmStatusVM {
+  id: string;
+  farmName: string;
+  location: string;
+  area: string;
+  soil: string;
+  waterSource: string;
+  irrigation: string;
+  currentCrop: string | null;
+  seasonPhase: string;
+}
+
+export interface WeatherDayVM {
+  day: string;
+  high: number;
+  low: number;
+  rainProbability: number;
+  condition: string;
+}
+
+export interface WeatherIntelligenceVM {
+  source: DataSource;
+  temperature: number | null;
+  feelsLike: number | null;
+  humidity: number | null;
+  rainfall: number | null;
+  rainProbability: number | null;
+  windSpeed: number | null;
+  trend: string;
+  implication: string;
+  sprayingWindow: string | null;
+  forecast: WeatherDayVM[];
+  lastUpdated: string | null;
+}
+
+export interface MarketIntelligenceVM {
+  source: DataSource;
+  crop: string;
+  mandi: string;
+  currentPrice: number;
+  previousPrice: number;
+  msp: number | null;
+  priceVsMsp: string;
+  trend7d: string;
+  trend30d: string;
+  trendIndicator: "up" | "down" | "flat";
+  lastUpdated: string | null;
+  history7d: number[];
+  history30d: number[];
+}
+
+export interface ProfitabilityVM {
+  source: DataSource;
+  estimatedYield: string;
+  sellingPrice: string;
+  grossRevenue: number;
+  inputCost: number;
+  otherCosts: number;
+  estimatedProfit: number;
+  profitPerAcre: number;
+  totalFarmProfit: number;
+  breakEvenPrice: number;
+  confidence: number;
+  priceSensitivity: string;
+  yieldSensitivity: string;
+}
+
+export interface CropStageVM {
+  id: string;
+  label: string;
+  status: "done" | "current" | "upcoming";
+}
+
+export interface TodayActionVM {
+  id: string;
+  title: string;
+  reason: string;
+  timing: string;
+  priority: "high" | "medium" | "low";
+  status: "pending" | "done";
+  source: DataSource;
+}
+
+export interface AlertVM {
+  id: string;
+  type: "weather" | "market" | "crop" | "irrigation" | "harvest";
+  title: string;
+  message: string;
+  severity: AlertSeverity;
+  source: DataSource;
+}
+
+export interface RecommendationInsightVM {
+  crop: string;
+  confidence: string;
+  profitBand: string;
+  weatherRisk: string;
+  marketRisk: string;
+  soilFit: string;
+  waterFit: string;
+  risk: string;
+  reasoning: string;
+  explanation: string;
+  alternatives: string[];
+  recommendationId: string | null;
+  source: DataSource;
+}
+
+export interface DashboardViewModel {
+  seasonPhase: SeasonPhaseView;
+  hero: IntelligenceHeroVM;
+  farm: FarmStatusVM | null;
+  weather: WeatherIntelligenceVM;
+  market: MarketIntelligenceVM;
+  profitability: ProfitabilityVM;
+  timeline: CropStageVM[];
+  actions: TodayActionVM[];
+  alerts: AlertVM[];
+  recommendation: RecommendationInsightVM | null;
+}

@@ -1,3 +1,10 @@
+import {
+  clearStoredTokens,
+  getStoredAccessToken,
+  getStoredRefreshToken,
+  storeTokens,
+} from "@/lib/auth-storage";
+
 const configuredApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export const apiBaseUrl = (configuredApiBaseUrl ?? "http://localhost:8000").replace(/\/$/, "");
@@ -16,6 +23,7 @@ export interface User {
   preferred_language: string;
   role: string;
   profile_photo: string | null;
+  onboarding_completed: boolean;
 }
 
 export interface OtpRequest {
@@ -46,6 +54,121 @@ export interface RefreshTokenRequest {
 
 export interface LogoutRequest {
   refresh_token?: string | null;
+}
+
+export interface UserUpdateRequest {
+  full_name?: string | null;
+  preferred_language?: string | null;
+}
+
+export interface OnboardingPlot {
+  id: string;
+  plot_number: number;
+  label: string | null;
+  area: string | null;
+  unit: string | null;
+  soil_type: string | null;
+  water_source: string | null;
+  irrigation: string | null;
+}
+
+export interface OnboardingFarm {
+  id: string;
+  farm_name: string;
+  district: string | null;
+  taluk: string | null;
+  hobli: string | null;
+  village: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  area: string | null;
+  unit: string | null;
+  ownership_type: string | null;
+  plot_count: number | null;
+  soil_type: string | null;
+  water_source: string | null;
+  irrigation: string | null;
+  plots: OnboardingPlot[];
+}
+
+export interface OnboardingSeasonCrop {
+  crop: string;
+  crop_age_band: string | null;
+  crop_condition: string | null;
+}
+
+export interface OnboardingStatus {
+  onboarding_completed: boolean;
+  onboarding_completed_at: string | null;
+  current_step: string | null;
+  full_name: string | null;
+  preferred_language: string;
+  phone: string | null;
+  district: string | null;
+  taluk: string | null;
+  hobli: string | null;
+  village: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  previous_season_crop: string | null;
+  season_before_crop: string | null;
+  has_sown_this_season: boolean | null;
+  season_phase: string | null;
+  farm: OnboardingFarm | null;
+  season_crop: OnboardingSeasonCrop | null;
+}
+
+export interface OnboardingProfileRequest {
+  full_name: string;
+  preferred_language: string;
+}
+
+export interface OnboardingLocationRequest {
+  district: string;
+  taluk: string;
+  hobli?: string | null;
+  village: string;
+  latitude?: string | null;
+  longitude?: string | null;
+}
+
+export interface OnboardingFarmRequest {
+  farm_name: string;
+  area: string;
+  unit: string;
+  ownership_type: string;
+  plot_count: number;
+}
+
+export interface PlotSoilUpdate {
+  plot_number: number;
+  soil_type: string;
+}
+
+export interface OnboardingSoilRequest {
+  plots: PlotSoilUpdate[];
+}
+
+export interface PlotIrrigationUpdate {
+  plot_number: number;
+  irrigation: string;
+  water_source: string;
+}
+
+export interface OnboardingIrrigationRequest {
+  plots: PlotIrrigationUpdate[];
+}
+
+export interface OnboardingHistoryRequest {
+  previous_season_crop: string;
+  season_before_crop: string;
+}
+
+export interface OnboardingSeasonRequest {
+  has_sown_this_season: boolean;
+  crop?: string | null;
+  crop_age_band?: string | null;
+  crop_condition?: string | null;
 }
 
 export interface FarmCreateRequest {
@@ -167,6 +290,7 @@ interface RequestOptions extends Omit<RequestInit, "body" | "headers"> {
   body?: unknown;
   headers?: HeadersInit;
   requiresAuth?: boolean;
+  _retried?: boolean;
 }
 
 export class PrakrutiApiClient {
@@ -178,6 +302,13 @@ export class PrakrutiApiClient {
 
   clearAccessToken(): void {
     this.accessToken = null;
+  }
+
+  hydrateAccessTokenFromStorage(): void {
+    const stored = getStoredAccessToken();
+    if (stored) {
+      this.accessToken = stored;
+    }
   }
 
   async requestOtp(payload: OtpRequest): Promise<OtpResponse> {
@@ -204,6 +335,46 @@ export class PrakrutiApiClient {
 
   async getCurrentUser(): Promise<User> {
     return this.request("/api/v1/auth/me", { requiresAuth: true });
+  }
+
+  async updateCurrentUser(payload: UserUpdateRequest): Promise<User> {
+    return this.request("/api/v1/auth/me", { method: "PATCH", body: payload, requiresAuth: true });
+  }
+
+  async getOnboardingStatus(): Promise<OnboardingStatus> {
+    return this.request("/api/v1/onboarding", { requiresAuth: true });
+  }
+
+  async updateOnboardingProfile(payload: OnboardingProfileRequest): Promise<OnboardingStatus> {
+    return this.request("/api/v1/onboarding/profile", { method: "PUT", body: payload, requiresAuth: true });
+  }
+
+  async updateOnboardingLocation(payload: OnboardingLocationRequest): Promise<OnboardingStatus> {
+    return this.request("/api/v1/onboarding/location", { method: "PUT", body: payload, requiresAuth: true });
+  }
+
+  async updateOnboardingFarm(payload: OnboardingFarmRequest): Promise<OnboardingStatus> {
+    return this.request("/api/v1/onboarding/farm", { method: "PUT", body: payload, requiresAuth: true });
+  }
+
+  async updateOnboardingSoil(payload: OnboardingSoilRequest): Promise<OnboardingStatus> {
+    return this.request("/api/v1/onboarding/soil", { method: "PUT", body: payload, requiresAuth: true });
+  }
+
+  async updateOnboardingIrrigation(payload: OnboardingIrrigationRequest): Promise<OnboardingStatus> {
+    return this.request("/api/v1/onboarding/irrigation", { method: "PUT", body: payload, requiresAuth: true });
+  }
+
+  async updateOnboardingHistory(payload: OnboardingHistoryRequest): Promise<OnboardingStatus> {
+    return this.request("/api/v1/onboarding/history", { method: "PUT", body: payload, requiresAuth: true });
+  }
+
+  async updateOnboardingSeason(payload: OnboardingSeasonRequest): Promise<OnboardingStatus> {
+    return this.request("/api/v1/onboarding/season", { method: "PUT", body: payload, requiresAuth: true });
+  }
+
+  async completeOnboarding(): Promise<{ message: string; onboarding_completed_at: string }> {
+    return this.request("/api/v1/onboarding/complete", { method: "POST", requiresAuth: true });
   }
 
   async createFarm(payload: FarmCreateRequest): Promise<Farm> {
@@ -240,13 +411,16 @@ export class PrakrutiApiClient {
   }
 
   private async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-    const { body, headers, requiresAuth = false, ...init } = options;
+    const { body, headers, requiresAuth = false, _retried = false, ...init } = options;
     const requestHeaders = new Headers(headers);
 
     if (body !== undefined) {
       requestHeaders.set("Content-Type", "application/json");
     }
     if (requiresAuth) {
+      if (!this.accessToken) {
+        this.hydrateAccessTokenFromStorage();
+      }
       if (!this.accessToken) {
         throw new ApiError("Authentication is required.", 401, null);
       }
@@ -270,6 +444,19 @@ export class PrakrutiApiClient {
 
     const responseBody = await this.parseResponseBody(response);
     if (!response.ok) {
+      if (response.status === 401 && requiresAuth && !_retried) {
+        const refreshToken = getStoredRefreshToken();
+        if (refreshToken) {
+          try {
+            const tokens = await this.refresh({ refresh_token: refreshToken });
+            storeTokens(tokens.access_token, tokens.refresh_token);
+            return this.request<T>(path, { ...options, _retried: true });
+          } catch {
+            clearStoredTokens();
+            this.clearAccessToken();
+          }
+        }
+      }
       if (response.status === 401) {
         this.clearAccessToken();
       }
@@ -298,5 +485,7 @@ export class PrakrutiApiClient {
 }
 
 export function createApiClient(): PrakrutiApiClient {
-  return new PrakrutiApiClient();
+  const client = new PrakrutiApiClient();
+  client.hydrateAccessTokenFromStorage();
+  return client;
 }

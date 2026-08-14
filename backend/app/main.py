@@ -7,6 +7,7 @@ from app.api.v1.chat.router import router as chat_router
 from app.api.v1.farms.router import router as farms_router
 from app.api.v1.forward_contract.router import router as forward_contract_router
 from app.api.v1.market.router import router as market_router
+from app.api.v1.onboarding.router import router as onboarding_router
 from app.api.v1.recommendation.router import router as recommendation_router
 from app.api.v1.weather.router import router as weather_router
 from app.core.config import settings
@@ -35,6 +36,7 @@ app.include_router(farms_router, prefix="/api/v1/farms", tags=["farms"])
 app.include_router(recommendation_router, prefix="/api/v1/recommendation", tags=["recommendation"])
 app.include_router(weather_router, prefix="/api/v1/weather", tags=["weather"])
 app.include_router(market_router, prefix="/api/v1/market", tags=["market"])
+app.include_router(onboarding_router, prefix="/api/v1/onboarding", tags=["onboarding"])
 app.include_router(chat_router, prefix="/api/v1/chat", tags=["chat"])
 app.include_router(forward_contract_router, prefix="/api/v1/forward-interest", tags=["forward-contract"])
 app.include_router(admin_router, prefix="/api/v1/admin", tags=["admin"])

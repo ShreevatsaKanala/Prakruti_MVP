@@ -14,7 +14,7 @@ type Step = "phone" | "otp";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { requestOtp, verifyOtp, isAuthenticated } = useAuth();
+  const { requestOtp, verifyOtp, isAuthenticated, user } = useAuth();
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -23,10 +23,10 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      router.replace("/dashboard");
+    if (isAuthenticated && user) {
+      router.replace(user.onboarding_completed ? "/dashboard" : "/onboarding");
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, user, router]);
 
   if (isAuthenticated) {
     return null;
@@ -52,8 +52,8 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      await verifyOtp(phone.trim(), otp.trim());
-      router.replace("/dashboard");
+      const tokens = await verifyOtp(phone.trim(), otp.trim());
+      router.replace(tokens.user.onboarding_completed ? "/dashboard" : "/onboarding");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Invalid OTP. Please try again.");
     } finally {

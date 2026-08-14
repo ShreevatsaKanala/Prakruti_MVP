@@ -1,40 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
-import {
-  MarketContextCard,
-  RecommendationCard,
-  WeatherContextCard,
-} from "@/components/features/recommendation-card";
-import { Badge } from "@/components/ui/badge";
+import { AlertsPanel } from "@/components/dashboard/alerts-panel";
+import { CropTimeline } from "@/components/dashboard/crop-timeline";
+import { FarmStatusCard } from "@/components/dashboard/farm-status-card";
+import { IntelligenceHero } from "@/components/dashboard/intelligence-hero";
+import { MarketPanel } from "@/components/dashboard/market-panel";
+import { ProfitabilityPanel } from "@/components/dashboard/profitability-panel";
+import { RecommendationInsightPanel } from "@/components/dashboard/recommendation-insight-panel";
+import { TodayActionsPanel } from "@/components/dashboard/today-actions-panel";
+import { WeatherPanel } from "@/components/dashboard/weather-panel";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-import { ApiError, type Farm, type Recommendation } from "@/lib/api";
+import { ApiError } from "@/lib/api";
+import { buildDashboardViewModel } from "@/lib/dashboard/build-dashboard-vm";
 
 export default function DashboardPage() {
-  const { api, user } = useAuth();
-  const [farms, setFarms] = useState<Farm[]>([]);
-  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
+  const { api, user, isLoading, isAuthenticated } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [farms, setFarms] = useState<Awaited<ReturnType<typeof api.listFarms>>>([]);
+  const [onboarding, setOnboarding] = useState<Awaited<ReturnType<typeof api.getOnboardingStatus>> | null>(null);
+  const [recommendations, setRecommendations] = useState<Awaited<ReturnType<typeof api.listRecommendations>>>([]);
 
   useEffect(() => {
+    if (isLoading || !isAuthenticated) return;
+
     let cancelled = false;
 
     async function load() {
       setLoading(true);
       setError(null);
       try {
-        const [farmList, recommendationList] = await Promise.all([
+        const [farmList, onboardingStatus, recommendationList] = await Promise.all([
           api.listFarms(),
+          api.getOnboardingStatus(),
           api.listRecommendations(5),
         ]);
         if (!cancelled) {
           setFarms(farmList);
+          setOnboarding(onboardingStatus);
           setRecommendations(recommendationList);
         }
       } catch (err) {
@@ -50,128 +58,82 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [api]);
+  }, [api, isLoading, isAuthenticated]);
 
-  if (loading) return <Spinner />;
+  const viewModel = useMemo(
+    () => buildDashboardViewModel(farms, onboarding, recommendations),
+    [farms, onboarding, recommendations],
+  );
 
-  const latestRecommendation = recommendations[0];
+  if (loading) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <Card elevated className="overflow-hidden p-0">
-        <div className="bg-[var(--prakruti-green-light)] px-6 py-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--prakruti-green)]">Dashboard</p>
-          <h1 className="mt-2 text-3xl font-bold text-[var(--foreground)]">
-            Welcome back{user?.full_name ? `, ${user.full_name}` : ""}
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--prakruti-grey-dark)]">
-            Plan your next crop with farm-aware recommendations, weather context, and market intelligence.
+    <div className="mx-auto flex max-w-6xl flex-col gap-5 pb-8 sm:gap-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--prakruti-green)]">
+            Farmer command center
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/farms">
-              <Button variant="secondary">Manage farms</Button>
-            </Link>
-            <Link href="/recommendations">
-              <Button>Generate recommendation</Button>
-            </Link>
-          </div>
+          <h1 className="mt-1 text-2xl font-bold text-[var(--foreground)] sm:text-3xl">
+            Welcome{user?.full_name ? `, ${user.full_name}` : ""}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">
+            What should you know or do today?
+          </p>
         </div>
-      </Card>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/farms">
+            <Button variant="secondary" size="sm">Farms</Button>
+          </Link>
+          <Link href="/recommendations">
+            <Button size="sm">Recommendations</Button>
+          </Link>
+        </div>
+      </header>
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <StatCard label="Registered farms" value={String(farms.length)} tone="green" />
-        <StatCard
-          label="Latest confidence"
-          value={latestRecommendation ? latestRecommendation.confidence : "—"}
-          tone="orange"
-        />
-        <StatCard label="Recommendations" value={String(recommendations.length)} tone="brown" />
-      </div>
+      <IntelligenceHero hero={viewModel.hero} />
 
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-[var(--foreground)]">Your farms</h2>
-            <Link href="/farms" className="text-sm font-semibold text-[var(--prakruti-green)]">
-              View all
-            </Link>
-          </div>
-          {farms.length === 0 ? (
-            <Card className="p-6">
-              <p className="text-sm text-[var(--prakruti-grey-dark)]">
-                No farms registered yet. Add your first farm to generate personalized recommendations.
-              </p>
-              <Link href="/farms" className="mt-4 inline-block">
-                <Button>Add farm</Button>
-              </Link>
-            </Card>
+      <div className="grid gap-5 lg:grid-cols-[1fr_320px] lg:gap-6">
+        <div className="flex flex-col gap-5 sm:gap-6">
+          <WeatherPanel weather={viewModel.weather} />
+          <MarketPanel market={viewModel.market} />
+          <ProfitabilityPanel profitability={viewModel.profitability} />
+          {viewModel.recommendation ? (
+            <RecommendationInsightPanel insight={viewModel.recommendation} />
           ) : (
-            farms.slice(0, 3).map((farm) => (
-              <Link key={farm.id} href={`/farms/${farm.id}`}>
-                <Card className="p-5 transition hover:shadow-[var(--prakruti-glow)]">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-semibold text-[var(--foreground)]">{farm.farm_name}</h3>
-                      <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">
-                        {farm.district}, {farm.taluk} · {farm.area} {farm.unit}
-                      </p>
-                    </div>
-                    <Badge tone="green">{farm.soil_type}</Badge>
-                  </div>
-                </Card>
-              </Link>
-            ))
+            <EmptyRecommendationCard />
           )}
-        </section>
+        </div>
 
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-[var(--foreground)]">Recent recommendations</h2>
-            <Link href="/recommendations" className="text-sm font-semibold text-[var(--prakruti-green)]">
-              View history
-            </Link>
-          </div>
-          {recommendations.length === 0 ? (
-            <Card className="p-6">
-              <p className="text-sm text-[var(--prakruti-grey-dark)]">
-                No recommendations yet. Select a farm and generate your first crop plan.
-              </p>
-            </Card>
-          ) : (
-            recommendations.slice(0, 2).map((recommendation) => (
-              <RecommendationCard
-                key={recommendation.recommendation_id}
-                recommendation={recommendation}
-                href={`/recommendations/${recommendation.recommendation_id}`}
-              />
-            ))
-          )}
-        </section>
+        <aside className="flex flex-col gap-5 sm:gap-6">
+          {viewModel.farm ? <FarmStatusCard farm={viewModel.farm} /> : null}
+          <TodayActionsPanel actions={viewModel.actions} />
+          <AlertsPanel alerts={viewModel.alerts} />
+          <CropTimeline stages={viewModel.timeline} />
+        </aside>
       </div>
-
-      {latestRecommendation ? (
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold text-[var(--foreground)]">Latest intelligence context</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            <WeatherContextCard context={latestRecommendation.weather} />
-            <MarketContextCard context={latestRecommendation.market} />
-          </div>
-        </section>
-      ) : null}
     </div>
   );
 }
 
-function StatCard({ label, value, tone }: { label: string; value: string; tone: "green" | "orange" | "brown" }) {
+function EmptyRecommendationCard() {
   return (
-    <Card className="p-5">
-      <p className="text-sm text-[var(--prakruti-grey-mid)]">{label}</p>
-      <p className="mt-2 text-3xl font-bold text-[var(--foreground)]">{value}</p>
-      <div className="mt-3">
-        <Badge tone={tone}>Overview</Badge>
-      </div>
-    </Card>
+    <div className="rounded-2xl border border-dashed border-[var(--prakruti-green)]/30 bg-[var(--prakruti-green-light)]/30 p-6 text-center">
+      <p className="font-semibold text-[var(--foreground)]">No recommendation yet</p>
+      <p className="mt-2 text-sm text-[var(--prakruti-grey-dark)]">
+        Generate a crop recommendation to unlock live reasoning and profitability signals.
+      </p>
+      <Link href="/recommendations" className="mt-4 inline-block">
+        <Button>Generate recommendation</Button>
+      </Link>
+    </div>
   );
 }

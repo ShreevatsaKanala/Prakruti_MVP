@@ -11,6 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from app.core.database import get_db
 from app.main import app
 from app.models import Base
+from tests.sqlite_helpers import create_farmer_profiles_table_sqlite
 from app.models.entities import Recommendation
 from app.schemas.recommendation import RecommendationResponse
 from app.services.recommendation import RecommendationService
@@ -30,6 +31,8 @@ def db_session(tmp_path: Path):
         Base.metadata.tables["farms"],
     ]
     Base.metadata.create_all(bind=engine, tables=tables)
+    with engine.begin() as connection:
+        create_farmer_profiles_table_sqlite(connection)
     with engine.begin() as connection:
         connection.exec_driver_sql(
             """

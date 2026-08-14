@@ -80,11 +80,19 @@ class FarmerProfile(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     )
     district: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
     taluk: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    hobli: Mapped[str | None] = mapped_column(String(100), nullable=True)
     village: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
     soil_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
     water_source: Mapped[str | None] = mapped_column(String(100), nullable=True)
     irrigation: Mapped[str | None] = mapped_column(String(100), nullable=True)
     preferred_crops: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    onboarding_completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    season_phase: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    has_sown_this_season: Mapped[bool | None] = mapped_column(nullable=True)
+    previous_season_crop: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    season_before_crop: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     user: Mapped[User] = relationship(back_populates="farmer_profile")
 
@@ -111,6 +119,7 @@ class Farm(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     farm_name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     district: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
     taluk: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    hobli: Mapped[str | None] = mapped_column(String(100), nullable=True)
     village: Mapped[str | None] = mapped_column(String(100), nullable=True)
     latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
     longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
@@ -119,8 +128,19 @@ class Farm(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     soil_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
     water_source: Mapped[str | None] = mapped_column(String(100), nullable=True)
     irrigation: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    ownership_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    plot_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     user: Mapped[User] = relationship(back_populates="farms")
+    plots: Mapped[list["FarmPlot"]] = relationship(
+        back_populates="farm",
+        cascade="all, delete-orphan",
+    )
+    season_crop: Mapped["FarmSeasonCrop | None"] = relationship(
+        back_populates="farm",
+        cascade="all, delete-orphan",
+        uselist=False,
+    )
     recommendations: Mapped[list["Recommendation"]] = relationship(
         back_populates="farm",
         cascade="all, delete-orphan",
@@ -210,6 +230,43 @@ class ChatMessage(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     references: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
+
+
+class FarmPlot(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "farm_plots"
+
+    farm_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("farms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    plot_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    label: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    area: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    unit: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    soil_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    water_source: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    irrigation: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+    farm: Mapped[Farm] = relationship(back_populates="plots")
+
+
+class FarmSeasonCrop(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "farm_season_crops"
+
+    farm_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("farms.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    crop: Mapped[str] = mapped_column(String(100), nullable=False)
+    crop_age_band: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    crop_condition: Mapped[str | None] = mapped_column(String(30), nullable=True)
+
+    farm: Mapped[Farm] = relationship(back_populates="season_crop")
 
 
 class WeatherCache(Base, UUIDPrimaryKeyMixin, TimestampMixin):

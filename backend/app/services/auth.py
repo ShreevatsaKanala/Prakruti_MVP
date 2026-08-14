@@ -8,13 +8,30 @@ from sqlalchemy.orm import Session
 
 from app.core.security import create_access_token, create_refresh_token, generate_otp, hash_otp, verify_otp_hash
 from app.repositories.auth import AuthRepository
-from app.schemas.auth import OTPResponse, TokenResponse, UserResponse
+from app.repositories.onboarding import OnboardingRepository
+from app.schemas.auth import OTPResponse, TokenResponse, UserResponse, UserUpdateRequest
+from app.models.entities import User
 
 
 class AuthService:
     def __init__(self, db: Session) -> None:
         self.repo = AuthRepository(db)
+        self.onboarding_repo = OnboardingRepository(db)
         self.db = db
+
+    def _user_response(self, user: User) -> UserResponse:
+        profile = self.onboarding_repo.get_profile(user.id)
+        onboarding_completed = profile is not None and profile.onboarding_completed_at is not None
+        return UserResponse(
+            id=str(user.id),
+            phone=user.phone,
+            email=user.email,
+            full_name=user.full_name,
+            preferred_language=user.preferred_language,
+            role=user.role,
+            profile_photo=user.profile_photo,
+            onboarding_completed=onboarding_completed,
+        )
 
     @staticmethod
     def _ensure_utc(dt: datetime) -> datetime:
@@ -51,15 +68,7 @@ class AuthService:
         return TokenResponse(
             access_token=access_token,
             refresh_token=refresh_token,
-            user=UserResponse(
-                id=str(user.id),
-                phone=user.phone,
-                email=user.email,
-                full_name=user.full_name,
-                preferred_language=user.preferred_language,
-                role=user.role,
-                profile_photo=user.profile_photo,
-            ),
+            user=self._user_response(user),
         )
 
     def refresh(self, refresh_token: str) -> TokenResponse:
@@ -77,15 +86,7 @@ class AuthService:
         return TokenResponse(
             access_token=access_token,
             refresh_token=new_refresh_token,
-            user=UserResponse(
-                id=str(user.id),
-                phone=user.phone,
-                email=user.email,
-                full_name=user.full_name,
-                preferred_language=user.preferred_language,
-                role=user.role,
-                profile_photo=user.profile_photo,
-            ),
+            user=self._user_response(user),
         )
 
     def logout(self, refresh_token: str | None) -> dict[str, str]:
@@ -98,12 +99,15 @@ class AuthService:
         user = self.repo.get_user_by_id(user_id)
         if user is None:
             raise HTTPException(status_code=404, detail="user not found")
-        return UserResponse(
-            id=str(user.id),
-            phone=user.phone,
-            email=user.email,
-            full_name=user.full_name,
-            preferred_language=user.preferred_language,
-            role=user.role,
-            profile_photo=user.profile_photo,
-        )
+        return self._user_response(user)
+
+    def update_me(self, user_id: UUID, payload: UserUpdateRequest) -> UserResponse:
+        user = self.repo.get_user_by_id(user_id)
+        if user is None:
+            raise HTTPException(status_code=404, detail="user not found")
+        if payload.full_name is not None:
+            user.full_name = payload.full_name.strip()
+        if payload.preferred_language is not None:
+            user.preferred_language = payload.preferred_language
+        self.db.commit()
+        return self._user_response(user)

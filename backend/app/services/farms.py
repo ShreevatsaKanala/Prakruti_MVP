@@ -3,10 +3,11 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.repositories.farms import FarmRepository
 from app.schemas.farms import FarmCreateRequest, FarmResponse, FarmUpdateRequest
-from sqlalchemy.orm import Session
 
 
 class FarmService:
@@ -16,9 +17,16 @@ class FarmService:
 
     def create_farm(self, *, user_id: UUID, payload: FarmCreateRequest) -> FarmResponse:
         data = payload.model_dump()
-        farm = self.repo.create(user_id=user_id, data=data)
-        self.db.commit()
-        self.db.refresh(farm)
+        try:
+            farm = self.repo.create(user_id=user_id, data=data)
+            self.db.commit()
+            self.db.refresh(farm)
+        except IntegrityError:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A farm with this name already exists",
+            ) from None
         return self._to_response(farm)
 
     def list_farms(self, *, user_id: UUID) -> list[FarmResponse]:
@@ -41,8 +49,15 @@ class FarmService:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="No fields provided")
 
         self.repo.update(farm, data)
-        self.db.commit()
-        self.db.refresh(farm)
+        try:
+            self.db.commit()
+            self.db.refresh(farm)
+        except IntegrityError:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="A farm with this name already exists",
+            ) from None
         return self._to_response(farm)
 
     def delete_farm(self, *, user_id: UUID, farm_id: UUID) -> dict[str, str]:

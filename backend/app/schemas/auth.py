@@ -39,6 +39,12 @@ class UserResponse(BaseModel):
     preferred_language: str
     role: str
     profile_photo: str | None = None
+    onboarding_completed: bool = False
+
+
+class UserUpdateRequest(BaseModel):
+    full_name: str | None = Field(default=None, min_length=1, max_length=255)
+    preferred_language: str | None = Field(default=None, pattern="^(en|kn)$")
 
 
 class TokenResponse(BaseModel):

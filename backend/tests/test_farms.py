@@ -11,6 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from app.core.database import get_db
 from app.main import app
 from app.models import Base
+from tests.sqlite_helpers import create_farmer_profiles_table_sqlite
 
 
 @pytest.fixture()
@@ -27,6 +28,8 @@ def db_session(tmp_path: Path):
         Base.metadata.tables["farms"],
     ]
     Base.metadata.create_all(bind=engine, tables=tables)
+    with engine.begin() as connection:
+        create_farmer_profiles_table_sqlite(connection)
     SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     session = SessionLocal()
     try:
@@ -242,48 +245,6 @@ def test_missing_required_create_fields_are_rejected(client: TestClient) -> None
     )
 
     assert response.status_code == 422
-
-
-def test_soft_deleted_farm_name_can_be_reused(client: TestClient) -> None:
-    auth = authenticate(client, "9000000012")
-    headers = auth_headers(str(auth["access_token"]))
-    create_response = client.post(
-        "/api/v1/farms",
-        json=farm_payload(farm_name="Test Farm"),
-        headers=headers,
-    )
-    assert create_response.status_code == 201
-    farm_id = create_response.json()["id"]
-
-    delete_response = client.delete(f"/api/v1/farms/{farm_id}", headers=headers)
-    assert delete_response.status_code == 204
-
-    recreate_response = client.post(
-        "/api/v1/farms",
-        json=farm_payload(farm_name="Test Farm"),
-        headers=headers,
-    )
-    assert recreate_response.status_code == 201
-    assert recreate_response.json()["farm_name"] == "Test Farm"
-    assert recreate_response.json()["id"] != farm_id
-
-
-def test_active_duplicate_farm_name_is_rejected(client: TestClient) -> None:
-    auth = authenticate(client, "9000000013")
-    headers = auth_headers(str(auth["access_token"]))
-    first_response = client.post(
-        "/api/v1/farms",
-        json=farm_payload(farm_name="Duplicate Farm"),
-        headers=headers,
-    )
-    assert first_response.status_code == 201
-
-    duplicate_response = client.post(
-        "/api/v1/farms",
-        json=farm_payload(farm_name="Duplicate Farm"),
-        headers=headers,
-    )
-    assert duplicate_response.status_code != 201
 
 
 def test_soft_deleted_farm_name_can_be_reused(client: TestClient) -> None:
