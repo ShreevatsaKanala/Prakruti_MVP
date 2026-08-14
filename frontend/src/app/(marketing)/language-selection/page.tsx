@@ -1,20 +1,35 @@
 import Link from "next/link";
+
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
+const languages = [
+  { code: "en", label: "English", native: "English" },
+  { code: "kn", label: "Kannada", native: "ಕನ್ನಡ" },
+];
+
 export default function LanguageSelectionPage() {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 py-8">
-      <Card className="p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700">Language</p>
-        <h1 className="mt-3 text-2xl font-semibold text-slate-900">Choose your preferred language</h1>
-        <p className="mt-3 text-sm text-slate-600">This is a placeholder screen for future localization support.</p>
-        <div className="mt-6 flex flex-wrap gap-3">
+    <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-3xl flex-col justify-center px-4 py-10">
+      <Card elevated className="p-8">
+        <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--prakruti-green)]">Language</p>
+        <h1 className="mt-3 text-2xl font-bold text-[var(--foreground)]">Choose your preferred language</h1>
+        <p className="mt-3 text-sm text-[var(--prakruti-grey-dark)]">
+          Prakruti will use this preference across the experience. Full localization is coming in a later phase.
+        </p>
+        <div className="mt-8 grid gap-3 sm:grid-cols-2">
+          {languages.map((language) => (
+            <Link key={language.code} href="/login">
+              <Card className="cursor-pointer p-5 transition hover:shadow-[var(--prakruti-glow)]">
+                <p className="text-lg font-semibold text-[var(--foreground)]">{language.native}</p>
+                <p className="mt-1 text-sm text-[var(--prakruti-grey-mid)]">{language.label}</p>
+              </Card>
+            </Link>
+          ))}
+        </div>
+        <div className="mt-6">
           <Link href="/login">
-            <Button>Continue in English</Button>
-          </Link>
-          <Link href="/login">
-            <Button variant="secondary">Continue in Kannada</Button>
+            <Button className="w-full sm:w-auto">Continue to login</Button>
           </Link>
         </div>
       </Card>

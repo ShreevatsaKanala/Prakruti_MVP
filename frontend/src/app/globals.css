@@ -1,19 +1,60 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #fafaf7;
+  --foreground: #1a1a1a;
+  --prakruti-green: #2d7a4f;
+  --prakruti-green-light: #e8f5ee;
+  --prakruti-green-mid: #3d9460;
+  --prakruti-brown: #8b5e3c;
+  --prakruti-brown-light: #fff3e8;
+  --prakruti-orange: #e8820c;
+  --prakruti-orange-light: #fff3e0;
+  --prakruti-grey: #f0f0ee;
+  --prakruti-grey-mid: #888888;
+  --prakruti-grey-dark: #555555;
+  --prakruti-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
+  --prakruti-shadow-lg: 0 4px 24px rgba(0, 0, 0, 0.13);
+  --prakruti-glow: 0 0 0 1px rgba(45, 122, 79, 0.08), 0 8px 32px rgba(45, 122, 79, 0.12);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-prakruti-green: var(--prakruti-green);
+  --color-prakruti-green-light: var(--prakruti-green-light);
+  --color-prakruti-green-mid: var(--prakruti-green-mid);
+  --color-prakruti-brown: var(--prakruti-brown);
+  --color-prakruti-orange: var(--prakruti-orange);
+  --color-prakruti-grey: var(--prakruti-grey);
+  --font-sans: var(--font-inter);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Inter, system-ui, sans-serif;
+}
+
+.prakruti-card {
+  background: #fff;
+  border-radius: 1rem;
+  box-shadow: var(--prakruti-shadow);
+}
+
+.prakruti-card-elevated {
+  background: #fff;
+  border-radius: 1.25rem;
+  box-shadow: var(--prakruti-shadow-lg);
+}
+
+.prakruti-glow {
+  box-shadow: var(--prakruti-glow);
+}
+
+.prakruti-gradient-hero {
+  background:
+    radial-gradient(circle at top right, rgba(45, 122, 79, 0.12), transparent 45%),
+    radial-gradient(circle at bottom left, rgba(232, 130, 12, 0.08), transparent 40%),
+    linear-gradient(180deg, #fafaf7 0%, #f5f7f2 100%);
 }

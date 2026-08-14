@@ -1,31 +1,54 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { cn } from "@/utils/cn";
 
 const links = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/farms", label: "Farms" },
-  { href: "/recommendations", label: "Recommendations" },
-  { href: "/chat", label: "Chat" },
-  { href: "/profile", label: "Profile" },
-  { href: "/settings", label: "Settings" },
+  { href: "/dashboard", label: "Dashboard", icon: "⌂" },
+  { href: "/farms", label: "Farms", icon: "🌱" },
+  { href: "/recommendations", label: "Recommendations", icon: "📊" },
+  { href: "/chat", label: "Chat", icon: "💬" },
+  { href: "/profile", label: "Profile", icon: "👤" },
+  { href: "/settings", label: "Settings", icon: "⚙" },
 ];
 
 export function Sidebar() {
+  const pathname = usePathname();
+
   return (
-    <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-slate-50 px-4 py-6 md:flex md:flex-col">
-      <div className="mb-8 px-2">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700">Prakruti</p>
-        <p className="mt-1 text-sm text-slate-500">Agricultural decision support</p>
+    <aside className="hidden w-72 shrink-0 flex-col border-r border-[var(--prakruti-grey)] bg-white md:flex">
+      <div className="border-b border-[var(--prakruti-grey)] px-6 py-6">
+        <Link href="/dashboard" className="flex items-center gap-3">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--prakruti-green-light)] text-xl prakruti-glow">
+            🌾
+          </span>
+          <div>
+            <p className="text-lg font-bold text-[var(--foreground)]">Prakruti</p>
+            <p className="text-xs text-[var(--prakruti-grey-mid)]">Agricultural intelligence</p>
+          </div>
+        </Link>
       </div>
-      <nav className="flex flex-col gap-1">
-        {links.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className="rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-white hover:text-slate-900"
-          >
-            {link.label}
-          </Link>
-        ))}
+      <nav className="flex flex-1 flex-col gap-1 px-4 py-6">
+        {links.map((link) => {
+          const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={cn(
+                "flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium transition",
+                isActive
+                  ? "bg-[var(--prakruti-green-light)] text-[var(--prakruti-green)] shadow-[var(--prakruti-glow)]"
+                  : "text-[var(--prakruti-grey-dark)] hover:bg-[var(--prakruti-grey)]",
+              )}
+            >
+              <span aria-hidden>{link.icon}</span>
+              {link.label}
+            </Link>
+          );
+        })}
       </nav>
     </aside>
   );

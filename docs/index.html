@@ -1,0 +1,2926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prakruti — ಕೃಷಿ ಬುದ್ಧಿ ಮತ್ತು</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #2D7A4F;
+  --green-light: #E8F5EE;
+  --green-mid: #3d9460;
+  --brown: #8B5E3C;
+  --brown-light: #FFF3E8;
+  --brown-warm: #FFF8EE;
+  --white: #FAFAF7;
+  --dark: #1A1A1A;
+  --orange: #E8820C;
+  --orange-light: #FFF3E0;
+  --grey: #F0F0EE;
+  --grey-mid: #888888;
+  --grey-dark: #555555;
+  --red-soil: #C1440E;
+  --black-soil: #2C2C2C;
+  --mixed-soil: #8B7355;
+  --sandy-soil: #D4B483;
+  --shadow: 0 2px 12px rgba(0,0,0,0.09);
+  --shadow-lg: 0 4px 24px rgba(0,0,0,0.13);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: 'Inter', sans-serif; background: var(--white); min-height: 100vh; }
+
+/* ── DESKTOP: sidebar layout ── */
+@media (min-width: 769px) {
+  body {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    grid-template-rows: 100vh;
+    background: var(--white);
+    overflow: hidden;
+  }
+  body > #app {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+  }
+}
+
+/* ── MOBILE: full screen ── */
+@media (max-width: 768px) {
+  body { display: block; background: var(--white); }
+  #app { width: 100vw; height: 100vh; position: relative; overflow: hidden; }
+}
+
+/* Desktop sidebar nav */
+#desktop-sidebar {
+  display: none;
+}
+@media (min-width: 769px) {
+  #desktop-sidebar {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1;
+    grid-row: 1;
+    background: #fff;
+    border-right: 1px solid var(--grey);
+    height: 100vh;
+    padding: 0;
+    position: sticky;
+    top: 0;
+    overflow: hidden;
+  }
+}
+
+.phone-shell {
+  width: 100%;
+  height: 100%;
+  background: var(--white);
+  border-radius: 0;
+  overflow: hidden;
+  position: relative;
+  box-shadow: none;
+  border: none;
+}
+@media (max-width: 768px) {
+  .phone-shell { border-radius: 0; border: none; }
+}
+.screen {
+  position: absolute; inset: 0;
+  overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain; touch-action: pan-y;
+  display: none; flex-direction: column;
+  align-items: stretch; justify-content: flex-start;
+  background: var(--white);
+}
+.screen.active { display: flex; }
+.screen.screen-fill-col { flex-direction: column; }
+.presow-banner { flex-shrink: 0; }
+.presow-cards-area { flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 12px 0 28px; justify-content: flex-start; align-items: stretch; }
+.presow-cards-area .rec-card { flex: 0 0 auto; width: calc(100% - 48px); max-width: calc(100% - 48px); box-sizing: border-box; margin: 0 24px; display: flex; flex-direction: column; align-items: stretch; overflow: visible; }
+.presow-top-row { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-width: 0; }
+.presow-top-row .presow-main-col { flex: 1; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.presow-crop-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.presow-crop-head .presow-crop-meta { flex: 1 1 120px; min-width: 0; }
+.presow-crop-head .badge { flex: 0 1 auto; max-width: 100%; white-space: normal; line-height: 1.25; text-align: center; hyphens: auto; }
+.presow-price-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px 10px; width: 100%; box-sizing: border-box; }
+.presow-price-row .presow-cost-block { text-align: right; }
+.presow-price-row .price-highlight { font-size: clamp(15px,4.2vw,22px); word-break: break-word; line-height: 1.2; }
+.presow-risk-line { font-size: 13px; color: var(--orange); line-height: 1.5; word-wrap: break-word; }
+.presow-card-footer { flex-shrink: 0; width: 100%; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--grey); display: flex; flex-direction: column; gap: 10px; }
+.presow-card-actions { display: flex; flex-direction: column; gap: 10px; }
+@media (min-width: 360px) {
+  .presow-card-actions { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .presow-card-actions .presow-btn-grow { margin-left: auto; }
+}
+.expand-section { background: var(--grey); border-radius: 12px; margin-top: 8px; max-height: 0; overflow: hidden; transition: max-height 0.35s ease; }
+.expand-section.open { max-height: 520px; }
+.expand-inner { padding: 14px; }
+.screen::-webkit-scrollbar { width: 5px; }
+.screen::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.22); border-radius: 4px; }
+
+/* Tab screens: overflow:hidden so inner scroll + nav work */
+#s-f-home.screen, #s-f-inseason.screen, #s-f-presow.screen,
+#s-f-market.screen, #s-f-inputs.screen, #s-f-profile.screen,
+#s-d-home.screen, #s-d-inventory.screen, #s-d-settings.screen { overflow: hidden; }
+
+.home-scroll-body, .presow-scroll-body {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain; touch-action: pan-y;
+}
+.home-scroll-body::-webkit-scrollbar, .presow-scroll-body::-webkit-scrollbar { width: 5px; }
+.home-scroll-body::-webkit-scrollbar-thumb, .presow-scroll-body::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.22); border-radius: 4px; }
+.bottom-nav { position: relative; flex-shrink: 0; background: #fff; border-top: 1px solid var(--grey); display: flex; justify-content: space-around; padding: 10px 0 20px; z-index: 20; }
+#s-f-presow .top-bar, #s-f-presow .presow-banner { flex-shrink: 0; }
+
+@keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes soundwave { 0%,100% { height:8px; } 50% { height:32px; } }
+@keyframes spin { to { transform:rotate(360deg); } }
+@keyframes pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.06); } }
+@keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+@keyframes popIn { 0% { transform:scale(0.5); opacity:0; } 70% { transform:scale(1.1); } 100% { transform:scale(1); opacity:1; } }
+
+.btn-primary { width: calc(100% - 48px); margin: 0 24px; height: 56px; background: var(--green); color: #fff; border: none; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Inter', sans-serif; transition: transform 0.1s, background 0.15s; }
+.btn-primary:active { transform: scale(0.97); background: var(--green-mid); }
+.btn-primary.disabled { background: #ccc; cursor: not-allowed; pointer-events: none; }
+.btn-secondary { width: calc(100% - 48px); margin: 0 24px; height: 52px; background: transparent; color: var(--green); border: 2px solid var(--green); border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: 'Inter', sans-serif; }
+.progress-bar { width: 100%; height: 4px; background: var(--grey); }
+.progress-fill { height: 100%; background: var(--green); transition: width 0.3s; }
+.screen-header { padding: 20px 24px 8px; position: relative; }
+.header-kn { font-family: 'Noto Sans Kannada', sans-serif; font-size: 22px; font-weight: 700; color: var(--dark); line-height: 1.4; }
+.header-en { font-size: 14px; color: var(--grey-mid); margin-top: 4px; }
+.speaker-icon { position: absolute; top: 18px; right: 20px; width: 36px; height: 36px; background: var(--grey); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; }
+.mic-icon { width: 32px; height: 32px; background: var(--grey); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; }
+.input-wrapper { position: relative; width: calc(100% - 48px); margin: 8px 24px; }
+.input-wrapper input, .input-wrapper textarea { width: 100%; min-height: 52px; background: var(--grey); border: 2px solid transparent; border-radius: 12px; padding: 0 48px 0 16px; font-size: 16px; outline: none; font-family: inherit; }
+.input-wrapper input:focus, .input-wrapper textarea:focus { border-color: var(--green); background: #fff; }
+.input-wrapper .mic-icon { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+.card { background: #fff; border-radius: 16px; padding: 16px; box-shadow: var(--shadow); margin: 0 24px 12px; }
+.card-green-border { border-left: 4px solid var(--green); }
+.card-orange-border { border-left: 4px solid var(--orange); }
+.badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.badge-green { background: var(--green-light); color: var(--green); }
+.badge-orange { background: #FFF3E0; color: var(--orange); }
+.badge-yellow { background: #FFF9E0; color: #B8860B; }
+.badge-grey { background: var(--grey); color: var(--grey-mid); }
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 4px 8px; }
+.nav-icon { font-size: 22px; }
+.nav-label { font-size: 10px; color: var(--grey-mid); }
+.crop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 24px; }
+.crop-card { background: var(--grey); border-radius: 12px; padding: 14px 10px; text-align: center; cursor: pointer; border: 2px solid transparent; transition: 0.15s; }
+.crop-card.selected { background: var(--green); border-color: var(--green); }
+.crop-card.selected .crop-name-kn, .crop-card.selected .crop-name-en { color: #fff; }
+.crop-emoji { font-size: 28px; display: block; margin-bottom: 6px; }
+.crop-name-kn { font-family: 'Noto Sans Kannada', sans-serif; font-size: 14px; font-weight: 700; color: var(--dark); }
+.crop-name-en { font-size: 11px; color: var(--grey-mid); margin-top: 2px; }
+.soil-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 24px; }
+.soil-swatch { border-radius: 12px; padding: 16px 10px; text-align: center; cursor: pointer; border: 3px solid transparent; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.soil-swatch.selected { border-color: var(--green); }
+.soil-name-kn { font-family: 'Noto Sans Kannada', sans-serif; font-size: 13px; font-weight: 700; color: #fff; }
+.soil-name-en { font-size: 11px; color: rgba(255,255,255,0.9); margin-top: 2px; }
+.irrigation-row { display: flex; gap: 8px; padding: 0 24px; flex-wrap: wrap; }
+.irr-btn { flex: 1; min-width: 70px; background: var(--grey); border-radius: 12px; padding: 12px 6px; text-align: center; cursor: pointer; border: 2px solid transparent; }
+.irr-btn.selected { border-color: var(--green); background: var(--green-light); }
+.irr-emoji { font-size: 22px; display: block; margin-bottom: 4px; }
+.irr-label-kn { font-family: 'Noto Sans Kannada', sans-serif; font-size: 10px; font-weight: 600; }
+.irr-label-en { font-size: 9px; color: var(--grey-mid); }
+.stage-bar { display: flex; gap: 4px; padding: 0 24px; margin: 12px 0; }
+.stage-seg { flex: 1; height: 6px; background: var(--grey); border-radius: 3px; }
+.stage-seg.done, .stage-seg.current { background: var(--green); }
+.stage-seg.current { animation: pulse 1.5s ease infinite; }
+.rec-card { margin: 0 24px 12px; background: #fff; border-radius: 20px; padding: 16px; box-shadow: var(--shadow-lg); }
+.rec-rank { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; flex-shrink: 0; }
+.rank-1 { background: var(--green); } .rank-2 { background: var(--orange); } .rank-3 { background: var(--grey-mid); } .rank-4 { background: #5a6570; }
+.checkbox-row { display: flex; align-items: flex-start; gap: 12px; padding: 0 24px; cursor: pointer; }
+.checkbox { width: 24px; height: 24px; border: 2px solid var(--grey-mid); border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+.checkbox.checked { background: var(--green); border-color: var(--green); color: #fff; font-size: 14px; }
+.bar-chart { display: flex; flex-direction: column; gap: 10px; }
+.bar-row { display: flex; align-items: center; gap: 10px; }
+.bar-label { font-size: 12px; font-weight: 600; width: 88px; flex-shrink: 0; font-family: 'Noto Sans Kannada', sans-serif; }
+.bar-track { flex: 1; height: 20px; background: var(--grey); border-radius: 10px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 10px; transition: width 0.8s ease; }
+.bar-pct { font-size: 13px; font-weight: 700; width: 36px; text-align: right; }
+.tag { display: inline-flex; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.tag-green { background: var(--green-light); color: var(--green); }
+.tag-orange { background: #FFF3E0; color: var(--orange); }
+.tag-grey { background: var(--grey); color: var(--grey-mid); }
+.farmer-card { margin: 0 24px 10px; background: #fff; border-radius: 14px; padding: 14px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px; }
+.farmer-avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--green-light); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.dropdown { width: calc(100% - 48px); margin: 6px 24px; height: 52px; background: var(--grey); border-radius: 12px; padding: 0 16px; font-size: 15px; border: 2px solid transparent; outline: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; }
+.tap-option { display: flex; align-items: center; gap: 14px; width: calc(100% - 48px); margin: 6px 24px; padding: 16px; background: var(--grey); border-radius: 14px; cursor: pointer; border: 2px solid transparent; }
+.tap-option.selected { border-color: var(--green); background: var(--green-light); }
+.research-opts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px; margin-bottom: 12px; }
+.research-opt { padding: 8px 14px; border-radius: 20px; background: var(--grey); font-size: 13px; cursor: pointer; border: 2px solid transparent; }
+.research-opt.selected { background: var(--green-light); border-color: var(--green); color: var(--green); font-weight: 600; }
+.btn-whatsapp { display: flex; align-items: center; justify-content: center; gap: 10px; width: calc(100% - 48px); margin: 0 24px; height: 56px; background: #25D366; color: #fff; border: none; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; }
+.section-label { font-size: 12px; font-weight: 700; color: var(--grey-mid); text-transform: uppercase; letter-spacing: 0.5px; padding: 0 24px; margin: 16px 0 8px; }
+.input-item-card { margin: 0 24px 10px; background: #fff; border-radius: 14px; padding: 14px; box-shadow: var(--shadow); }
+.input-item-name { font-weight: 700; font-size: 15px; }
+.input-item-sub { font-size: 13px; color: var(--grey-mid); margin-top: 3px; }
+.input-item-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.expand-section { background: var(--grey); border-radius: 12px; margin-top: 8px; max-height: 0; overflow: hidden; transition: max-height 0.35s ease; }
+.expand-section.open { max-height: 520px; }
+.expand-inner { padding: 14px; }
+.check-anim { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); background: #fff; border-radius: 50%; width: 80px; height: 80px; align-items: center; justify-content: center; font-size: 40px; box-shadow: var(--shadow-lg); z-index: 999; }
+.check-anim.show { display: flex; animation: fadeIn 0.3s ease; }
+.verified-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--green-light); color: var(--green); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.info-row { display: flex; gap: 8px; padding: 0 24px; }
+.info-cell { flex: 1; background: var(--grey); border-radius: 12px; padding: 12px 8px; text-align: center; }
+.info-cell-val { font-size: 13px; font-weight: 700; color: var(--green); }
+.info-cell-lbl { font-size: 10px; color: var(--grey-mid); margin-top: 3px; }
+.msg-textarea { width: calc(100% - 48px); margin: 0 24px; min-height: 120px; background: var(--grey); border: 2px solid transparent; border-radius: 12px; padding: 14px; font-size: 14px; outline: none; font-family: 'Noto Sans Kannada', sans-serif; resize: none; line-height: 1.6; }
+.processing-overlay { display: none; position: fixed; inset: 0; background: rgba(250,250,247,0.95); z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+.processing-overlay.show { display: flex; }
+.spinner { width: 48px; height: 48px; border: 4px solid var(--grey); border-top-color: var(--green); border-radius: 50%; animation: spin 0.8s linear infinite; }
+.top-bar { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; background: #fff; border-bottom: 1px solid var(--grey); position: sticky; top: 0; z-index: 10; }
+.top-bar-title { font-size: 17px; font-weight: 700; }
+.back-btn { width: 36px; height: 36px; background: var(--grey); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; border: none; }
+.notif-dot { position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; background: var(--orange); border-radius: 50%; }
+.community-card { margin: 0 24px 12px; background: var(--green); border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; color: #fff; font-family: 'Noto Sans Kannada', sans-serif; font-size: 13px; line-height: 1.5; }
+.weather-card { margin: 0 24px 12px; background: linear-gradient(135deg, #1a6b8a 0%, #2D7A4F 100%); border-radius: 16px; padding: 14px 16px; color: #fff; }
+.weather-temp { font-size: 32px; font-weight: 700; }
+.price-chart { display: flex; align-items: flex-end; gap: 4px; height: 60px; padding: 0 4px; }
+.price-bar { flex: 1; background: var(--green-light); border-radius: 3px 3px 0 0; min-height: 8px; }
+.price-bar.highlight { background: var(--green); }
+.otp-row { display: flex; gap: 12px; justify-content: center; padding: 0 24px; }
+.otp-box { width: 56px; height: 60px; background: var(--grey); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: var(--green); border: 2px solid var(--green); }
+.recording-anim { display: flex; align-items: center; gap: 4px; height: 40px; }
+.wave-bar { width: 4px; background: var(--green); border-radius: 2px; animation: soundwave 0.6s ease infinite; }
+.wave-bar:nth-child(2) { animation-delay: 0.1s; } .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+.wave-bar:nth-child(4) { animation-delay: 0.3s; } .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+.wave-bar:nth-child(6) { animation-delay: 0.1s; }
+.spacer { height: 24px; } .spacer-sm { height: 12px; }
+.divider { text-align: center; color: var(--grey-mid); font-size: 13px; margin: 16px 0; }
+
+/* ── Language switch ── */
+body.en-mode .header-kn { display: none; }
+body.en-mode .header-en { font-size: 22px; font-weight: 700; color: var(--dark); margin-top: 0; }
+body.en-mode .crop-name-kn, body.en-mode .soil-name-kn, body.en-mode .irr-label-kn { display: none; }
+body.en-mode .crop-name-en { font-size: 14px; font-weight: 700; color: var(--dark); margin-top: 0; }
+body.en-mode .crop-card.selected .crop-name-en { color: #fff; }
+body.en-mode .soil-name-en { font-size: 13px; font-weight: 700; color: #fff; margin-top: 0; }
+body.en-mode .irr-label-en { font-size: 10px; font-weight: 600; color: inherit; }
+
+/* ── Buy via Prakruti button ── */
+.btn-buy-prakruti {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; height: 46px;
+  background: var(--green); color: #fff;
+  border: none; border-radius: 10px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  transition: transform 0.1s, background 0.15s;
+  margin-top: 10px;
+}
+.btn-buy-prakruti:active { transform: scale(0.97); background: var(--green-mid); }
+
+/* ── Qty stepper ── */
+.qty-stepper { display: flex; align-items: center; gap: 12px; }
+.qty-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: none; cursor: pointer;
+  font-size: 20px; font-weight: 700; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.1s;
+}
+.qty-btn:active { transform: scale(0.9); }
+.qty-btn-minus { background: var(--grey); color: var(--dark); }
+.qty-btn-minus.at-zero { background: var(--grey); color: var(--grey-mid); }
+.qty-btn-plus { background: var(--green); color: #fff; }
+.qty-val { font-size: 18px; font-weight: 700; min-width: 24px; text-align: center; color: var(--dark); }
+
+/* ── Buy inputs product card ── */
+.product-card {
+  margin: 0 24px 12px; background: #fff;
+  border-radius: 16px; padding: 16px;
+  box-shadow: var(--shadow);
+}
+.product-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.product-name { font-weight: 700; font-size: 15px; color: var(--dark); }
+.product-unit { font-size: 12px; color: var(--grey-mid); margin-top: 2px; }
+.product-price { font-size: 16px; font-weight: 800; color: var(--green); text-align: right; }
+.product-price-unit { font-size: 11px; color: var(--grey-mid); text-align: right; margin-top: 2px; }
+.product-bottom { display: flex; justify-content: flex-end; align-items: center; }
+
+/* ── Subtotal bar (sticky bottom on buy screen) ── */
+.subtotal-bar {
+  flex-shrink: 0;
+  background: #fff;
+  border-top: 1px solid var(--grey);
+  padding: 14px 24px 20px;
+}
+.subtotal-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.subtotal-label { font-size: 15px; font-weight: 600; color: var(--dark); }
+.subtotal-val { font-size: 20px; font-weight: 800; color: var(--dark); }
+.btn-continue { width: 100%; height: 52px; background: var(--green); color: #fff; border: none; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-continue:active { background: var(--green-mid); }
+.btn-continue.disabled { background: #ccc; cursor: not-allowed; pointer-events: none; }
+
+/* Buy screen needs overflow:hidden for sticky subtotal */
+#s-f-buy-inputs.screen { overflow: hidden; }
+.buy-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+
+/* ── Payment screen ── */
+.payment-notice {
+  margin: 12px 24px; background: var(--orange-light);
+  border-left: 4px solid var(--orange); border-radius: 0 12px 12px 0;
+  padding: 12px 14px; font-size: 13px; line-height: 1.5; color: var(--grey-dark);
+}
+.order-summary-card {
+  margin: 0 24px 12px; background: #fff;
+  border-radius: 16px; padding: 18px;
+  box-shadow: var(--shadow);
+}
+.order-for { font-size: 11px; color: var(--grey-mid); margin-bottom: 4px; }
+.order-dealer { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+.order-line { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; color: var(--dark); }
+.order-divider { border: none; border-top: 1px solid var(--grey); margin: 12px 0; }
+.order-subtotal { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.order-fee { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 12px; }
+.order-fee-val { color: var(--orange); font-weight: 600; }
+.order-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px; border-top: 2px solid var(--grey); }
+.order-total-label { font-size: 17px; font-weight: 800; color: var(--green); }
+.order-total-val { font-size: 22px; font-weight: 800; color: var(--green); }
+.fee-note { font-size: 12px; color: var(--grey-mid); margin: 0 24px 16px; line-height: 1.5; }
+.btn-upi {
+  width: calc(100% - 48px); margin: 0 24px 10px; height: 56px;
+  background: var(--green); color: #fff; border: none; border-radius: 14px;
+  font-size: 16px; font-weight: 700; cursor: pointer; display: flex;
+  align-items: center; justify-content: center; gap: 8px;
+}
+.btn-upi:active { background: var(--green-mid); }
+.btn-card {
+  width: calc(100% - 48px); margin: 0 24px; height: 52px;
+  background: transparent; color: var(--green); border: 2px solid var(--green);
+  border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+
+/* ── Order confirm screen ── */
+.confirm-icon {
+  width: 72px; height: 72px; background: var(--green); border-radius: 20px;
+  display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;
+  box-shadow: 0 8px 24px rgba(45,122,79,0.35);
+  animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+.confirm-title { font-size: 26px; font-weight: 800; color: var(--green); text-align: center; margin-bottom: 12px; }
+.confirm-sub { font-size: 14px; color: var(--grey-mid); text-align: center; line-height: 1.6; max-width: 260px; margin: 0 auto 28px; }
+.confirm-total-box {
+  margin: 0 24px 28px; background: var(--green-light);
+  border-radius: 16px; padding: 18px 20px;
+}
+.confirm-total-label { font-size: 12px; color: var(--grey-mid); margin-bottom: 4px; }
+.confirm-total-val { font-size: 28px; font-weight: 800; color: var(--green); }
+.btn-back-home {
+  width: calc(100% - 48px); margin: 0 24px; height: 56px;
+  background: var(--green); color: #fff; border: none; border-radius: 14px;
+  font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.btn-back-home:active { background: var(--green-mid); }
+
+
+
+/* ── Desktop sidebar nav items ── */
+.sidebar-nav-item {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--dark);
+  transition: background 0.15s;
+}
+.sidebar-nav-item:hover { background: var(--green-light); color: var(--green); }
+
+/* ── Desktop: hide mobile bottom nav ── */
+@media (min-width: 769px) {
+  .bottom-nav { display: none !important; }
+  .screen { border-radius: 0; }
+  /* Give screens more max-width breathing room on desktop */
+  .card, .rec-card, .input-item-card, .farmer-card, .product-card, .order-summary-card {
+    max-width: 680px;
+  }
+}
+
+/* ── Desktop content max-width ── */
+@media (min-width: 769px) {
+  .btn-primary, .btn-secondary, .btn-whatsapp, .btn-upi, .btn-card, .btn-back-home {
+    max-width: 480px;
+  }
+  .presow-cards-area .rec-card {
+    max-width: 680px;
+    width: calc(100% - 48px);
+  }
+}
+
+</style>
+</head>
+<body>
+<nav id="desktop-sidebar">
+  <div style="padding:28px 24px 20px; border-bottom:1px solid var(--grey);">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;">
+      <div style="width:42px;height:42px;background:var(--green);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🌱</div>
+      <div>
+        <div style="font-size:20px;font-weight:800;color:var(--dark);">PRAKRUTI</div>
+        <div style="font-size:11px;color:var(--grey-mid);">Farm Intelligence</div>
+      </div>
+    </div>
+  </div>
+  <div style="padding:20px 16px;flex:1;display:flex;flex-direction:column;gap:4px;" id="sidebar-nav-farmer" class="sidebar-role-nav">
+    <div style="font-size:11px;font-weight:700;color:var(--grey-mid);text-transform:uppercase;letter-spacing:.5px;padding:4px 12px 10px;">Farmer</div>
+    <div class="sidebar-nav-item" onclick="navigate('s-f-home')">🏠 Home</div>
+    <div class="sidebar-nav-item" onclick="navigate('s-f-inseason')">🌱 My Season</div>
+    <div class="sidebar-nav-item" onclick="navigate('s-f-presow')">📋 Recommendations</div>
+    <div class="sidebar-nav-item" onclick="navigate('s-f-market')">📈 Market Prices</div>
+    <div class="sidebar-nav-item" onclick="navigate('s-f-inputs')">💊 Inputs</div>
+    <div class="sidebar-nav-item" onclick="navigate('s-f-profile')">👤 Profile</div>
+    <div style="font-size:11px;font-weight:700;color:var(--grey-mid);text-transform:uppercase;letter-spacing:.5px;padding:16px 12px 10px;margin-top:8px;border-top:1px solid var(--grey);">Dealer</div>
+    <div class="sidebar-nav-item" onclick="navigate('s-d-home')">🏠 Dashboard</div>
+    <div class="sidebar-nav-item" onclick="navigate('s-d-farmers')">👥 Farmers</div>
+    <div class="sidebar-nav-item" onclick="navigate('s-d-prices')">📈 AI Prices</div>
+    <div class="sidebar-nav-item" onclick="navigate('s-d-inventory')">📦 Inventory</div>
+  </div>
+  <div style="padding:16px;border-top:1px solid var(--grey);">
+    <div style="font-size:11px;color:var(--grey-mid);text-align:center;">Prototype — Demo Data</div>
+  </div>
+</nav>
+<div class="phone-shell" id="app">
+
+<div class="screen active" id="s-welcome" style="background:var(--green);align-items:center;justify-content:center;overflow:hidden;height:100%;">
+  <div style="text-align:center;animation:fadeIn 0.6s ease forwards;padding:24px;">
+    <div style="width:110px;height:110px;background:#fff;border-radius:28px;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;font-size:52px;box-shadow:0 8px 32px rgba(0,0,0,0.18);">🌱</div>
+    <div style="font-family:'Noto Sans Kannada',sans-serif;font-size:28px;font-weight:700;color:#fff;">ಪ್ರಕೃತಿ</div>
+    <div style="font-size:20px;font-weight:800;color:#fff;letter-spacing:3px;margin-top:4px;">PRAKRUTI</div>
+    <div style="height:1px;background:rgba(255,255,255,0.3);width:120px;margin:16px auto;"></div>
+    <div style="font-family:'Noto Sans Kannada',sans-serif;font-size:16px;color:rgba(255,255,255,0.95);line-height:1.6;">ಕೃಷಿ ಬುದ್ಧಿ ಮತ್ತು, ನಿಮ್ಮ ಕೈಯಲ್ಲಿ</div>
+    <div style="font-size:13px;color:rgba(255,255,255,0.75);margin-top:6px;">Farm Intelligence, In Your Hands</div>
+  </div>
+</div>
+
+<div class="screen" id="s-role" style="flex-direction:row;overflow:hidden;height:100%;">
+  <div id="role-farmer" onclick="setRole('farmer')" style="flex:1; height:100%; background:var(--green-light); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; border-right:1px solid #ccc; cursor:pointer;">
+    <div style="font-size:72px;">🧑‍🌾</div>
+    <div style="text-align:center;">
+      <div style="font-family:'Noto Sans Kannada',sans-serif;font-size:26px;font-weight:700;color:var(--dark);">ರೈತ</div>
+      <div style="font-family:'Inter',sans-serif;font-size:16px;font-weight:600;color:var(--grey-dark);margin-top:4px;">Farmer</div>
+    </div>
+    <div style="width:60px;height:3px;background:var(--green);border-radius:2px;"></div>
+  </div>
+  <div id="role-dealer" onclick="setRole('dealer')" style="flex:1; height:100%; background:var(--brown-light); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; cursor:pointer;">
+    <div style="font-size:72px;">🏪</div>
+    <div style="text-align:center;">
+      <div style="font-family:'Noto Sans Kannada',sans-serif;font-size:26px;font-weight:700;color:var(--dark);">ವ್ಯಾಪಾರಿ</div>
+      <div style="font-family:'Inter',sans-serif;font-size:16px;font-weight:600;color:var(--grey-dark);margin-top:4px;">Dealer</div>
+    </div>
+    <div style="width:60px;height:3px;background:var(--brown);border-radius:2px;"></div>
+  </div>
+</div>
+
+<div class="screen" id="s-f-lang" style="justify-content:flex-start;padding:40px 24px;gap:16px;">
+  <div style="text-align:center;margin-bottom:12px;">
+    <div style="font-size:36px;margin-bottom:8px;">🗣️</div>
+    <div style="font-size:18px;font-weight:600;" data-en="Choose language">ಭಾಷೆ ಆಯ್ಕೆ / Choose language</div>
+  </div>
+  <button onclick="setFarmerLang('kn'); navigate('s-f-phone')" style="width:100%;height:160px;background:var(--green);color:#fff;border:none;border-radius:16px;font-family:'Noto Sans Kannada',sans-serif;font-size:26px;font-weight:700;cursor:pointer;">ಕನ್ನಡ</button>
+  <button onclick="setFarmerLang('en'); navigate('s-f-phone')" style="width:100%;height:160px;background:var(--grey);color:var(--dark);border:none;border-radius:16px;font-size:20px;font-weight:600;cursor:pointer;">English</button>
+  <div style="text-align:right;width:100%;padding-right:8px;font-size:11px;color:var(--grey-mid);">🔊 ಕೇಳಿ / tap to hear (demo)</div>
+</div>
+
+<div class="screen" id="s-f-phone" style="position:relative;">
+  <div class="progress-bar"><div class="progress-fill" style="width:14%"></div></div>
+  <div class="speaker-icon" title="ಕೇಳಿ">🔊</div>
+  <div class="spacer"></div>
+  <div class="screen-header">
+    <div class="header-kn">ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್ ನಮೂದಿಸಿ</div>
+    <div class="header-en">Enter your phone number</div>
+  </div>
+  <div class="input-wrapper"><input type="tel" value="+91 98765 43210" placeholder="+91"><span class="mic-icon" title="ಮಾತನಾಡಿ">🎙️</span></div>
+  <div class="spacer"></div>
+  <button class="btn-primary" onclick="navigate('s-f-otp')" data-en="Continue">ಮುಂದೆ / Continue</button>
+</div>
+
+<div class="screen" id="s-f-otp" style="position:relative;">
+  <div class="progress-bar"><div class="progress-fill" style="width:28%"></div></div>
+  <div class="speaker-icon">🔊</div>
+  <div class="spacer"></div>
+  <div class="screen-header">
+    <div class="header-kn">OTP ನಮೂದಿಸಿ</div>
+    <div class="header-en">Enter OTP (pre-filled for demo)</div>
+  </div>
+  <p style="padding:0 24px 12px;font-size:13px;color:var(--grey-mid);">Prototype: any code works — tap Verify.</p>
+  <div class="otp-row"><div class="otp-box">1</div><div class="otp-box">2</div><div class="otp-box">3</div><div class="otp-box">4</div></div>
+  <div class="spacer"></div>
+  <button class="btn-primary" onclick="navigate('s-f-name')" data-en="Verify">✓ ಪರಿಶೀಲಿಸಿ / Verify</button>
+</div>
+
+<div class="screen" id="s-f-name" style="position:relative;">
+  <div class="progress-bar"><div class="progress-fill" style="width:42%"></div></div>
+  <div class="speaker-icon">🔊</div>
+  <div class="spacer"></div>
+  <div class="screen-header">
+    <div class="header-kn">ನಿಮ್ಮ ಹೆಸರು ಏನು?</div>
+    <div class="header-en">What is your name?</div>
+  </div>
+  <div class="input-wrapper"><input id="farmer-name-input" type="text" placeholder="ಹೆಸರು / Name" data-en-placeholder="Name" style="font-family:'Noto Sans Kannada',sans-serif" value="Raju Naik"><span class="mic-icon">🎙️</span></div>
+  <div class="spacer"></div>
+  <button class="btn-primary" onclick="syncFarmerName();navigate('s-f-location')" data-en="Continue">ಮುಂದೆ / Continue</button>
+</div>
+
+<div class="screen" id="s-f-location" style="position:relative;">
+  <div class="progress-bar"><div class="progress-fill" style="width:56%"></div></div>
+  <div class="speaker-icon">🔊</div>
+  <div class="spacer"></div>
+  <div class="screen-header">
+    <div class="header-kn">ನಿಮ್ಮ ತೋಟ ಎಲ್ಲಿದೆ?</div>
+    <div class="header-en">Where is your farm?</div>
+  </div>
+  <button type="button" id="btn-find-loc" onclick="this.textContent='📍 Tumkur, Madhugiri — ✓ Located';this.style.borderColor='var(--green)';this.style.background='var(--green-light)';" style="width:calc(100% - 48px);margin:0 24px 12px;height:52px;background:var(--grey);border:2px solid transparent;border-radius:12px;cursor:pointer;font-size:14px;" data-en="📍 Find my location">📍 ನನ್ನ ಸ್ಥಳ ಹುಡುಕಿ / Find my location</button>
+  <select class="dropdown" id="dist-sel"><option>Tumkur District — ತುಮಕೂರು</option></select>
+  <select class="dropdown" id="taluk-sel">
+    <option value="Madhugiri">Madhugiri — ಮಧುಗಿರಿ</option>
+    <option>Tumkur</option><option>Sira</option><option>Tiptur</option><option>Kunigal</option><option>Pavagada</option>
+  </select>
+  <div class="input-wrapper"><input type="text" placeholder="ಗ್ರಾಮ / Village" data-en-placeholder="Village" style="font-family:'Noto Sans Kannada',sans-serif"><span class="mic-icon">🎙️</span></div>
+  <div class="spacer"></div>
+  <button class="btn-primary" onclick="navigate('s-f-land')" data-en="Continue">ಮುಂದೆ / Continue</button>
+</div>
+
+<div class="screen" id="s-f-land" style="position:relative;">
+  <div class="progress-bar"><div class="progress-fill" style="width:70%"></div></div>
+  <div class="speaker-icon">🔊</div>
+  <div class="screen-header" style="padding-top:16px;">
+    <div class="header-kn">ನಿಮ್ಮ ಭೂಮಿ ಬಗ್ಗೆ ಹೇಳಿ</div>
+    <div class="header-en">Tell us about your land</div>
+  </div>
+  <div class="section-label" data-en="Acres">ಎಷ್ಟು ಎಕರೆ? / Acres</div>
+  <div class="input-wrapper"><input type="number" value="3" placeholder="e.g. 3.5"><span class="mic-icon">🎙️</span></div>
+  <div class="section-label" data-en="Soil type">ಮಣ್ಣಿನ ವಿಧ / Soil type</div>
+  <div class="soil-grid" id="soil-grid">
+    <div class="soil-swatch selected" data-soil="red" style="background:var(--red-soil)" onclick="selectSoil(this,'red')"><div class="soil-name-kn">ಕೆಂಪು ಮಣ್ಣು</div><div class="soil-name-en">Red Laterite</div></div>
+    <div class="soil-swatch" data-soil="black" style="background:var(--black-soil)" onclick="selectSoil(this,'black')"><div class="soil-name-kn">ಕಪ್ಪು ಮಣ್ಣು</div><div class="soil-name-en">Black Cotton</div></div>
+    <div class="soil-swatch" data-soil="mixed" style="background:var(--mixed-soil)" onclick="selectSoil(this,'mixed')"><div class="soil-name-kn">ಮಿಶ್ರ ಮಣ್ಣು</div><div class="soil-name-en">Mixed</div></div>
+    <div class="soil-swatch" data-soil="sandy" style="background:var(--sandy-soil)" onclick="selectSoil(this,'sandy')"><div class="soil-name-kn">ಮರಳು ಮಣ್ಣು</div><div class="soil-name-en">Sandy</div></div>
+  </div>
+  <div class="section-label" data-en="Irrigation">ನೀರಾವರಿ / Irrigation</div>
+  <div class="irrigation-row" id="irr-row">
+    <div class="irr-btn selected" data-irr="rain" onclick="selectIrr(this,'rain')"><span class="irr-emoji">🌧️</span><div class="irr-label-kn">ಮಳೆ ನೀರು</div><div class="irr-label-en">Rain-fed</div></div>
+    <div class="irr-btn" data-irr="borewell" onclick="selectIrr(this,'borewell')"><span class="irr-emoji">💧</span><div class="irr-label-kn">ಬೋರ್‌ವೆಲ್</div><div class="irr-label-en">Borewell</div></div>
+    <div class="irr-btn" data-irr="canal" onclick="selectIrr(this,'canal')"><span class="irr-emoji">🌊</span><div class="irr-label-kn">ಕಾಲುವೆ</div><div class="irr-label-en">Canal</div></div>
+    <div class="irr-btn" data-irr="tank" onclick="selectIrr(this,'tank')"><span class="irr-emoji">🏞️</span><div class="irr-label-kn">ಕೆರೆ</div><div class="irr-label-en">Tank</div></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn-primary" onclick="navigate('s-f-history')" data-en="Continue">ಮುಂದೆ / Continue</button>
+  <div class="spacer-sm"></div>
+</div>
+
+<div class="screen" id="s-f-history" style="position:relative;">
+  <div class="progress-bar"><div class="progress-fill" style="width:84%"></div></div>
+  <div class="speaker-icon">🔊</div>
+  <div class="screen-header" style="padding-top:16px;">
+    <div class="header-kn">ಕಳೆದ ಋತುವಿನಲ್ಲಿ ಏನು ಬೆಳೆದಿದ್ದೀರಿ?</div>
+    <div class="header-en">What did you grow last season?</div>
+  </div>
+  <div class="spacer-sm"></div>
+  <div class="crop-grid" id="hist-crop-grid">
+    <div class="crop-card" onclick="selectCrop(this,'hist-crop-grid')"><span class="crop-emoji">🌾</span><div class="crop-name-kn">ರಾಗಿ</div><div class="crop-name-en">Ragi</div></div>
+    <div class="crop-card selected" onclick="selectCrop(this,'hist-crop-grid')"><span class="crop-emoji">🥜</span><div class="crop-name-kn">ಶೇಂಗಾ</div><div class="crop-name-en">Groundnut</div></div>
+    <div class="crop-card" onclick="selectCrop(this,'hist-crop-grid')"><span class="crop-emoji">🌻</span><div class="crop-name-kn">ಸೂರ್ಯಕಾಂತಿ</div><div class="crop-name-en">Sunflower</div></div>
+    <div class="crop-card" onclick="selectCrop(this,'hist-crop-grid')"><span class="crop-emoji">🌿</span><div class="crop-name-kn">ಹತ್ತಿ</div><div class="crop-name-en">Cotton</div></div>
+    <div class="crop-card" onclick="selectCrop(this,'hist-crop-grid')"><span class="crop-emoji">🌽</span><div class="crop-name-kn">ಜೋಳ</div><div class="crop-name-en">Jowar</div></div>
+    <div class="crop-card" onclick="selectCrop(this,'hist-crop-grid')"><span class="crop-emoji">🍅</span><div class="crop-name-kn">ಟೊಮ್ಯಾಟೊ</div><div class="crop-name-en">Tomato</div></div>
+    <div class="crop-card" onclick="selectCrop(this,'hist-crop-grid')"><span class="crop-emoji">🧅</span><div class="crop-name-kn">ಈರುಳ್ಳಿ</div><div class="crop-name-en">Onion</div></div>
+    <div class="crop-card" onclick="selectCrop(this,'hist-crop-grid')"><span class="crop-emoji">➕</span><div class="crop-name-kn">ಇತರೆ</div><div class="crop-name-en">Other</div></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn-primary" onclick="navigate('s-f-fork')" data-en="Continue">ಮುಂದೆ / Continue</button>
+</div>
+
+<div class="screen" id="s-f-fork" style="position:relative;justify-content:flex-start;padding:0 24px 24px;">
+  <div class="progress-bar" style="position:absolute;top:0;left:0;width:100%;"><div class="progress-fill" style="width:100%"></div></div>
+  <div class="speaker-icon">🔊</div>
+  <div style="text-align:center;margin:48px 0 28px;">
+    <div class="header-kn" style="font-size:20px;">ಈ ಋತುವಿನಲ್ಲಿ ನೀವು ಈಗಾಗಲೇ ಬಿತ್ತನೆ ಮಾಡಿದ್ದೀರಾ?</div>
+    <div class="header-en" style="margin-top:8px;">Have you already sown your crop this season?</div>
+  </div>
+  <div onclick="setFarmerPath('sown');navigate('s-f-sown-crop')" style="background:var(--green-light);border:2px solid var(--green);border-radius:20px;padding:24px;text-align:center;margin-bottom:16px;cursor:pointer;">
+    <div style="font-size:52px;margin-bottom:8px;">🌱</div>
+    <div style="font-family:'Noto Sans Kannada',sans-serif;font-size:17px;font-weight:700;" data-en="Yes, I have already sown">ಹೌದು, ನಾನು ಈಗಾಗಲೇ ಬಿತ್ತನೆ ಮಾಡಿದ್ದೇನೆ</div>
+  </div>
+  <div onclick="setFarmerPath('presow');navigate('s-f-presow')" style="background:var(--brown-warm);border:2px solid var(--brown);border-radius:20px;padding:24px;text-align:center;cursor:pointer;">
+    <div style="font-size:52px;margin-bottom:8px;">🤲</div>
+    <div style="font-family:'Noto Sans Kannada',sans-serif;font-size:17px;font-weight:700;" data-en="No, I haven't sown yet">ಇಲ್ಲ, ನಾನು ಇನ್ನೂ ಬಿತ್ತನೆ ಮಾಡಿಲ್ಲ</div>
+  </div>
+</div>
+
+<div class="screen" id="s-f-sown-crop" style="position:relative;">
+  <div class="top-bar"><button class="back-btn" onclick="navigate('s-f-fork')">←</button><div class="top-bar-title" data-en="Select Crop">ಬೆಳೆ ಆಯ್ಕೆ</div><span class="speaker-icon" style="position:static;">🔊</span></div>
+  <div class="screen-header"><div class="header-kn">ನೀವು ಏನು ಬಿತ್ತನೆ ಮಾಡಿದ್ದೀರಿ?</div><div class="header-en">What crop did you sow?</div></div>
+  <div class="crop-grid" id="sown-crop-grid">
+    <div class="crop-card" onclick="selectCrop(this,'sown-crop-grid')"><span class="crop-emoji">🌾</span><div class="crop-name-kn">ರಾಗಿ</div><div class="crop-name-en">Ragi</div></div>
+    <div class="crop-card selected" onclick="selectCrop(this,'sown-crop-grid')"><span class="crop-emoji">🥜</span><div class="crop-name-kn">ಶೇಂಗಾ</div><div class="crop-name-en">Groundnut</div></div>
+    <div class="crop-card" onclick="selectCrop(this,'sown-crop-grid')"><span class="crop-emoji">🌻</span><div class="crop-name-kn">ಸೂರ್ಯಕಾಂತಿ</div><div class="crop-name-en">Sunflower</div></div>
+    <div class="crop-card" onclick="selectCrop(this,'sown-crop-grid')"><span class="crop-emoji">🌿</span><div class="crop-name-kn">ಹತ್ತಿ</div><div class="crop-name-en">Cotton</div></div>
+    <div class="crop-card" onclick="selectCrop(this,'sown-crop-grid')"><span class="crop-emoji">🌽</span><div class="crop-name-kn">ಜೋಳ</div><div class="crop-name-en">Jowar</div></div>
+    <div class="crop-card" onclick="selectCrop(this,'sown-crop-grid')"><span class="crop-emoji">🍅</span><div class="crop-name-kn">ಟೊಮ್ಯಾಟೊ</div><div class="crop-name-en">Tomato</div></div>
+    <div class="crop-card" onclick="selectCrop(this,'sown-crop-grid')"><span class="crop-emoji">🧅</span><div class="crop-name-kn">ಈರುಳ್ಳಿ</div><div class="crop-name-en">Onion</div></div>
+    <div class="crop-card" onclick="selectCrop(this,'sown-crop-grid')"><span class="crop-emoji">➕</span><div class="crop-name-kn">ಇತರೆ</div><div class="crop-name-en">Other</div></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn-primary" onclick="navigate('s-f-when-sown')" data-en="Continue">ಮುಂದೆ / Continue</button>
+</div>
+
+<div class="screen" id="s-f-when-sown" style="position:relative;">
+  <div class="top-bar"><button class="back-btn" onclick="navigate('s-f-sown-crop')">←</button><div class="top-bar-title" data-en="Sowing Time">ಬಿತ್ತನೆ ಸಮಯ</div><span class="speaker-icon" style="position:static;">🔊</span></div>
+  <div class="screen-header"><div class="header-kn">ಎಷ್ಟು ದಿನಗಳ ಹಿಂದೆ ಬಿತ್ತನೆ ಮಾಡಿದ್ದೀರಿ?</div><div class="header-en">How long ago did you sow?</div></div>
+  <div class="tap-option" onclick="selectTapOpt(this,'when');navigate('s-f-condition')" data-group="when"><div style="font-size:32px;">🌱</div><div><div class="tap-option-text" style="font-weight:600" data-en="Less than 1 month">1 ತಿಂಗಳಿಗಿಂತ ಕಡಿಮೆ</div></div></div>
+  <div class="tap-option selected" onclick="selectTapOpt(this,'when');navigate('s-f-condition')" data-group="when"><div style="font-size:32px;">🌿</div><div><div class="tap-option-text" style="font-weight:600" data-en="1-2 months ago">1–2 ತಿಂಗಳು</div></div></div>
+  <div class="tap-option" onclick="selectTapOpt(this,'when');navigate('s-f-condition')" data-group="when"><div style="font-size:32px;">🌾</div><div><div class="tap-option-text" style="font-weight:600" data-en="More than 2 months">2 ತಿಂಗಳಿಗಿಂತ ಹೆಚ್ಚು</div></div></div>
+</div>
+
+<div class="screen" id="s-f-condition" style="position:relative;">
+  <div class="top-bar"><button class="back-btn" onclick="navigate('s-f-when-sown')">←</button><div class="top-bar-title" data-en="Crop Condition">ಬೆಳೆ ಸ್ಥಿತಿ</div><span class="speaker-icon" style="position:static;">🔊</span></div>
+  <div class="screen-header"><div class="header-kn">ನಿಮ್ಮ ಬೆಳೆ ಈಗ ಹೇಗಿದೆ?</div><div class="header-en">How does your crop look right now?</div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 24px;">
+    <div onclick="highlightCond(this);navigate('s-f-inseason')" style="background:var(--green-light);border-radius:16px;padding:18px 10px;text-align:center;cursor:pointer;border:2px solid transparent;"><div style="font-size:36px;">🌱</div><div style="font-family:'Noto Sans Kannada',sans-serif;font-size:12px;font-weight:700;margin-top:8px;" data-en="Healthy">ಚೆನ್ನಾಗಿ ಬೆಳೆಯುತ್ತಿದೆ</div></div>
+    <div onclick="highlightCond(this);navigate('s-f-inseason')" style="background:#FFF3E0;border-radius:16px;padding:18px 10px;text-align:center;cursor:pointer;border:2px solid transparent;"><div style="font-size:36px;">⚠️</div><div style="font-family:'Noto Sans Kannada',sans-serif;font-size:12px;font-weight:700;margin-top:8px;" data-en="Some problems">ಕೆಲವು ಸಮಸ್ಯೆಗಳಿವೆ</div></div>
+    <div onclick="highlightCond(this);navigate('s-f-inseason')" style="background:var(--grey);border-radius:16px;padding:18px 10px;text-align:center;cursor:pointer;border:2px solid transparent;"><div style="font-size:36px;">🤔</div><div style="font-family:'Noto Sans Kannada',sans-serif;font-size:12px;font-weight:700;margin-top:8px;" data-en="Not sure">ಖಚಿತವಿಲ್ಲ</div></div>
+    <div onclick="highlightCond(this);navigate('s-f-inseason')" style="background:#FFEBEE;border-radius:16px;padding:18px 10px;text-align:center;cursor:pointer;border:2px solid transparent;"><div style="font-size:36px;">😟</div><div style="font-family:'Noto Sans Kannada',sans-serif;font-size:12px;font-weight:700;margin-top:8px;" data-en="Serious losses">ತೀವ್ರ ನಷ್ಟ</div></div>
+  </div>
+</div>
+
+<div class="screen" id="s-f-inseason">
+  <div class="home-scroll-body">
+    <div style="background:var(--green);padding:20px 24px 16px;position:sticky;top:0;z-index:5;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div><div style="color:#fff;font-size:13px;opacity:0.9;" data-en="Groundnut">🥜 ಶೇಂಗಾ — Groundnut</div><div style="color:#fff;font-size:20px;font-weight:700;margin-top:4px;">Day 35 · Week 5</div></div>
+        <div style="background:rgba(255,255,255,0.2);border-radius:12px;padding:8px 12px;text-align:center;"><div style="color:#fff;font-size:11px;" data-en="Stage">ಹಂತ / Stage</div><div style="color:#fff;font-size:14px;font-weight:700;">Vegetative</div></div>
+      </div>
+      <div class="stage-bar" style="margin-top:12px;padding:0;"><div class="stage-seg done"></div><div class="stage-seg done"></div><div class="stage-seg current"></div><div class="stage-seg"></div><div class="stage-seg"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:9px;color:rgba(255,255,255,0.75);margin-top:4px;"><span>Germ.</span><span>Veg.</span><span>Flow.</span><span>Pod</span><span>Harv.</span></div>
+      <div style="text-align:right;padding-top:8px;"><span class="speaker-icon" style="position:static;display:inline-flex;background:rgba(255,255,255,0.25)">🔊</span></div>
+    </div>
+    <div style="padding:16px 0;">
+      <div class="card card-green-border">
+        <div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:8px;" data-en="This Week's Action">ಈ ವಾರ ಮಾಡಬೇಕಾದದ್ದು</div>
+        <div style="font-family:'Noto Sans Kannada',sans-serif;font-size:14px;line-height:1.65;" data-en="Watch for thrips on young leaves. Check undersides for silver streaking. Act within 48 hours.">ಎಳೆಯ ಎಲೆಗಳ ಮೇಲೆ ಥ್ರಿಪ್ಸ್ ಗಾಗಿ ಗಮನಿಸಿ.</div>
+        <button type="button" onclick="showCheck()" style="margin-top:12px;padding:8px 18px;background:var(--green-light);color:var(--green);border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;" data-en="I did this">✓ ನಾನು ಇದನ್ನು ಮಾಡಿದ್ದೇನೆ</button>
+      </div>
+      <div style="display:flex;gap:10px;padding:0 24px;margin-bottom:12px;">
+        <button onclick="navigate('s-f-observe')" style="flex:1;height:52px;background:var(--green);color:#fff;border:none;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;" data-en="Report Crop Status">ಬೆಳೆ ನೋಡಿ ಹೇಳಿ</button>
+        <button onclick="navigate('s-f-inputs')" style="flex:1;height:52px;background:#fff;color:var(--green);border:2px solid var(--green);border-radius:12px;font-size:12px;font-weight:600;cursor:pointer;" data-en="Need Inputs?">ಒಳಸುರಿ ಬೇಕಾ?</button>
+      </div>
+      <div class="weather-card">
+        <div style="display:flex;justify-content:space-between;"><div><div style="font-size:12px;opacity:0.85;">☁️ Madhugiri</div><div class="weather-temp">31°C</div><div style="font-size:13px;opacity:0.9;margin-top:2px;">Partly cloudy · No rain today</div></div><div style="text-align:right;font-size:12px;opacity:0.85;line-height:1.6;">Next 3 days<br>🌤 32° · 🌧 28° · ⛅ 30°</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navigate('s-f-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item" onclick="navigate('s-f-inseason')"><div class="nav-icon">🌱</div><div class="nav-label" style="color:var(--green)">Season</div></div>
+    <div class="nav-item" onclick="navigate('s-f-market')"><div class="nav-icon">📈</div><div class="nav-label">Market</div></div>
+    <div class="nav-item" onclick="navigate('s-f-inputs')"><div class="nav-icon">💊</div><div class="nav-label">Inputs</div></div>
+    <div class="nav-item" onclick="navigate('s-f-profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+  </div>
+</div>
+
+<div class="screen" id="s-f-observe">
+  <div class="top-bar"><button class="back-btn" onclick="navigate('s-f-inseason')">←</button><div class="top-bar-title" data-en="Crop Report">ಬೆಳೆ ವರದಿ</div><span class="speaker-icon" style="position:static;">🔊</span></div>
+  <div class="screen-header"><div class="header-kn">ಇಂದು ನಿಮ್ಮ ಬೆಳೆ ಹೇಗಿದೆ?</div><div class="header-en">Describe what you see</div></div>
+  <div style="text-align:center;margin-top:8px;">
+    <button type="button" onclick="startRecording()" style="width:120px;height:120px;border-radius:50%;background:var(--green);border:none;font-size:44px;cursor:pointer;box-shadow:0 8px 24px rgba(45,122,79,0.35);">🎙️</button>
+    <div style="margin-top:10px;font-size:14px;color:var(--grey-mid);" data-en="Tap to Speak">ಮಾತನಾಡಲು ಒತ್ತಿ / Tap to Speak</div>
+  </div>
+  <div class="divider" data-en="— or —">— ಅಥವಾ / or —</div>
+  <div class="input-wrapper"><textarea id="obs-text" placeholder="ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ / Type here" data-en-placeholder="Type here" style="min-height:100px;padding:14px;" oninput="document.getElementById('obs-submit').style.display=this.value.trim()?'flex':'none'"></textarea></div>
+  <button id="obs-submit" class="btn-primary" style="display:none" onclick="showProcessingThenResponse()" data-en="Submit">ಸಲ್ಲಿಸಿ / Submit</button>
+  <div id="recording-overlay" style="display:none;position:fixed;inset:0;background:rgba(250,250,247,0.97);z-index:80;flex-direction:column;align-items:center;justify-content:center;gap:16px;">
+    <div style="font-size:44px;">🎙️</div>
+    <div class="recording-anim"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
+    <div id="rec-status" style="font-weight:700;color:var(--green);" data-en="Listening...">ಕೇಳುತ್ತಿದ್ದೇನೆ...</div>
+    <div style="font-size:12px;color:var(--grey-mid);">Demo: auto-stops in 4s</div>
+  </div>
+</div>
+
+<div class="screen" id="s-f-obs-response">
+  <div class="top-bar"><button class="back-btn" onclick="navigate('s-f-observe')">←</button><div class="top-bar-title" data-en="Analysis">ವಿಶ್ಲೇಷಣೆ</div><span class="speaker-icon" style="position:static;">🔊</span></div>
+  <div class="card card-green-border">
+    <div style="font-size:13px;font-weight:700;margin-bottom:8px;" data-en="What we think this is">ಇದು ಏನೆಂದು ನಮಗೆ ತೋರುತ್ತಿದೆ</div>
+    <div style="font-size:14px;line-height:1.65;" data-en="Based on this week's conditions in Madhugiri, this looks like early Thrips activity. <strong style='color:var(--orange)'>4 other farmers in your taluk reported similar symptoms this week.</strong>">ಮಧುಗಿರಿಯ ಪರಿಸ್ಥಿತಿಗಳ ಆಧಾರದ ಮೇಲೆ, ಇದು ಆರಂಭಿಕ ಥ್ರಿಪ್ಸ್ ಚಟುವಟಿಕೆ ಎಂದು ತೋರುತ್ತದೆ.</div>
+    <div style="margin-top:12px;padding:12px;background:var(--green-light);border-radius:10px;font-size:13px;line-height:1.55;"><strong style="color:var(--green)">ಏನು ಮಾಡಬೇಕು:</strong> ಶಿಫಾರಸು ಮಾಡಿದ ಕೀಟನಾಶಕವನ್ನು 48 ಗಂಟೆಯೊಳಗೆ ಸಿಂಪಡಿಸಿ.</div>
+  </div>
+  <div class="card">
+    <div style="font-size:12px;font-weight:700;color:var(--grey-mid);margin-bottom:8px;" data-en="🏪 Nearby Dealer">🏪 ಹತ್ತಿರದ ಡೀಲರ್</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><div style="font-weight:700">Sri Venkateswara Agro</div><div style="font-size:13px;color:var(--grey-mid)">2.3 km · Verified Partner</div></div><button type="button" style="padding:8px 14px;background:var(--green);color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;">📞 Call</button></div>
+  </div>
+  <div style="display:flex;gap:10px;padding:0 24px 20px;">
+    <button class="btn-primary" style="flex:1;margin:0" onclick="navigate('s-f-inseason')" data-en="Helpful">ಸಹಾಯಕವಾಗಿತ್ತು</button>
+    <button class="btn-secondary" style="flex:1;margin:0" onclick="navigate('s-f-inseason')" data-en="Need more help">ಇನ್ನೂ ಸಹಾಯ ಬೇಕು</button>
+  </div>
+</div>
+
+<div class="screen" id="s-f-inputs">
+  <div class="top-bar"><div class="top-bar-title" data-en="Inputs">ಒಳಸುರಿ</div><span class="speaker-icon" style="position:static;">🔊</span></div>
+  <div class="home-scroll-body">
+    <p style="padding:16px 24px 8px;font-size:13px;color:var(--grey-mid);">🥜 Groundnut · Week 5 — Vegetative</p>
+    <div class="input-item-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><div><div class="input-item-name">Spinosad 45 SC</div><div class="input-item-sub" data-en="Pesticide">ಕೀಟನಾಶಕ</div></div><span class="badge badge-green" data-en="Essential">ಅಗತ್ಯ</span></div><div class="input-item-row"><span class="tag tag-orange" data-en="This week">ಈ ವಾರ</span><span class="tag tag-grey">400 ml / acre</span></div></div>
+    <div class="input-item-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><div><div class="input-item-name">Mancozeb 75% WP</div><div class="input-item-sub" data-en="Fungicide">ಶಿಲೀಂಧ್ರ ನಾಶಕ</div></div><span class="badge badge-orange" data-en="Recommended">ಶಿಫಾರಸು</span></div><div class="input-item-row"><span class="tag tag-orange" data-en="In 2 weeks">2 ವಾರಗಳಲ್ಲಿ</span><span class="tag tag-grey">400 g / acre</span></div></div>
+    <div class="input-item-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><div><div class="input-item-name">Gypsum</div><div class="input-item-sub" data-en="Soil Amendment">ಮಣ್ಣು ಸುಧಾರಕ</div></div><span class="badge badge-orange" data-en="Recommended">ಶಿಫಾರಸು</span></div><div class="input-item-row"><span class="tag tag-grey" data-en="In 4 weeks">4 ವಾರಗಳಲ್ಲಿ</span><span class="tag tag-grey">200 kg / acre</span></div></div>
+    <button class="btn-primary" onclick="navigate('s-f-dealers')" data-en="Find Dealer">ಡೀಲರ್ ಹುಡುಕಿ</button>
+    <div class="spacer-sm"></div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navigate('s-f-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item" onclick="navigate('s-f-inseason')"><div class="nav-icon">🌱</div><div class="nav-label">Season</div></div>
+    <div class="nav-item" onclick="navigate('s-f-market')"><div class="nav-icon">📈</div><div class="nav-label">Market</div></div>
+    <div class="nav-item" onclick="navigate('s-f-inputs')"><div class="nav-icon">💊</div><div class="nav-label" style="color:var(--green)">Inputs</div></div>
+    <div class="nav-item" onclick="navigate('s-f-profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+  </div>
+</div>
+
+<div class="screen" id="s-f-dealers">
+  <div class="top-bar">
+    <button class="back-btn" onclick="navigate('s-f-inputs')">←</button>
+    <div class="top-bar-title" id="dealers-title" data-en="Partner Dealers">ಪಾಲುದಾರ ಡೀಲರ್‌ಗಳು</div>
+    <span class="speaker-icon" style="position:static;">🔊</span>
+  </div>
+  <div style="padding:12px 24px;background:var(--green-light);font-weight:600;color:var(--green);font-size:13px;">📍 Madhugiri · 2 verified partners</div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+      <div>
+        <div style="font-size:16px;font-weight:700">Sri Venkateswara Agro</div>
+        <div style="font-size:13px;color:var(--grey-mid)">1.8 km · Main Road</div>
+      </div>
+      <span class="verified-badge">✓ Verified</span>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+      <span class="tag tag-green">🌱 Seeds</span>
+      <span class="tag tag-green">💊 Pesticides</span>
+      <span class="tag tag-green">🧪 Fertilizer</span>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:0;">
+      <button type="button" style="flex:1;height:44px;background:var(--green);color:#fff;border:none;border-radius:10px;font-weight:600;cursor:pointer;">📞 Call</button>
+      <button type="button" style="flex:1;height:44px;background:var(--grey);border:none;border-radius:10px;font-weight:600;cursor:pointer;">🗺️ Directions</button>
+    </div>
+    <button class="btn-buy-prakruti" onclick="openBuyScreen('Sri Venkateswara Agro')">
+      <span class="buy-btn-txt" data-en="🛒 Buy via Prakruti">🛒 ಪ್ರಕೃತಿ ಮೂಲಕ ಖರೀದಿಸಿ</span>
+    </button>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+      <div>
+        <div style="font-size:16px;font-weight:700">Raitara Mitra Krishi Kendra</div>
+        <div style="font-size:13px;color:var(--grey-mid)">3.2 km · Bus Stand Road</div>
+      </div>
+      <span class="verified-badge">✓ Verified</span>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;">
+      <span class="tag tag-green">🌱 Seeds</span>
+      <span class="tag tag-green">🧪 Fertilizer</span>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:0;">
+      <button type="button" style="flex:1;height:44px;background:var(--green);color:#fff;border:none;border-radius:10px;font-weight:600;cursor:pointer;">📞 Call</button>
+      <button type="button" style="flex:1;height:44px;background:var(--grey);border:none;border-radius:10px;font-weight:600;cursor:pointer;">🗺️ Directions</button>
+    </div>
+    <button class="btn-buy-prakruti" onclick="openBuyScreen('Raitara Mitra Krishi Kendra')">
+      <span class="buy-btn-txt" data-en="🛒 Buy via Prakruti">🛒 ಪ್ರಕೃತಿ ಮೂಲಕ ಖರೀದಿಸಿ</span>
+    </button>
+  </div>
+</div>
+
+<div class="screen" id="s-f-buy-inputs">
+  <div class="top-bar">
+    <button class="back-btn" onclick="navigate('s-f-dealers')">←</button>
+    <div class="top-bar-title" id="bi-title" data-en="Buy inputs">ಖರೀದಿಸಿ</div>
+    <span class="speaker-icon" style="position:static;">🔊</span>
+  </div>
+
+  <div style="padding:10px 24px;background:var(--green-light);border-bottom:1px solid #d4ead9;">
+    <div style="font-weight:700;color:var(--green);font-size:14px;" id="buy-dealer-name">Sri Venkateswara Agro</div>
+    <div style="font-size:12px;color:var(--grey-mid);margin-top:2px;" id="bi-sub" data-en="Verified partner dealer · Demo prices">ಪರಿಶೀಲಿಸಿದ ವ್ಯಾಪಾರಿ · ಡೆಮೊ ಬೆಲೆಗಳು</div>
+  </div>
+
+  <div class="buy-scroll" style="padding-top:12px; padding-bottom: 24px;">
+    <div class="product-card">
+      <div class="product-top">
+        <div>
+          <div class="product-name">Spinosad 45 SC · 400 ml</div>
+          <div class="product-unit" data-en="per unit">ಪ್ರತಿ ಘಟಕ</div>
+        </div>
+        <div>
+          <div class="product-price">₹1,850</div>
+        </div>
+      </div>
+      <div class="product-bottom">
+        <div class="qty-stepper">
+          <button class="qty-btn qty-btn-minus" onclick="changeQty(0,-1)" id="minus-0">−</button>
+          <span class="qty-val" id="qty-0">1</span>
+          <button class="qty-btn qty-btn-plus" onclick="changeQty(0,1)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-top">
+        <div>
+          <div class="product-name">Mancozeb 75% WP · 500 g</div>
+          <div class="product-unit" data-en="per unit">ಪ್ರತಿ ಘಟಕ</div>
+        </div>
+        <div>
+          <div class="product-price">₹620</div>
+        </div>
+      </div>
+      <div class="product-bottom">
+        <div class="qty-stepper">
+          <button class="qty-btn qty-btn-minus" onclick="changeQty(1,-1)" id="minus-1">−</button>
+          <span class="qty-val" id="qty-1">1</span>
+          <button class="qty-btn qty-btn-plus" onclick="changeQty(1,1)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="product-card">
+      <div class="product-top">
+        <div>
+          <div class="product-name">Gypsum · 25 kg bag</div>
+          <div class="product-unit" data-en="per unit">ಪ್ರತಿ ಘಟಕ</div>
+        </div>
+        <div>
+          <div class="product-price">₹480</div>
+        </div>
+      </div>
+      <div class="product-bottom">
+        <div class="qty-stepper">
+          <button class="qty-btn qty-btn-minus" onclick="changeQty(2,-1)" id="minus-2">−</button>
+          <span class="qty-val" id="qty-2">1</span>
+          <button class="qty-btn qty-btn-plus" onclick="changeQty(2,1)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:16px;"></div>
+  </div>
+
+  <div class="subtotal-bar">
+    <div class="subtotal-row">
+      <span class="subtotal-label" id="bi-subtotal-lbl" data-en="Subtotal">ಉಪಮೊತ್ತ</span>
+      <span class="subtotal-val" id="buy-subtotal">₹2,950</span>
+    </div>
+    <button class="btn-continue" onclick="goToPayment()" id="bi-cont-btn" data-en="Continue to payment">
+      ಪಾವತಿಗೆ ಮುಂದುವರಿಯಿರಿ
+    </button>
+  </div>
+</div>
+
+<div class="screen" id="s-f-payment">
+  <div class="top-bar">
+    <button class="back-btn" onclick="navigate('s-f-buy-inputs')">←</button>
+    <div class="top-bar-title" id="pay-title" data-en="Payment">ಪಾವತಿ</div>
+    <span class="speaker-icon" style="position:static;">🔊</span>
+  </div>
+
+  <div class="home-scroll-body" style="padding:16px 0;">
+    <div class="payment-notice" id="pay-banner" data-en="Prakruti earns a commission on this purchase (demo).">
+      ಈ ಖರೀದಿಯ ಮೇಲೆ ಪ್ರಕೃತಿ ಕಮಿಷನ್ ಪಡೆಯುತ್ತದೆ (ಡೆಮೊ).
+    </div>
+
+    <div class="order-summary-card">
+      <div class="order-for" id="pay-order-for" data-en="Order for">ಆರ್ಡರ್ ವಿವರ:</div>
+      <div class="order-dealer" id="pay-dealer-name">Sri Venkateswara Agro</div>
+
+      <div id="pay-line-items">
+        </div>
+
+      <hr class="order-divider">
+
+      <div class="order-subtotal">
+        <span id="pay-sub" data-en="Subtotal">ಉಪಮೊತ್ತ</span>
+        <span id="pay-subtotal-val">₹2,950</span>
+      </div>
+      <div class="order-fee">
+        <span id="pay-fee" data-en="Prakruti platform fee (5.5%)">ಪ್ರಕೃತಿ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಶುಲ್ಕ (5.5%)</span>
+        <span class="order-fee-val" id="pay-fee-val">₹162</span>
+      </div>
+
+      <div class="order-total">
+        <span class="order-total-label" id="pay-youpay" data-en="You pay">ನೀವು ಪಾವತಿಸುವಿರಿ</span>
+        <span class="order-total-val" id="pay-total-val">₹3,112</span>
+      </div>
+    </div>
+
+    <div class="fee-note" id="pay-fee-note" data-en="This fee is Prakruti's commission — it supports the app and verified dealers.">
+      ಈ ಶುಲ್ಕ ಪ್ರಕೃತಿಯ ಕಮಿಷನ್ — ಇದು ಆಪ್ ಅನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ.
+    </div>
+
+    <button class="btn-upi" id="pay-upi-btn" onclick="placeOrder()">Pay with UPI (demo)</button>
+    <div class="spacer-sm"></div>
+    <button class="btn-card" id="pay-card-btn" onclick="placeOrder()" data-en="Card (demo)">ಕಾರ್ಡ್ (ಡೆಮೊ)</button>
+    <div class="spacer"></div>
+  </div>
+</div>
+
+<div class="screen" id="s-f-order-confirm" style="align-items:center;justify-content:center;padding:32px 24px;text-align:center;">
+  <div class="confirm-icon">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M7 18.5L14.5 26L29 11" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="confirm-title" id="op-head" data-en="Order placed!">ಆರ್ಡರ್ ಸ್ವೀಕರಿಸಲಾಗಿದೆ!</div>
+  <div class="confirm-sub" id="op-sub" data-en="Your dealer will prepare the items. Pay at pickup or prepaid — demo.">ವ್ಯಾಪಾರಿ ವಸ್ತುಗಳನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಾರೆ. ಪಿಕಪ್ ವೇಳೆ ಪಾವತಿಸಿ — ಡೆಮೊ.</div>
+
+  <div class="confirm-total-box" style="width:100%;">
+    <div class="confirm-total-label" id="op-tot-lbl" data-en="Total (demo)">ಒಟ್ಟು (ಡೆಮೊ)</div>
+    <div class="confirm-total-val" id="confirm-total">₹3,112</div>
+  </div>
+
+  <button class="btn-back-home" id="op-home-btn" onclick="navigate('s-f-home')" data-en="Back to home">ಮನೆಗೆ ಹಿಂತಿರುಗಿ</button>
+</div>
+
+<div class="screen screen-fill-col" id="s-f-presow">
+  <div class="top-bar"><button class="back-btn" onclick="navigate('s-f-fork')">←</button><div class="top-bar-title" id="presow-screen-title" data-en="Recommendation">ಶಿಫಾರಸು</div><span class="speaker-icon" style="position:static;">🔊</span></div>
+  <div class="presow-banner" style="padding:12px 24px;background:var(--green-light);">
+    <div id="presow-header-primary" style="font-weight:700;color:var(--green);font-size:15px;line-height:1.45;font-family:'Noto Sans Kannada',sans-serif;">ಮಧುಗಿರಿ ತಾಲೂಕಿನ ನಿಮ್ಮ ಭೂಮಿಗೆ ಈ ಋತುವಿನ ಶಿಫಾರಸು</div>
+    <div id="presow-header-secondary" style="font-size:13px;color:var(--grey-dark);margin-top:6px;line-height:1.4;display:none;"></div>
+    <div id="presow-tags" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"></div>
+  </div>
+  <div class="presow-scroll-body">
+    <div id="presow-root" class="presow-cards-area"></div>
+  </div>
+</div>
+
+<div class="screen" id="s-f-risk">
+  <div class="top-bar"><button class="back-btn" onclick="navigate('s-f-presow')">←</button><div class="top-bar-title" id="risk-screen-title" data-en="Risk">ಅಪಾಯ</div><span class="speaker-icon" style="position:static;">🔊</span></div>
+  <div style="text-align:center;padding:16px 24px;"><div style="font-size:44px;">⚠️</div><div id="risk-head-primary" class="header-kn" style="font-size:18px;margin-top:8px;">ನಿರ್ಣಯಕ್ಕೆ ಮೊದಲು</div><div id="risk-head-secondary" class="header-en" style="display:none;"></div></div>
+  <div style="margin:0 24px 16px;background:var(--orange-light);border-left:4px solid var(--orange);border-radius:0 14px 14px 0;padding:16px;">
+    <div id="risk-primary-label" style="font-size:11px;font-weight:700;color:var(--orange);margin-bottom:8px;" data-en="Primary Risk">ಮುಖ್ಯ ಅಪಾಯ</div>
+    <div id="risk-text" style="font-size:15px;line-height:1.65;"></div>
+    <div id="risk-text-en" style="display:none;"></div>
+    <button type="button" class="risk-expand-btn" style="background:none;border:none;padding:0;font:inherit;color:var(--orange);font-weight:600;margin-top:10px;cursor:pointer;" onclick="toggleRiskMore()"><span id="risk-more-btn-text">📖 ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ</span> <span id="risk-arrow">▼</span></button>
+    <div id="risk-more" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid rgba(232,130,12,0.35);font-size:13px;line-height:1.55;"></div>
+  </div>
+  <div class="checkbox-row" onclick="toggleRiskCheck()"><div class="checkbox" id="risk-checkbox"></div><div class="checkbox-label" id="risk-check-label" style="font-size:14px;line-height:1.45;"></div></div>
+  <div class="spacer"></div>
+  <button id="risk-proceed-btn" class="btn-primary disabled" onclick="proceedRisk()"><span id="risk-btn-label">ಚೆಕ್‌ಬಾಕ್ಸ್ ಗುರುತಿಸಿ</span></button>
+  <p id="risk-check-hint" style="text-align:center;font-size:12px;color:var(--grey-mid);margin:8px 24px;">Checkbox required to continue</p>
+</div>
+
+<div class="screen" id="s-f-decision">
+  <div style="background:var(--green);padding:28px 24px;text-align:center;">
+    <div id="dec-emoji" style="font-size:72px;">🥜</div>
+    <div id="dec-name-primary" style="font-size:26px;font-weight:700;color:#fff;margin-top:8px;">ಶೇಂಗಾ</div>
+    <div id="dec-name-secondary" style="color:rgba(255,255,255,0.85);margin-top:4px;font-size:14px;display:none;"></div>
+    <div id="dec-chose-banner" style="margin-top:14px;background:rgba(255,255,255,0.2);border-radius:12px;padding:10px 14px;color:#fff;font-size:14px;"></div>
+  </div>
+  <div class="info-row" style="margin-top:12px;">
+    <div class="info-cell"><div class="info-cell-val" id="dec-income">₹40K–52K</div><div class="info-cell-lbl" id="dec-lbl-income">Projected / acre</div></div>
+    <div class="info-cell"><div class="info-cell-val" id="dec-window" style="font-size:11px;">Jun 15–Jul 15</div><div class="info-cell-lbl" id="dec-lbl-sow">Sowing</div></div>
+    <div class="info-cell"><div class="info-cell-val" id="dec-cost">₹12K–15K</div><div class="info-cell-lbl" id="dec-lbl-cost">Inputs / acre</div></div>
+  </div>
+  <div class="spacer"></div>
+  <button id="dec-btn-inputs" class="btn-primary" onclick="navigate('s-f-presow-inputs')">ಒಳಸುರಿ ಯೋಜನೆ</button>
+  <div class="spacer-sm"></div>
+  <button class="btn-whatsapp" type="button" onclick="toggleSharePreview()" id="dec-btn-share">Share plan</button>
+  <p id="dec-share-hint" style="text-align:center;font-size:12px;color:var(--grey-mid);margin:8px 24px;">WhatsApp share (demo)</p>
+  <button type="button" class="btn-secondary" id="dec-btn-home" onclick="navigate('s-f-home')">🏠 Home</button>
+  <div class="spacer-sm"></div>
+  <div id="share-preview" style="display:none;margin:0 24px;background:var(--green);border-radius:16px;padding:20px;text-align:center;color:#fff;">
+    <div id="share-emoji" style="font-size:40px;">🥜</div>
+    <p id="share-msg-kn" style="font-family:'Noto Sans Kannada',sans-serif;margin-top:10px;line-height:1.65;font-size:15px;"></p>
+    <p id="share-footer-line" style="font-size:12px;opacity:0.85;margin-top:8px;">Prakruti</p>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button type="button" id="share-btn-wa" class="btn-whatsapp" style="flex:1;margin:0" onclick="openFarmerWhatsApp()">WhatsApp</button>
+      <button type="button" id="share-btn-close" style="flex:1;height:56px;background:rgba(255,255,255,0.25);color:#fff;border:none;border-radius:14px;font-weight:600;cursor:pointer;" onclick="document.getElementById('share-preview').style.display='none'">Close</button>
+    </div>
+  </div>
+  <div class="spacer"></div>
+</div>
+
+<div class="screen" id="s-f-presow-inputs">
+  <div class="top-bar"><button class="back-btn" onclick="navigate('s-f-decision')">←</button><div class="top-bar-title" data-en="Pre-sowing Inputs">ಮುಂಚಿನ ಒಳಸುರಿ</div><span class="speaker-icon" style="position:static;">🔊</span></div>
+  <div style="padding:12px 24px;background:var(--green-light);font-weight:700;color:var(--green);" data-en="Groundnut — Pre-sowing Plan">ಶೇಂಗಾ — ಪೂರ್ವ ಬಿತ್ತನೆ ಯೋಜನೆ</div>
+  <div class="section-label" data-en="Before Sowing">ಬಿತ್ತನೆ ಮೊದಲು</div>
+  <div class="input-item-card"><div class="input-item-name">Trichoderma + Pseudomonas</div><div class="input-item-sub" data-en="Seed Treatment">ಬೀಜ ಶುದ್ಧೀಕರಣ</div><div class="input-item-row"><span class="badge badge-green" data-en="Essential">ಅಗತ್ಯ</span><span class="tag tag-grey">4g / kg seed</span></div></div>
+  <div class="input-item-card"><div class="input-item-name">SSP (Single Super Phosphate)</div><div class="input-item-sub" data-en="Basal Fertilizer">ಮೂಲ ಗೊಬ್ಬರ</div><div class="input-item-row"><span class="badge badge-green" data-en="Essential">ಅಗತ್ಯ</span><span class="tag tag-grey">200 kg / acre</span></div></div>
+  <div class="section-label" data-en="At Sowing">ಬಿತ್ತನೆ ಸಮಯ</div>
+  <div class="input-item-card"><div class="input-item-name">K6 / Dharani ಬೀಜ</div><div class="input-item-sub" data-en="Recommended Variety">ಶಿಫಾರಸು ತಳಿ</div><div class="input-item-row"><span class="badge badge-green" data-en="Essential">ಅಗತ್ಯ</span><span class="tag tag-grey">60–70 kg / acre</span></div></div>
+  <div class="section-label" data-en="First 4 Weeks">ಮೊದಲ 4 ವಾರ</div>
+  <div class="input-item-card"><div class="input-item-name">Pendimethalin 30% EC</div><div class="input-item-sub" data-en="Herbicide">ಕಳೆ ನಾಶಕ</div><div class="input-item-row"><span class="badge badge-orange" data-en="Recommended">ಶಿಫಾರಸು</span><span class="tag tag-grey">700 ml / acre</span></div></div>
+  <button class="btn-primary" onclick="navigate('s-f-dealers')" data-en="Find Dealer">ಡೀಲರ್ ಹುಡುಕಿ</button>
+  <div class="spacer-sm"></div>
+</div>
+
+<div class="screen" id="s-f-home">
+  <div style="background:var(--green);padding:20px 24px 16px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <div style="font-family:'Noto Sans Kannada',sans-serif;color:rgba(255,255,255,0.85);font-size:13px;" data-en="Hello">ನಮಸ್ಕಾರ</div>
+        <div id="home-greeting" style="color:#fff;font-size:22px;font-weight:800;margin-top:4px;">Raju Naik 👋</div>
+      </div>
+      <div style="position:relative;font-size:26px;cursor:pointer;">🔔<span class="notif-dot"></span></div>
+    </div>
+    <div style="margin-top:12px;background:rgba(255,255,255,0.15);border-radius:12px;padding:10px 14px;">
+      <div style="font-family:'Noto Sans Kannada',sans-serif;color:#fff;font-size:13px;" data-en="Kharif 2026 — Sowing window opens in 18 days in Madhugiri">ಖಾರಿಫ್ 2026 — ಮಧುಗಿರಿಯಲ್ಲಿ 18 ದಿನಗಳಲ್ಲಿ ಬಿತ್ತನೆ ವಿಂಡೋ ತೆರೆಯುತ್ತದೆ</div>
+    </div>
+  </div>
+  <div class="home-scroll-body">
+  <div style="padding:16px 0 28px;">
+    <div onclick="goHomePrimary()" id="home-primary-card" style="margin:0 24px 12px;background:#fff;border-radius:18px;padding:18px;box-shadow:var(--shadow-lg);cursor:pointer;display:flex;align-items:center;gap:14px;">
+      <div style="font-size:36px;">🌱</div>
+      <div style="flex:1;"><div id="home-primary-title" style="font-weight:800;font-size:16px;" data-en="Check your crop this week">ಈ ವಾರ ಬೆಳೆ ಪರಿಶೀಲಿಸಿ</div><div id="home-primary-sub" style="font-size:13px;color:var(--grey-mid);margin-top:2px;" data-en="Tap to open your season dashboard">Tap to open your season dashboard</div></div>
+      <div style="font-size:22px;">→</div>
+    </div>
+    <div onclick="navigate('s-f-presow')" style="margin:0 24px 12px;background:linear-gradient(135deg,#2D7A4F,#3d9460);border-radius:16px;padding:16px;cursor:pointer;display:flex;align-items:center;gap:14px;color:#fff;">
+      <div style="font-size:32px;">📋</div>
+      <div style="flex:1;font-weight:700;" data-en="Your crop recommendation is ready">ನಿಮ್ಮ ಬೆಳೆ ಶಿಫಾರಸು ಸಿದ್ಧವಿದೆ</div>
+      <div>→</div>
+    </div>
+    <div class="card" style="cursor:pointer;" onclick="navigate('s-f-market')">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:700" data-en="📈 Mandi Prices">📈 ಮಂಡಿ ಬೆಲೆ</span><span style="color:var(--green);font-size:12px;font-weight:600;">30-day chart</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:700">🥜 Groundnut · Tumkur</div><div style="font-size:12px;color:var(--grey-mid)">AI harvest forecast</div></div><div id="home-price-prediction" style="text-align:right;"><div style="font-size:22px;font-weight:800;color:var(--green)">₹52–58/kg ↑</div></div></div>
+      <div class="price-chart" style="margin-top:10px;"><div class="price-bar" style="height:55%"></div><div class="price-bar" style="height:48%"></div><div class="price-bar" style="height:62%"></div><div class="price-bar" style="height:58%"></div><div class="price-bar" style="height:70%"></div><div class="price-bar" style="height:66%"></div><div class="price-bar" style="height:60%"></div><div class="price-bar" style="height:74%"></div><div class="price-bar highlight" style="height:82%"></div></div>
+    </div>
+    <div class="weather-card"><div style="display:flex;justify-content:space-between;"><div><div style="font-size:12px;opacity:0.85">Madhugiri</div><div class="weather-temp">31°C</div><div style="font-size:13px;opacity:0.9;margin-top:2px;">Partly cloudy · No rain today</div></div><div style="text-align:right;font-size:12px;line-height:1.7;opacity:0.9">7-day<br>🌤🌧⛅☀🌤🌦⛅</div></div></div>
+    <div class="community-card"><div style="font-size:28px;">👥</div><div><div data-en="47 farmers in your taluk are growing Groundnut">47 ರೈತರು ನಿಮ್ಮ ತಾಲೂಕಿನಲ್ಲಿ ಶೇಂಗಾ ಬೆಳೆಯುತ್ತಿದ್ದಾರೆ</div><div style="font-size:11px;opacity:0.85;margin-top:4px;">Community signal (demo)</div></div></div>
+  </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navigate('s-f-home')"><div class="nav-icon">🏠</div><div class="nav-label" style="color:var(--green)">Home</div></div>
+    <div class="nav-item" onclick="navigate('s-f-inseason')"><div class="nav-icon">🌱</div><div class="nav-label">Season</div></div>
+    <div class="nav-item" onclick="navigate('s-f-market')"><div class="nav-icon">📈</div><div class="nav-label">Market</div></div>
+    <div class="nav-item" onclick="navigate('s-f-inputs')"><div class="nav-icon">💊</div><div class="nav-label">Inputs</div></div>
+    <div class="nav-item" onclick="navigate('s-f-profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+  </div>
+</div>
+
+<div class="screen" id="s-f-market">
+  <div class="top-bar"><div class="top-bar-title" data-en="Market Prices">ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು</div><span class="speaker-icon" style="position:static;">🔊</span></div>
+  <div class="home-scroll-body">
+    <div style="padding:12px 0 4px 0;margin-bottom:0;">
+      <div style="background:linear-gradient(135deg,var(--green) 0%,#1a5c38 100%);border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;">
+        <div style="font-size:22px;">🤖</div>
+        <div>
+          <div style="color:#fff;font-weight:700;font-size:13px;">AI Price Forecast</div>
+          <div style="color:rgba(255,255,255,0.8);font-size:11px;margin-top:2px;">Powered by Claude · Karnataka Mandi Data</div>
+        </div>
+        <button id="ai-refresh-btn" onclick="runAIPriceForecast()" style="margin-left:auto;background:rgba(255,255,255,0.2);border:none;border-radius:8px;padding:6px 10px;color:#fff;font-size:11px;font-weight:600;cursor:pointer;">Refresh ↻</button>
+      </div>
+    </div>
+    <div style="padding:0 0 28px;">
+
+      <!-- Groundnut -->
+      <div class="card" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-weight:700">🥜 Groundnut <span class="crop-kn" style="font-family:'Noto Sans Kannada',sans-serif;font-weight:400;font-size:12px;color:var(--grey-mid)">ಶೇಂಗಾ</span></span>
+          <span style="color:var(--green);font-size:12px;font-weight:600;">Tumkur Mandi</span>
+        </div>
+        <div id="market-price-gn" style="margin-bottom:8px;">
+          <div style="font-size:22px;font-weight:800;color:var(--green)">₹52–58/kg ↑</div>
+          <div class="ai-forecast-text" style="font-size:11px;color:var(--grey-mid);margin-top:2px;">Tap Refresh for AI forecast</div>
+        </div>
+        <div class="price-chart" id="chart-gn" style="margin-top:8px;"><div class="price-bar" style="height:55%"></div><div class="price-bar" style="height:48%"></div><div class="price-bar" style="height:62%"></div><div class="price-bar" style="height:58%"></div><div class="price-bar" style="height:70%"></div><div class="price-bar" style="height:66%"></div><div class="price-bar" style="height:60%"></div><div class="price-bar" style="height:74%"></div><div class="price-bar highlight" style="height:82%"></div></div>
+      </div>
+
+      <!-- Ragi -->
+      <div class="card" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-weight:700">🌾 Ragi <span class="crop-kn" style="font-family:'Noto Sans Kannada',sans-serif;font-weight:400;font-size:12px;color:var(--grey-mid)">ರಾಗಿ</span></span>
+          <span style="color:var(--green);font-size:12px;font-weight:600;">Madhugiri Mandi</span>
+        </div>
+        <div id="market-price-r" style="margin-bottom:8px;">
+          <div style="font-size:22px;font-weight:800;color:var(--dark)">₹34–38/kg →</div>
+          <div class="ai-forecast-text" style="font-size:11px;color:var(--grey-mid);margin-top:2px;">Tap Refresh for AI forecast</div>
+        </div>
+        <div class="price-chart" id="chart-r" style="margin-top:8px;"><div class="price-bar" style="height:45%"></div><div class="price-bar" style="height:48%"></div><div class="price-bar" style="height:42%"></div><div class="price-bar" style="height:48%"></div><div class="price-bar" style="height:50%"></div><div class="price-bar" style="height:46%"></div><div class="price-bar highlight" style="height:46%"></div></div>
+      </div>
+
+      <!-- Sunflower -->
+      <div class="card" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-weight:700">🌻 Sunflower <span class="crop-kn" style="font-family:'Noto Sans Kannada',sans-serif;font-weight:400;font-size:12px;color:var(--grey-mid)">ಸೂರ್ಯಕಾಂತಿ</span></span>
+          <span style="color:var(--green);font-size:12px;font-weight:600;">Tumkur Mandi</span>
+        </div>
+        <div id="market-price-sf" style="margin-bottom:8px;">
+          <div style="font-size:22px;font-weight:800;color:var(--orange)">₹58–68/kg ↑</div>
+          <div class="ai-forecast-text" style="font-size:11px;color:var(--grey-mid);margin-top:2px;">Tap Refresh for AI forecast</div>
+        </div>
+        <div class="price-chart" id="chart-sf" style="margin-top:8px;"><div class="price-bar" style="height:85%"></div><div class="price-bar" style="height:78%"></div><div class="price-bar" style="height:82%"></div><div class="price-bar" style="height:68%"></div><div class="price-bar" style="height:60%"></div><div class="price-bar" style="height:56%"></div><div class="price-bar highlight" style="height:40%"></div></div>
+      </div>
+
+      <!-- Cotton -->
+      <div class="card" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-weight:700">🌿 Cotton <span class="crop-kn" style="font-family:'Noto Sans Kannada',sans-serif;font-weight:400;font-size:12px;color:var(--grey-mid)">ಹತ್ತಿ</span></span>
+          <span style="color:var(--green);font-size:12px;font-weight:600;">Davangere Mandi</span>
+        </div>
+        <div id="market-price-ct" style="margin-bottom:8px;">
+          <div style="font-size:22px;font-weight:800;color:var(--dark)">₹62–70/kg →</div>
+          <div class="ai-forecast-text" style="font-size:11px;color:var(--grey-mid);margin-top:2px;">Tap Refresh for AI forecast</div>
+        </div>
+        <div class="price-chart" id="chart-ct" style="margin-top:8px;"><div class="price-bar" style="height:60%"></div><div class="price-bar" style="height:65%"></div><div class="price-bar" style="height:70%"></div><div class="price-bar" style="height:68%"></div><div class="price-bar" style="height:72%"></div><div class="price-bar" style="height:75%"></div><div class="price-bar highlight" style="height:71%"></div></div>
+      </div>
+
+      <!-- Jowar -->
+      <div class="card" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-weight:700">🌽 Jowar <span class="crop-kn" style="font-family:'Noto Sans Kannada',sans-serif;font-weight:400;font-size:12px;color:var(--grey-mid)">ಜೋಳ</span></span>
+          <span style="color:var(--green);font-size:12px;font-weight:600;">Bijapur Mandi</span>
+        </div>
+        <div id="market-price-j" style="margin-bottom:8px;">
+          <div style="font-size:22px;font-weight:800;color:var(--dark)">₹28–33/kg →</div>
+          <div class="ai-forecast-text" style="font-size:11px;color:var(--grey-mid);margin-top:2px;">Tap Refresh for AI forecast</div>
+        </div>
+        <div class="price-chart" id="chart-j" style="margin-top:8px;"><div class="price-bar" style="height:50%"></div><div class="price-bar" style="height:55%"></div><div class="price-bar" style="height:48%"></div><div class="price-bar" style="height:52%"></div><div class="price-bar" style="height:58%"></div><div class="price-bar" style="height:62%"></div><div class="price-bar highlight" style="height:59%"></div></div>
+      </div>
+
+      <!-- Tomato -->
+      <div class="card" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-weight:700">🍅 Tomato <span class="crop-kn" style="font-family:'Noto Sans Kannada',sans-serif;font-weight:400;font-size:12px;color:var(--grey-mid)">ಟೊಮ್ಯಾಟೊ</span></span>
+          <span style="color:var(--green);font-size:12px;font-weight:600;">Kolar Mandi</span>
+        </div>
+        <div id="market-price-tm" style="margin-bottom:8px;">
+          <div style="font-size:22px;font-weight:800;color:var(--orange)">₹18–35/kg ↕</div>
+          <div class="ai-forecast-text" style="font-size:11px;color:var(--grey-mid);margin-top:2px;">Tap Refresh for AI forecast</div>
+        </div>
+        <div class="price-chart" id="chart-tm" style="margin-top:8px;"><div class="price-bar" style="height:30%"></div><div class="price-bar" style="height:70%"></div><div class="price-bar" style="height:20%"></div><div class="price-bar" style="height:85%"></div><div class="price-bar" style="height:40%"></div><div class="price-bar" style="height:60%"></div><div class="price-bar highlight" style="height:45%"></div></div>
+      </div>
+
+      <!-- Onion -->
+      <div class="card" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-weight:700">🧅 Onion <span class="crop-kn" style="font-family:'Noto Sans Kannada',sans-serif;font-weight:400;font-size:12px;color:var(--grey-mid)">ಈರುಳ್ಳಿ</span></span>
+          <span style="color:var(--green);font-size:12px;font-weight:600;">Hubli Mandi</span>
+        </div>
+        <div id="market-price-on" style="margin-bottom:8px;">
+          <div style="font-size:22px;font-weight:800;color:var(--dark)">₹12–28/kg ↕</div>
+          <div class="ai-forecast-text" style="font-size:11px;color:var(--grey-mid);margin-top:2px;">Tap Refresh for AI forecast</div>
+        </div>
+        <div class="price-chart" id="chart-on" style="margin-top:8px;"><div class="price-bar" style="height:40%"></div><div class="price-bar" style="height:25%"></div><div class="price-bar" style="height:60%"></div><div class="price-bar" style="height:80%"></div><div class="price-bar" style="height:35%"></div><div class="price-bar" style="height:50%"></div><div class="price-bar highlight" style="height:55%"></div></div>
+      </div>
+
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navigate('s-f-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item" onclick="navigate('s-f-inseason')"><div class="nav-icon">🌱</div><div class="nav-label">Season</div></div>
+    <div class="nav-item" onclick="navigate('s-f-market')"><div class="nav-icon">📈</div><div class="nav-label" style="color:var(--green)">Market</div></div>
+    <div class="nav-item" onclick="navigate('s-f-inputs')"><div class="nav-icon">💊</div><div class="nav-label">Inputs</div></div>
+    <div class="nav-item" onclick="navigate('s-f-profile')"><div class="nav-icon">👤</div><div class="nav-label">Profile</div></div>
+  </div>
+</div>
+
+<div class="screen" id="s-f-profile">
+  <div class="top-bar"><div class="top-bar-title" data-en="Profile">ಪ್ರೊಫೈಲ್</div></div>
+  <div class="home-scroll-body" style="padding:24px 0;">
+    <div style="text-align:center;font-size:64px;margin-bottom:12px;">🧑‍🌾</div>
+    <h2 style="text-align:center" id="prof-name">Raju Naik</h2>
+    <p style="text-align:center;color:var(--grey-mid);margin-top:4px;">+91 98765 43210</p>
+    <div class="spacer"></div>
+    <div class="card">
+      <div style="margin-bottom:12px;font-size:14px;"><strong data-en="Location:">ಸ್ಥಳ:</strong> Madhugiri, Tumkur</div>
+      <div style="margin-bottom:12px;font-size:14px;"><strong data-en="Land:">ಭೂಮಿ:</strong> 3 Acres</div>
+      <div style="margin-bottom:12px;font-size:14px;"><strong data-en="Soil:">ಮಣ್ಣು:</strong> Red Laterite</div>
+      <div style="font-size:14px;"><strong data-en="Irrigation:">ನೀರಾವರಿ:</strong> Rain-fed</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn-secondary" onclick="navigate('s-welcome')" data-en="Log out">ಲಾಗ್ ಔಟ್ / Log out</button>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navigate('s-f-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item" onclick="navigate('s-f-inseason')"><div class="nav-icon">🌱</div><div class="nav-label">Season</div></div>
+    <div class="nav-item" onclick="navigate('s-f-market')"><div class="nav-icon">📈</div><div class="nav-label">Market</div></div>
+    <div class="nav-item" onclick="navigate('s-f-inputs')"><div class="nav-icon">💊</div><div class="nav-label">Inputs</div></div>
+    <div class="nav-item" onclick="navigate('s-f-profile')"><div class="nav-icon">👤</div><div class="nav-label" style="color:var(--green)">Profile</div></div>
+  </div>
+</div>
+
+<div class="screen" id="s-d-lang" style="justify-content:flex-start;padding:40px 24px;gap:16px;">
+  <div style="text-align:center;margin-bottom:8px;"><div style="font-size:40px;">🏪</div><div style="font-size:20px;font-weight:700">Dealer portal</div><div style="font-size:13px;color:var(--grey-mid);margin-top:4px;" data-en="Select Language">ಭಾಷೆ ಆಯ್ಕೆ</div></div>
+  <button onclick="setFarmerLang('kn');navigate('s-d-phone')" style="width:100%;height:140px;background:var(--brown);color:#fff;border:none;border-radius:16px;font-family:'Noto Sans Kannada',sans-serif;font-size:26px;font-weight:700;cursor:pointer;">ಕನ್ನಡ</button>
+  <button onclick="setFarmerLang('en');navigate('s-d-phone')" style="width:100%;height:140px;background:var(--grey);border:none;border-radius:16px;font-size:20px;font-weight:600;cursor:pointer;">English</button>
+</div>
+<div class="screen" id="s-d-phone">
+  <div class="progress-bar"><div class="progress-fill" style="width:20%;background:var(--brown)"></div></div>
+  <div class="spacer"></div>
+  <div class="screen-header"><div class="header-kn">ಫೋನ್ ನಂಬರ್</div><div class="header-en">Shop phone number</div></div>
+  <div class="input-wrapper"><input type="tel" value="+91 98765 11111"></div>
+  <button class="btn-primary" style="background:var(--brown)" onclick="navigate('s-d-otp')" data-en="Continue">ಮುಂದೆ / Continue</button>
+</div>
+<div class="screen" id="s-d-otp">
+  <div class="progress-bar"><div class="progress-fill" style="width:40%;background:var(--brown)"></div></div>
+  <div class="spacer"></div>
+  <div class="screen-header"><div class="header-kn">OTP</div><div class="header-en">Pre-filled for demo</div></div>
+  <div class="otp-row"><div class="otp-box">1</div><div class="otp-box">2</div><div class="otp-box">3</div><div class="otp-box">4</div></div>
+  <div class="spacer"></div>
+  <button class="btn-primary" style="background:var(--brown)" onclick="navigate('s-d-shop')" data-en="Verify">✓ Verify</button>
+</div>
+<div class="screen" id="s-d-shop">
+  <div class="progress-bar"><div class="progress-fill" style="width:60%;background:var(--brown)"></div></div>
+  <div class="screen-header" style="padding-top:16px;"><div class="header-kn">ಅಂಗಡಿ ವಿವರ</div><div class="header-en">Tell us about your shop</div></div>
+  <div class="section-label">Shop name</div>
+  <div class="input-wrapper"><input value="Sri Venkateswara Agro"></div>
+  <select class="dropdown"><option>Tumkur District</option></select>
+  <select class="dropdown"><option>Madhugiri Taluk</option><option>Tumkur Taluk</option><option>Sira Taluk</option></select>
+  <div class="section-label">Years in business</div>
+  <div class="research-opts" id="yrs-grp"><div class="research-opt" onclick="selectResOpt(this,'yrs')">Under 2 yrs</div><div class="research-opt" onclick="selectResOpt(this,'yrs')">2–5 yrs</div><div class="research-opt selected" onclick="selectResOpt(this,'yrs')">5–10 yrs</div><div class="research-opt" onclick="selectResOpt(this,'yrs')">10+ yrs</div></div>
+  <div class="section-label">Farmer customers (approx)</div>
+  <div class="research-opts" id="fc-grp"><div class="research-opt" onclick="selectResOpt(this,'fc')">&lt;50</div><div class="research-opt selected" onclick="selectResOpt(this,'fc')">50–150</div><div class="research-opt" onclick="selectResOpt(this,'fc')">150–300</div><div class="research-opt" onclick="selectResOpt(this,'fc')">300+</div></div>
+  <button class="btn-primary" style="background:var(--brown);margin-top:8px" onclick="navigate('s-d-stock')" data-en="Continue">Continue</button>
+</div>
+<div class="screen" id="s-d-stock">
+  <div class="progress-bar"><div class="progress-fill" style="width:80%;background:var(--brown)"></div></div>
+  <div class="screen-header" style="padding-top:16px;"><div class="header-kn">ಏನು ಮಾರಾಟ ಮಾಡುತ್ತೀರಿ?</div><div class="header-en">What do you stock? (multi-select)</div></div>
+  <div class="crop-grid" id="stock-grid" style="margin-bottom:8px;">
+    <div class="crop-card selected" onclick="this.classList.toggle('selected')"><span class="crop-emoji">🌱</span><div class="crop-name-kn">ಬೀಜ</div><div class="crop-name-en">Seeds</div></div>
+    <div class="crop-card selected" onclick="this.classList.toggle('selected')"><span class="crop-emoji">🧪</span><div class="crop-name-kn">ಗೊಬ್ಬರ</div><div class="crop-name-en">Fertilizers</div></div>
+    <div class="crop-card selected" onclick="this.classList.toggle('selected')"><span class="crop-emoji">💊</span><div class="crop-name-kn">ಕೀಟನಾಶಕ</div><div class="crop-name-en">Pesticides</div></div>
+    <div class="crop-card" onclick="this.classList.toggle('selected')"><span class="crop-emoji">🌿</span><div class="crop-name-kn">ಕಳೆ ನಾಶಕ</div><div class="crop-name-en">Herbicides</div></div>
+    <div class="crop-card" onclick="this.classList.toggle('selected')"><span class="crop-emoji">🔧</span><div class="crop-name-kn">ಉಪಕರಣ</div><div class="crop-name-en">Tools</div></div>
+    <div class="crop-card" onclick="this.classList.toggle('selected')"><span class="crop-emoji">➕</span><div class="crop-name-kn">ಇತರೆ</div><div class="crop-name-en">Other</div></div>
+  </div>
+  <button class="btn-primary" style="background:var(--brown)" onclick="navigate('s-d-intro')" data-en="Continue">Continue</button>
+</div>
+<div class="screen" id="s-d-intro" style="justify-content:flex-start;padding:32px 24px;">
+  <div class="progress-bar" style="position:absolute;top:0;left:0;width:100%;"><div class="progress-fill" style="width:100%;background:var(--brown)"></div></div>
+  <div style="text-align:center;margin:32px 0 20px;"><div style="font-size:52px;">📊</div><div style="font-size:22px;font-weight:800">Prakruti Dealer Dashboard</div></div>
+  <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:24px;">
+    <div style="display:flex;gap:12px;background:var(--grey);border-radius:14px;padding:14px;"><div style="font-size:28px;">📊</div><div><div style="font-weight:700">Crop intent</div><div style="font-size:13px;color:var(--grey-mid);margin-top:2px;">See what farmers plan to grow nearby</div></div></div>
+    <div style="display:flex;gap:12px;background:var(--grey);border-radius:14px;padding:14px;"><div style="font-size:28px;">📦</div><div><div style="font-weight:700">Input timing</div><div style="font-size:13px;color:var(--grey-mid);margin-top:2px;">Know what they need and when</div></div></div>
+    <div style="display:flex;gap:12px;background:var(--grey);border-radius:14px;padding:14px;"><div style="font-size:28px;">👥</div><div><div style="font-weight:700">Grow customers</div><div style="font-size:13px;color:var(--grey-mid);margin-top:2px;">Link more farmers via Prakruti</div></div></div>
+  </div>
+  <button class="btn-primary" style="background:var(--brown)" onclick="navigate('s-d-home')" data-en="Open Dashboard">ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯಿರಿ</button>
+</div>
+<div class="screen" id="s-d-home">
+  <div style="background:var(--brown);padding:20px 24px 14px;position:sticky;top:0;z-index:5;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <div style="color:rgba(255,255,255,0.85);font-size:13px;">🏪 Sri Venkateswara Agro</div>
+        <div id="dealer-home-area-text" style="color:#fff;font-size:20px;font-weight:800;margin-top:4px;">ನಿಮ್ಮ ಪ್ರದೇಶ: ಮಧುಗಿರಿ ತಾಲೂಕು</div>
+        <div style="color:rgba(255,255,255,0.85);font-size:13px;margin-top:4px;">Based on <strong style="color:#fff">47</strong> Prakruti farmers nearby</div>
+      </div>
+      <div id="dealer-weather-widget" style="background:rgba(255,255,255,0.18);border-radius:12px;padding:8px 12px;text-align:center;min-width:68px;cursor:pointer;" onclick="loadDealerWeather()">
+        <div id="dealer-wx-icon" style="font-size:22px;">☁️</div>
+        <div id="dealer-wx-temp" style="color:#fff;font-size:15px;font-weight:800;margin-top:2px;">31°C</div>
+        <div id="dealer-wx-label" style="color:rgba(255,255,255,0.8);font-size:9px;margin-top:1px;">Madhugiri</div>
+      </div>
+    </div>
+  </div>
+  <div class="home-scroll-body">
+    <div style="padding:12px 0 80px;">
+
+      <!-- AI PRICE SIGNAL BANNER -->
+      <div id="dealer-ai-price-banner" style="margin:0 24px 12px;background:linear-gradient(135deg,#1a4a2e 0%,#2D7A4F 100%);border-radius:16px;padding:14px 16px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-18px;right:-10px;font-size:72px;opacity:0.1;">📈</div>
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.7);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">🤖 AI PRICE INTELLIGENCE</div>
+        <div id="dealer-ai-signal-main" style="color:#fff;font-size:15px;font-weight:700;line-height:1.45;">Loading AI forecast...</div>
+        <div id="dealer-ai-signal-sub" style="color:rgba(255,255,255,0.8);font-size:12px;margin-top:6px;line-height:1.5;"></div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;" id="dealer-ai-tags"></div>
+        <div style="margin-top:10px;display:flex;align-items:center;gap:8px;">
+          <button onclick="navigate('s-d-prices')" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.4);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">View all crops →</button>
+          <button id="dealer-ai-refresh-btn" onclick="runDealerAIForecast()" style="background:transparent;color:rgba(255,255,255,0.7);border:none;font-size:11px;cursor:pointer;padding:6px 0;">↻ Refresh</button>
+        </div>
+      </div>
+
+      <!-- WEATHER DETAIL CARD -->
+      <div id="dealer-weather-detail" style="margin:0 24px 12px;background:linear-gradient(135deg,#1a6b8a 0%,#145a7a 100%);border-radius:16px;padding:14px 16px;display:none;">
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.7);letter-spacing:1px;margin-bottom:8px;">🌦 LOCAL WEATHER · MADHUGIRI</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div id="dealer-wx-main-temp" style="color:#fff;font-size:32px;font-weight:800;">31°C</div>
+            <div id="dealer-wx-desc" style="color:rgba(255,255,255,0.85);font-size:13px;margin-top:2px;">Partly cloudy</div>
+          </div>
+          <div style="text-align:right;">
+            <div id="dealer-wx-forecast" style="color:rgba(255,255,255,0.85);font-size:12px;line-height:1.8;"></div>
+          </div>
+        </div>
+        <div id="dealer-wx-agri-tip" style="margin-top:10px;background:rgba(255,255,255,0.12);border-radius:8px;padding:8px 10px;font-size:12px;color:rgba(255,255,255,0.9);line-height:1.5;"></div>
+      </div>
+
+      <!-- CROP INTENT CARD -->
+      <div class="card" style="box-shadow:var(--shadow-lg);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div id="dealer-home-intent-title" style="font-size:11px;font-weight:700;color:var(--grey-mid);">CROP INTENT — KHARIF 2026</div>
+          <span style="font-size:10px;color:var(--green);font-weight:600;background:var(--green-light);padding:2px 8px;border-radius:10px;">47 farmers</span>
+        </div>
+        <div class="bar-chart" id="intent-chart">
+          <div class="bar-row"><div class="bar-label">🥜 ಶೇಂಗಾ</div><div class="bar-track"><div class="bar-fill" style="width:48%;background:#F4C430"></div></div><div class="bar-pct">48%</div></div>
+          <div class="bar-row"><div class="bar-label">🌾 ರಾಗಿ</div><div class="bar-track"><div class="bar-fill" style="width:27%;background:var(--green)"></div></div><div class="bar-pct">27%</div></div>
+          <div class="bar-row"><div class="bar-label">🌻 ಸೂರ್ಯಕಾಂತಿ</div><div class="bar-track"><div class="bar-fill" style="width:15%;background:var(--orange)"></div></div><div class="bar-pct">15%</div></div>
+          <div class="bar-row"><div class="bar-label">➕ ಇತರೆ</div><div class="bar-track"><div class="bar-fill" style="width:10%;background:var(--grey-mid)"></div></div><div class="bar-pct">10%</div></div>
+        </div>
+        <div id="dealer-home-compare" style="margin-top:12px;padding:10px 12px;background:var(--grey);border-radius:10px;font-size:12px;color:var(--grey-mid)">vs last season: Groundnut ↑13% · Ragi ↓8%</div>
+        <div id="dealer-home-stock-msg" style="margin-top:10px;font-weight:800;font-size:14px;color:var(--brown);">📦 Stock 20% more groundnut seed than last season</div>
+      </div>
+
+      <!-- DEMAND TIMELINE -->
+      <div class="card" style="margin-top:0;">
+        <div style="font-size:11px;font-weight:700;color:var(--grey-mid);margin-bottom:10px;">INPUT DEMAND TIMELINE</div>
+        <div style="display:flex;gap:0;overflow-x:auto;padding-bottom:4px;">
+          <div style="flex:0 0 auto;text-align:center;padding:0 8px;">
+            <div style="font-size:10px;color:var(--grey-mid);margin-bottom:6px;">Week 1–2</div>
+            <div style="width:36px;background:var(--green-light);border-radius:6px 6px 0 0;height:28px;margin:0 auto;"></div>
+            <div style="font-size:9px;color:var(--green);font-weight:700;margin-top:3px;">Seed</div>
+          </div>
+          <div style="flex:0 0 auto;text-align:center;padding:0 8px;">
+            <div style="font-size:10px;color:var(--grey-mid);margin-bottom:6px;">Week 3–4</div>
+            <div style="width:36px;background:var(--orange);opacity:0.6;border-radius:6px 6px 0 0;height:44px;margin:0 auto;"></div>
+            <div style="font-size:9px;color:var(--orange);font-weight:700;margin-top:3px;">Fertilizer</div>
+          </div>
+          <div style="flex:0 0 auto;text-align:center;padding:0 8px;">
+            <div style="font-size:10px;color:var(--orange);font-weight:700;margin-bottom:6px;">NOW ▼</div>
+            <div style="width:36px;background:var(--orange);border-radius:6px 6px 0 0;height:62px;margin:0 auto;border:2px solid var(--orange);"></div>
+            <div style="font-size:9px;color:var(--orange);font-weight:800;margin-top:3px;">Fungicide</div>
+          </div>
+          <div style="flex:0 0 auto;text-align:center;padding:0 8px;">
+            <div style="font-size:10px;color:var(--grey-mid);margin-bottom:6px;">Week 9–10</div>
+            <div style="width:36px;background:var(--grey-mid);opacity:0.4;border-radius:6px 6px 0 0;height:36px;margin:0 auto;"></div>
+            <div style="font-size:9px;color:var(--grey-mid);font-weight:700;margin-top:3px;">Pesticide</div>
+          </div>
+          <div style="flex:0 0 auto;text-align:center;padding:0 8px;">
+            <div style="font-size:10px;color:var(--grey-mid);margin-bottom:6px;">Harvest</div>
+            <div style="width:36px;background:var(--green-light);border-radius:6px 6px 0 0;height:20px;margin:0 auto;"></div>
+            <div style="font-size:9px;color:var(--green);font-weight:700;margin-top:3px;">Bags</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--grey-dark);margin-top:8px;background:var(--orange-light);border-radius:8px;padding:8px 10px;border-left:3px solid var(--orange);">⚠️ <strong>14 farmers</strong> at fungicide stage this week. Stock Mancozeb now.</div>
+      </div>
+
+      <!-- WEEKLY PRIORITY -->
+      <div class="card card-orange-border">
+        <div style="font-size:11px;font-weight:700;color:var(--orange);margin-bottom:6px;" data-en="This Week's Priority">ಈ ವಾರ ಆದ್ಯತೆ</div>
+        <div id="dealer-home-week-msg" style="font-size:14px;line-height:1.6;">14 ರೈತರ ಶೇಂಗಾ ಈಗ 5ನೇ ವಾರ — ಈ ವಾರ ಶಿಲೀಂಧ್ರ ನಾಶಕ ಬೇಕು.</div>
+        <button type="button" onclick="navigate('s-d-whatsapp')" style="margin-top:12px;width:100%;height:46px;background:var(--orange);color:#fff;border:none;border-radius:12px;font-weight:700;cursor:pointer;" data-en="📱 Send Reminder">📱 ರಿಮೈಂಡರ್ ಕಳುಹಿಸಿ</button>
+      </div>
+
+      <!-- EARNINGS CARD -->
+      <div class="card" style="background:var(--green-light);border:1.5px solid var(--green);">
+        <div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:8px;">💰 THIS SEASON — EARNINGS TRACKER</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;">
+          <div style="background:#fff;border-radius:10px;padding:10px 6px;"><div style="font-size:16px;font-weight:800;color:var(--green);">₹4,200</div><div style="font-size:10px;color:var(--grey-mid);margin-top:2px;">Earned</div></div>
+          <div style="background:#fff;border-radius:10px;padding:10px 6px;"><div style="font-size:16px;font-weight:800;color:var(--orange);">₹8,600</div><div style="font-size:10px;color:var(--grey-mid);margin-top:2px;">Projected</div></div>
+          <div style="background:#fff;border-radius:10px;padding:10px 6px;"><div style="font-size:16px;font-weight:800;color:var(--dark);">23</div><div style="font-size:10px;color:var(--grey-mid);margin-top:2px;">Orders</div></div>
+        </div>
+        <div style="font-size:12px;color:var(--grey-dark);margin-top:8px;text-align:center;">8% commission on ₹52,500 in farmer purchases</div>
+      </div>
+
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navigate('s-d-home')"><div class="nav-icon">🏠</div><div class="nav-label" style="color:var(--brown)">Home</div></div>
+    <div class="nav-item" onclick="navigate('s-d-farmers')"><div class="nav-icon">👥</div><div class="nav-label">Farmers</div></div>
+    <div class="nav-item" onclick="navigate('s-d-prices')"><div class="nav-icon">📈</div><div class="nav-label">AI Prices</div></div>
+    <div class="nav-item" onclick="navigate('s-d-inventory')"><div class="nav-icon">📦</div><div class="nav-label">Inventory</div></div>
+    <div class="nav-item" onclick="navigate('s-d-settings')"><div class="nav-icon">⚙️</div><div class="nav-label">Settings</div></div>
+  </div>
+</div>
+<!-- NEW: AI PRICE INTELLIGENCE SCREEN FOR DEALER -->
+<div class="screen" id="s-d-prices">
+  <div style="background:var(--brown);padding:20px 24px 14px;position:sticky;top:0;z-index:5;">
+    <div style="color:rgba(255,255,255,0.85);font-size:13px;">📈 AI Price Intelligence</div>
+    <div style="color:#fff;font-size:18px;font-weight:800;margin-top:4px;">Crop Price Forecast</div>
+    <div style="color:rgba(255,255,255,0.8);font-size:12px;margin-top:3px;">AI harvest price signals for your top crops</div>
+  </div>
+  <div class="home-scroll-body">
+    <div style="padding:12px 0 80px;">
+
+      <!-- STOCKING ADVICE BANNER -->
+      <div id="dealer-price-advice" style="margin:0 24px 14px;background:var(--green);border-radius:14px;padding:14px 16px;">
+        <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.75);letter-spacing:1px;margin-bottom:6px;">🤖 AI STOCKING ADVICE</div>
+        <div id="dealer-stocking-text" style="color:#fff;font-size:14px;font-weight:600;line-height:1.5;">Loading AI analysis...</div>
+        <button id="dealer-price-refresh" onclick="runDealerAIForecast()" style="margin-top:10px;background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">↻ Refresh AI Forecast</button>
+      </div>
+
+      <!-- PRICE CARDS PER CROP -->
+      <div id="dealer-price-cards" style="padding:0 0 8px;">
+        <!-- Groundnut -->
+        <div class="card" style="margin-bottom:10px;border-left:4px solid #F4C430;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div style="font-weight:700;font-size:15px;">🥜 Groundnut <span style="font-family:'Noto Sans Kannada',sans-serif;font-size:12px;font-weight:400;color:var(--grey-mid)">ಶೇಂಗಾ</span></div>
+            <span style="background:var(--green-light);color:var(--green);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">48% of farmers</span>
+          </div>
+          <div id="dp-gn" style="margin-bottom:8px;"><div style="font-size:22px;font-weight:800;color:var(--green)">₹52–60/kg ↑</div><div style="font-size:11px;color:var(--grey-mid)">Tap Refresh for AI forecast</div></div>
+          <div style="background:var(--green-light);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--green);font-weight:600;" id="dp-gn-advice">📦 Stock 20% more groundnut seed than last year — prices rising</div>
+        </div>
+
+        <!-- Ragi -->
+        <div class="card" style="margin-bottom:10px;border-left:4px solid var(--green);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div style="font-weight:700;font-size:15px;">🌾 Ragi <span style="font-family:'Noto Sans Kannada',sans-serif;font-size:12px;font-weight:400;color:var(--grey-mid)">ರಾಗಿ</span></div>
+            <span style="background:var(--green-light);color:var(--green);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">27% of farmers</span>
+          </div>
+          <div id="dp-ragi" style="margin-bottom:8px;"><div style="font-size:22px;font-weight:800;color:var(--dark)">₹34–39/kg →</div><div style="font-size:11px;color:var(--grey-mid)">Tap Refresh for AI forecast</div></div>
+          <div style="background:var(--grey);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--grey-dark);" id="dp-ragi-advice">📦 Maintain normal Ragi input stock — stable demand</div>
+        </div>
+
+        <!-- Sunflower -->
+        <div class="card" style="margin-bottom:10px;border-left:4px solid var(--orange);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div style="font-weight:700;font-size:15px;">🌻 Sunflower <span style="font-family:'Noto Sans Kannada',sans-serif;font-size:12px;font-weight:400;color:var(--grey-mid)">ಸೂರ್ಯಕಾಂತಿ</span></div>
+            <span style="background:var(--orange-light);color:var(--orange);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">15% of farmers</span>
+          </div>
+          <div id="dp-sf" style="margin-bottom:8px;"><div style="font-size:22px;font-weight:800;color:var(--orange)">₹58–68/kg ↑</div><div style="font-size:11px;color:var(--grey-mid)">Tap Refresh for AI forecast</div></div>
+          <div style="background:var(--orange-light);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--orange);font-weight:600;" id="dp-sf-advice">📦 Good time to stock sunflower micronutrients — demand up</div>
+        </div>
+
+        <!-- Cotton -->
+        <div class="card" style="margin-bottom:10px;border-left:4px solid var(--grey-mid);">
+          <div style="font-weight:700;font-size:15px;margin-bottom:8px;">🌿 Cotton <span style="font-family:'Noto Sans Kannada',sans-serif;font-size:12px;font-weight:400;color:var(--grey-mid)">ಹತ್ತಿ</span></div>
+          <div id="dp-ct" style="margin-bottom:8px;"><div style="font-size:22px;font-weight:800;color:var(--dark)">₹62–70/kg →</div><div style="font-size:11px;color:var(--grey-mid)">Tap Refresh for AI forecast</div></div>
+          <div style="background:var(--grey);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--grey-dark);" id="dp-ct-advice">📦 Cotton prices stable — maintain standard pesticide stock</div>
+        </div>
+      </div>
+
+      <div style="margin:0 24px;padding:12px 14px;background:var(--grey);border-radius:12px;font-size:12px;color:var(--grey-mid);text-align:center;line-height:1.6;">
+        AI forecasts are based on IMD rainfall data, Karnataka APMC mandi trends, and MSP floor prices. Use as one input among many.
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navigate('s-d-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item" onclick="navigate('s-d-farmers')"><div class="nav-icon">👥</div><div class="nav-label">Farmers</div></div>
+    <div class="nav-item" onclick="navigate('s-d-prices')"><div class="nav-icon">📈</div><div class="nav-label" style="color:var(--brown)">AI Prices</div></div>
+    <div class="nav-item" onclick="navigate('s-d-inventory')"><div class="nav-icon">📦</div><div class="nav-label">Inventory</div></div>
+    <div class="nav-item" onclick="navigate('s-d-settings')"><div class="nav-icon">⚙️</div><div class="nav-label">Settings</div></div>
+  </div>
+</div>
+
+<div class="screen" id="s-d-whatsapp">
+  <div class="top-bar"><button class="back-btn" onclick="navigate('s-d-home')">←</button><div class="top-bar-title" data-en="Reminder">ರಿಮೈಂಡರ್</div></div>
+  <div style="padding:10px 24px;background:#E7F7ED;font-size:13px;font-weight:600;color:var(--green);" data-en="Send via WhatsApp">WhatsApp ಮೂಲಕ ಕಳುಹಿಸಿ</div>
+  <p id="dealer-wa-editlbl" style="padding:12px 24px 0;font-size:13px;color:var(--grey-mid);">Edit message:</p>
+  <textarea class="msg-textarea" id="dealer-msg" oninput="this._userEdited=true">ನಮಸ್ಕಾರ, ನಿಮ್ಮ ಶೇಂಗಾ ಬೆಳೆ ಈಗ 5 ವಾರದಲ್ಲಿದೆ. ಈ ವಾರ ಶಿಲೀಂಧ್ರ ನಾಶಕ ಹಾಕುವ ಸಮಯ. ನಮ್ಮ ಅಂಗಡಿಗೆ ಬನ್ನಿ. — Sri Venkateswara Agro, Madhugiri</textarea>
+  <button class="btn-whatsapp" type="button" onclick="openDealerWhatsApp()" data-en="Open WhatsApp">WhatsApp ತೆರೆಯಿರಿ</button>
+  <button class="btn-secondary" onclick="navigate('s-d-home')" data-en="Cancel">ರದ್ದು</button>
+</div>
+<div class="screen" id="s-d-farmers">
+  <div class="top-bar"><button class="back-btn" onclick="navigate('s-d-home')">←</button><div class="top-bar-title" data-en="My Farmers">ನನ್ನ ರೈತರು</div></div>
+  <div class="home-scroll-body">
+    <div id="dealer-farmers-info" style="padding:10px 24px;background:var(--green-light);font-weight:600;color:var(--green);font-size:13px;">47 Prakruti farmers in your area</div>
+    <!-- Urgency strip -->
+    <div style="margin:8px 24px;background:var(--orange-light);border-left:3px solid var(--orange);border-radius:0 10px 10px 0;padding:8px 12px;font-size:12px;color:var(--grey-dark);">
+      ⚠️ <strong>14 farmers</strong> need fungicide this week — send bulk reminder below
+    </div>
+    <div class="farmer-card" style="cursor:pointer;" onclick="navigate('s-d-whatsapp')">
+      <div class="farmer-avatar">🧑</div>
+      <div style="flex:1">
+        <div style="font-weight:700">Raju N. · Holekere</div>
+        <div style="font-size:12px;color:var(--grey-mid)">🥜 Groundnut · Wk 5 · 3 acres · Red soil</div>
+        <div style="font-size:11px;margin-top:3px;color:var(--green)">AI: Harvest price rising ↑ — high confidence</div>
+      </div>
+      <span class="badge badge-orange">Fungicide</span>
+    </div>
+    <div class="farmer-card">
+      <div class="farmer-avatar">🧑</div>
+      <div style="flex:1">
+        <div style="font-weight:700">Suresh K. · Town</div>
+        <div style="font-size:12px;color:var(--grey-mid)">🌾 Ragi · Wk 3 · Today</div>
+        <div style="font-size:11px;margin-top:3px;color:var(--grey-mid)">AI: Stable prices this season →</div>
+      </div>
+      <span class="badge badge-green">OK</span>
+    </div>
+    <div class="farmer-card">
+      <div class="farmer-avatar">👩</div>
+      <div style="flex:1">
+        <div style="font-weight:700">Lakshmi D. · Belagatta</div>
+        <div style="font-size:12px;color:var(--grey-mid)">🥜 Groundnut · Wk 5 · 2 acres</div>
+        <div style="font-size:11px;margin-top:3px;color:var(--green)">AI: Harvest price rising ↑ — high confidence</div>
+      </div>
+      <span class="badge badge-orange">Fungicide</span>
+    </div>
+    <div class="farmer-card">
+      <div class="farmer-avatar">🧑</div>
+      <div style="flex:1">
+        <div style="font-weight:700">Hanumesh P. · Koratagere</div>
+        <div style="font-size:12px;color:var(--grey-mid)">🌻 Sunflower · Wk 2</div>
+        <div style="font-size:11px;margin-top:3px;color:var(--orange)">AI: Sunflower prices may fall by harvest ↓</div>
+      </div>
+      <span class="badge badge-green">OK</span>
+    </div>
+    <div class="farmer-card">
+      <div class="farmer-avatar">🧑</div>
+      <div style="flex:1">
+        <div style="font-weight:700">Venkat R. · Sira Road</div>
+        <div style="font-size:12px;color:var(--grey-mid)">🥜 Groundnut · Wk 6 · 5 acres</div>
+        <div style="font-size:11px;margin-top:3px;color:var(--green)">AI: Harvest price rising ↑ — good season</div>
+      </div>
+      <span class="badge badge-orange">Stress</span>
+    </div>
+    <div style="display:flex;gap:10px;padding:12px 24px 20px;">
+      <button type="button" class="dealer-farmer-qr-btn" style="flex:1;height:48px;background:var(--green-light);color:var(--green);border:none;border-radius:12px;font-weight:700;cursor:pointer;">QR ಹಂಚಿಕೊಳ್ಳಿ</button>
+      <button type="button" onclick="navigate('s-d-whatsapp')" style="flex:1;height:48px;background:var(--orange);color:#fff;border:none;border-radius:12px;font-weight:700;cursor:pointer;">📱 Bulk Reminder</button>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navigate('s-d-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item" onclick="navigate('s-d-farmers')"><div class="nav-icon">👥</div><div class="nav-label" style="color:var(--brown)">Farmers</div></div>
+    <div class="nav-item" onclick="navigate('s-d-prices')"><div class="nav-icon">📈</div><div class="nav-label">AI Prices</div></div>
+    <div class="nav-item" onclick="navigate('s-d-inventory')"><div class="nav-icon">📦</div><div class="nav-label">Inventory</div></div>
+    <div class="nav-item" onclick="navigate('s-d-settings')"><div class="nav-icon">⚙️</div><div class="nav-label">Settings</div></div>
+  </div>
+</div>
+<div class="screen" id="s-d-inventory">
+  <div class="top-bar"><div class="top-bar-title" data-en="Inventory Status">ದಾಸ್ತಾನು</div></div>
+  <div class="home-scroll-body">
+    <div style="padding:16px 0 28px;">
+      <div class="card card-orange-border"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;"><div><div style="font-weight:700">Mancozeb 75% WP</div><div id="inv-item1-lbl" style="font-size:12px;color:var(--grey-mid)">ಶಿಲೀಂಧ್ರ ನಾಶಕ</div></div><span id="inv-item1-status" class="badge badge-orange">ಕಡಿಮೆ</span></div><div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:20%;background:var(--orange)"></div></div><p id="inv-item1-desc" style="font-size:13px;line-height:1.5">ಮುಂದಿನ 7 ದಿನಗಳಲ್ಲಿ 14 ಸ್ಥಳೀಯ ರೈತರಿಗೆ ಇದು ಅಗತ್ಯವಿದೆ.</p><button id="inv-item1-btn" type="button" style="margin-top:12px;padding:8px 14px;background:var(--brown);color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;font-size:13px;">ಆರ್ಡರ್ ಮಾಡಿ</button></div>
+      <div class="card card-green-border"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;"><div><div style="font-weight:700">Dharani Groundnut Seed</div><div id="inv-item2-lbl" style="font-size:12px;color:var(--grey-mid)">ಬೀಜ</div></div><span id="inv-item2-status" class="badge badge-green">ಉತ್ತಮ</span></div><div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:75%"></div></div><p id="inv-item2-desc" style="font-size:13px;line-height:1.5">ಮುಂಬರುವ ಬಿತ್ತನೆ ದತ್ತಾಂಶಕ್ಕೆ ಅನುಗುಣವಾಗಿ ದಾಸ್ತಾನು ಉತ್ತಮವಾಗಿದೆ.</p></div>
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;"><div><div style="font-weight:700">SSP Fertilizer</div><div id="inv-item3-lbl" style="font-size:12px;color:var(--grey-mid)">ಗೊಬ್ಬರ</div></div><span id="inv-item3-status" class="badge badge-grey">ಸಾಕಷ್ಟು</span></div><div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:50%;background:var(--grey-mid)"></div></div></div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navigate('s-d-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item" onclick="navigate('s-d-farmers')"><div class="nav-icon">👥</div><div class="nav-label">Farmers</div></div>
+    <div class="nav-item" onclick="navigate('s-d-prices')"><div class="nav-icon">📈</div><div class="nav-label">AI Prices</div></div>
+    <div class="nav-item" onclick="navigate('s-d-inventory')"><div class="nav-icon">📦</div><div class="nav-label" style="color:var(--brown)">Inventory</div></div>
+    <div class="nav-item" onclick="navigate('s-d-settings')"><div class="nav-icon">⚙️</div><div class="nav-label">Settings</div></div>
+  </div>
+</div>
+<div class="screen" id="s-d-settings">
+  <div class="top-bar"><div class="top-bar-title" data-en="Settings">ಸೆಟ್ಟಿಂಗ್ಸ್</div></div>
+  <div class="home-scroll-body" style="padding:24px 0;">
+    <div style="text-align:center;font-size:64px;margin-bottom:12px;">🏪</div>
+    <h2 style="text-align:center">Sri Venkateswara Agro</h2>
+    <p style="text-align:center;color:var(--grey-mid);margin-top:4px;">+91 98765 11111</p>
+    <div class="spacer"></div>
+    <div class="card">
+      <div id="dealer-settings-loc" style="margin-bottom:12px;font-size:14px;"><strong>ಸ್ಥಳ:</strong> Madhugiri, Tumkur</div>
+      <div id="dealer-settings-age" style="margin-bottom:12px;font-size:14px;"><strong>ಅನುಭವ:</strong> 5-10 yrs</div>
+      <div id="dealer-settings-status" style="font-size:14px;"><strong>ಸ್ಥಿತಿ:</strong> <span style="color:var(--green);font-weight:700">Verified Partner</span></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn-secondary" onclick="navigate('s-welcome')" data-en="Log out">ಲಾಗ್ ಔಟ್ / Log out</button>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item" onclick="navigate('s-d-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+    <div class="nav-item" onclick="navigate('s-d-farmers')"><div class="nav-icon">👥</div><div class="nav-label">Farmers</div></div>
+    <div class="nav-item" onclick="navigate('s-d-prices')"><div class="nav-icon">📈</div><div class="nav-label">AI Prices</div></div>
+    <div class="nav-item" onclick="navigate('s-d-inventory')"><div class="nav-icon">📦</div><div class="nav-label">Inventory</div></div>
+    <div class="nav-item" onclick="navigate('s-d-settings')"><div class="nav-icon">⚙️</div><div class="nav-label" style="color:var(--brown)">Settings</div></div>
+  </div>
+</div>
+<div class="screen" id="s-d-research">
+  <div class="top-bar"><button class="back-btn" onclick="navigate('s-d-home')">←</button><div class="top-bar-title" data-en="Feedback">ಪ್ರಶ್ನೆಗಳು</div></div>
+  <div style="padding:16px 24px;text-align:center;"><div style="font-size:40px;">📋</div><div style="font-weight:700;margin-top:8px;" data-en="Quick Feedback">ತ್ವರಿತ ಪ್ರತಿಕ್ರಿಯೆ</div></div>
+  <div style="margin:0 24px 14px;"><div style="font-weight:700;margin-bottom:8px;font-size:14px;" data-en="1. Will this data change your inventory planning?">1. ಈ ಡೇಟಾ ದಾಸ್ತಾನು ಯೋಜನೆ ಬದಲಿಸುತ್ತದೆಯೇ?</div><div class="research-opts"><div class="research-opt selected" onclick="selectResOpt(this,'q1')">Definitely yes</div><div class="research-opt" onclick="selectResOpt(this,'q1')">Probably yes</div><div class="research-opt" onclick="selectResOpt(this,'q1')">Probably not</div><div class="research-opt" onclick="selectResOpt(this,'q1')">Definitely not</div></div></div>
+  <div style="margin:0 24px 14px;"><div style="font-weight:700;margin-bottom:8px;font-size:14px;" data-en="2. Compared to current planning?">2. ಪ್ರಸ್ತುತ ಯೋಜನೆಗೆ ಹೋಲಿಸಿದರೆ?</div><div class="research-opts"><div class="research-opt selected" onclick="selectResOpt(this,'q2')">Much better</div><div class="research-opt" onclick="selectResOpt(this,'q2')">Somewhat</div><div class="research-opt" onclick="selectResOpt(this,'q2')">Same</div><div class="research-opt" onclick="selectResOpt(this,'q2')">Less useful</div></div></div>
+  <div style="margin:0 24px 14px;"><div style="font-weight:700;margin-bottom:8px;font-size:14px;" data-en="3. Would you recommend to other dealers?">3. ಇತರ ಡೀಲರ್‌ಗೆ ಶಿಫಾರಸು ಮಾಡುವಿರಾ?</div><div class="research-opts"><div class="research-opt selected" onclick="selectResOpt(this,'q3')">Yes</div><div class="research-opt" onclick="selectResOpt(this,'q3')">Maybe</div><div class="research-opt" onclick="selectResOpt(this,'q3')">No</div></div></div>
+  <button class="btn-primary" style="background:var(--brown)" onclick="navigate('s-d-thankyou')" data-en="Submit">ಸಲ್ಲಿಸಿ / Submit</button>
+</div>
+<div class="screen" id="s-d-thankyou" style="justify-content:flex-start;align-items:center;padding:40px 24px;text-align:center;">
+  <div style="font-size:72px;">🙏</div>
+  <div style="font-family:'Noto Sans Kannada',sans-serif;font-size:22px;font-weight:700;margin-top:12px;" data-en="Thank you!">ಧನ್ಯವಾದ!</div>
+  <p style="color:var(--grey-mid);margin:12px 0 24px;line-height:1.6;">Prakruti is coming to Tumkur soon. We'll contact you when we launch in Madhugiri.</p>
+  <div class="input-wrapper" style="width:100%;max-width:320px;margin:0 auto 12px;"><input type="tel" placeholder="Phone for early access"></div>
+  <button class="btn-primary" style="background:var(--brown)" data-en="Register">ನೋಂದಣಿ</button>
+  <div class="spacer"></div>
+  <button class="btn-secondary" onclick="navigate('s-d-home')" data-en="Dashboard">ಡ್ಯಾಶ್‌ಬೋರ್ಡ್</button>
+</div>
+
+<div class="processing-overlay" id="processing-overlay">
+  <div class="spinner"></div>
+  <div style="font-weight:700;color:var(--green);margin-top:8px;" data-en="Analyzing...">ವಿಶ್ಲೇಷಿಸುತ್ತಿದ್ದೇನೆ...</div>
+  <div style="font-size:13px;color:var(--grey-mid)">Processing...</div>
+</div>
+<div class="check-anim" id="check-anim">✅</div>
+</div><script>
+/* ── API KEY CONFIG ─────────────────────────────────────────────────
+   Set your Anthropic API key here to enable live AI forecasts.
+   Leave blank to use realistic demo data (works offline / in browser).
+   ──────────────────────────────────────────────────────────────── */
+window.ANTHROPIC_API_KEY = ''; // e.g. 'sk-ant-api03-...'
+
+const state = { soil: 'red', irr: 'rain', farmerPath: 'sown', role: 'farmer', riskOk: false, lang: 'kn' };
+let selectedCropRec = { key: 'Groundnut', kn: 'ಶೇಂಗಾ', en: 'Groundnut', emoji: '🥜', income: '₹40,000–52,000', window: 'June 15 – July 15', cost: '₹12,000–15,000' };
+
+/* ─────────────────────── BUY FLOW STATE ─────────────────────── */
+var PRODUCTS = [
+  { name: 'Spinosad 45 SC · 400 ml',   price: 1850 },
+  { name: 'Mancozeb 75% WP · 500 g',   price: 620  },
+  { name: 'Gypsum · 25 kg bag',         price: 480  }
+];
+var buyQtys = [1, 1, 1];
+var buyDealerName = 'Sri Venkateswara Agro';
+var PLATFORM_FEE_PCT = 0.08;  // 8%
+
+function openBuyScreen(dealerName) {
+  buyDealerName = dealerName;
+  buyQtys = [1, 1, 1];
+  renderBuyScreen();
+  navigate('s-f-buy-inputs');
+}
+
+function renderBuyScreen() {
+  var dn = document.getElementById('buy-dealer-name');
+  if (dn) dn.textContent = buyDealerName;
+
+  buyQtys.forEach(function(q, i) {
+    var qEl = document.getElementById('qty-' + i);
+    var mEl = document.getElementById('minus-' + i);
+    if (qEl) qEl.textContent = q;
+    if (mEl) {
+      if (q <= 1) { mEl.classList.add('at-zero'); mEl.style.opacity = '0.4'; }
+      else { mEl.classList.remove('at-zero'); mEl.style.opacity = '1'; }
+    }
+  });
+
+  updateSubtotal();
+}
+
+function changeQty(productIndex, delta) {
+  buyQtys[productIndex] = Math.max(1, buyQtys[productIndex] + delta);
+  renderBuyScreen();
+}
+
+function getSubtotal() {
+  return PRODUCTS.reduce(function(sum, p, i) { return sum + p.price * buyQtys[i]; }, 0);
+}
+
+function updateSubtotal() {
+  var sub = getSubtotal();
+  var el = document.getElementById('buy-subtotal');
+  if (el) el.textContent = '₹' + sub.toLocaleString('en-IN');
+}
+
+function goToPayment() {
+  var sub = getSubtotal();
+  var fee = Math.round(sub * PLATFORM_FEE_PCT);
+  var total = sub + fee;
+
+  var pdEl = document.getElementById('pay-dealer-name');
+  if (pdEl) pdEl.textContent = buyDealerName;
+
+  var linesEl = document.getElementById('pay-line-items');
+  if (linesEl) {
+    var html = '';
+    PRODUCTS.forEach(function(p, i) {
+      var lineTotal = p.price * buyQtys[i];
+      html += '<div class="order-line"><span>' + p.name + ' × ' + buyQtys[i] + '</span><span style="font-weight:600;">₹' + lineTotal.toLocaleString('en-IN') + '</span></div>';
+    });
+    linesEl.innerHTML = html;
+  }
+
+  var subEl  = document.getElementById('pay-subtotal-val');
+  var feeEl  = document.getElementById('pay-fee-val');
+  var totEl  = document.getElementById('pay-total-val');
+  var cTotEl = document.getElementById('confirm-total');
+  
+  // Also update dynamic buttons
+  var payBtn = document.getElementById('pay-upi-btn');
+
+  if (subEl)  subEl.textContent  = '₹' + sub.toLocaleString('en-IN');
+  if (feeEl)  feeEl.textContent  = '₹' + fee.toLocaleString('en-IN');
+  if (totEl)  totEl.textContent  = '₹' + total.toLocaleString('en-IN');
+  if (cTotEl) cTotEl.textContent = '₹' + total.toLocaleString('en-IN');
+  
+  if (payBtn) {
+    var enText = 'Pay ₹' + total.toLocaleString('en-IN') + ' (demo)';
+    var knText = '₹' + total.toLocaleString('en-IN') + ' ಪಾವತಿಸಿ (ಡೆಮೊ)';
+    payBtn.setAttribute('data-en', enText);
+    payBtn.setAttribute('data-kn-orig', knText);
+    payBtn.innerHTML = state.lang === 'en' ? enText : knText;
+  }
+
+  navigate('s-f-payment');
+}
+
+function placeOrder() {
+  navigate('s-f-order-confirm');
+}
+
+
+var UI = {
+  presowTitle: { kn: 'ಶಿಫಾರಸು', en: 'Recommendation' },
+  perAcre: { kn: 'ಪ್ರತಿ ಎಕರೆ (ಅಂದಾಜು ಆದಾಯ)', en: 'Per acre (projected income)' },
+  inputCost: { kn: 'ಒಳಸುರಿ ವೆಚ್ಚ', en: 'Input cost' },
+  sowingWindow: { kn: 'ಬಿತ್ತನೆ ವಿಂಡೋ', en: 'Sowing window' },
+  whyRec: { kn: 'ಏಕೆ ಈ ಶಿಫಾರಸು?', en: 'Why this recommendation?' },
+  chooseCrop: { kn: 'ಇದನ್ನು ಬೆಳೆಯುತ್ತೇನೆ', en: "I'll grow this" },
+  soilLbl: { kn: 'ಮಣ್ಣು', en: 'Soil' },
+  priceLbl: { kn: 'ಮಂಡಿ ಬೆಲೆ', en: 'Mandi prices' },
+  weatherLbl: { kn: 'ಹವಾಮಾನ', en: 'Weather' },
+  communityLbl: { kn: 'ಸಮುದಾಯ ಸಂಕೇತ', en: 'Community' },
+  riskScreenTitle: { kn: 'ಅಪಾಯ', en: 'Risk' },
+  riskHead: { kn: 'ನಿರ್ಣಯಕ್ಕೆ ಮೊದಲು', en: 'Before you decide' },
+  riskSub: { kn: 'ಅಪಾಯವನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ', en: 'Understand the risk' },
+  riskPrimary: { kn: 'ಮುಖ್ಯ ಅಪಾಯ', en: 'Primary risk' },
+  riskMore: { kn: 'ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ', en: 'Tell me more' },
+  riskDetail: { kn: '<strong>ಗಮನಿಸಿ:</strong> ಆಗಸ್ಟ್‌ನಲ್ಲಿ ಪ್ರತಿ ವಾರ ಮಳೆ ಪರಿಶೀಲಿಸಿ.<br><br><strong>ಮಾಡಬೇಕಾದದ್ದು:</strong> ಮಧ್ಯ ಆಗಸ್ಟ್‌ವರೆಗೆ ಮಳೆ ಕಡಿಮೆಯಾದರೆ ಗೊಬ್ಬರ ಬಳಕೆಯನ್ನು ಸರಿಹೊಂದಿಸಿ.', en: '<strong>Watch for:</strong> Check rainfall weekly in August.<br><br><strong>If it happens:</strong> If rain is low by mid-August, reduce fertilizer to cut costs.' },
+  riskCheck: { kn: 'ನಾನು ಈ ಅಪಾಯವನ್ನು ಓದಿ ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದೇನೆ', en: 'I have read and understood this risk' },
+  riskCheckHint: { kn: 'ಮುಂದೆ ಸಾಗಲು ಚೆಕ್‌ಬಾಕ್ಸ್ ಗುರುತಿಸಿ', en: 'Tick the checkbox to continue' },
+  riskBtnNeed: { kn: 'ಚೆಕ್‌ಬಾಕ್ಸ್ ಗುರುತಿಸಿ', en: 'Tick checkbox to continue' },
+  decInputs: { kn: 'ಒಳಸುರಿ ಯೋಜನೆ', en: 'Input plan' },
+  decShare: { kn: 'ಯೋಜನೆ ಹಂಚಿಕೊಳ್ಳಿ', en: 'Share plan' },
+  decHome: { kn: 'ಮುಖ್ಯ ಪರದೆ', en: 'Home' },
+  projAcre: { kn: 'ಅಂದಾಜು / ಎಕರೆ', en: 'Projected / acre' },
+  sowShort: { kn: 'ಬಿತ್ತನೆ', en: 'Sowing' },
+  inpAcre: { kn: 'ಒಳಸುರಿ / ಎಕರೆ', en: 'Inputs / acre' },
+  youChose: { kn: 'ಈ ಋತುವಿನಲ್ಲಿ ಈ ಬೆಳೆ ಆಯ್ಕೆ ಮಾಡಿದ್ದೀರಿ', en: 'You chose this crop for the season' },
+  waSend: { kn: 'WhatsApp ನಲ್ಲಿ ಕಳುಹಿಸಿ', en: 'Send on WhatsApp' },
+  closeShare: { kn: 'ಮುಚ್ಚಿ', en: 'Close' },
+  shareHint: { kn: 'WhatsApp ಹಂಚಿಕೆ (ಡೆಮೊ)', en: 'WhatsApp share (demo)' },
+  taglineFooter: { kn: 'Prakruti · ಕೃಷಿ ಬುದ್ಧಿ ಮತ್ತು, ನಿಮ್ಮ ಕೈಯಲ್ಲಿ · prakruti.in', en: 'Prakruti · Farm Intelligence, In Your Hands · prakruti.in' },
+  
+  buyInputsTitle: { kn: 'ಖರೀದಿಸಿ', en: 'Buy inputs' },
+  verifiedDealer: { kn: 'ಪರಿಶೀಲಿಸಿದ ವ್ಯಾಪಾರಿ · ಡೆಮೊ ಬೆಲೆಗಳು', en: 'Verified partner dealer · Demo prices' },
+  subtotal: { kn: 'ಉಪಮೊತ್ತ', en: 'Subtotal' },
+  contPayment: { kn: 'ಪಾವತಿಗೆ ಮುಂದುವರಿಯಿರಿ', en: 'Continue to payment' },
+  paymentTitle: { kn: 'ಪಾವತಿ', en: 'Payment' },
+  commBanner: { kn: 'ಈ ಖರೀದಿಯ ಮೇಲೆ ಪ್ರಕೃತಿ ಕಮಿಷನ್ ಪಡೆಯುತ್ತದೆ (ಡೆಮೊ).', en: 'Prakruti earns a commission on this purchase (demo).' },
+  orderFor: { kn: 'ಆರ್ಡರ್ ವಿವರ:', en: 'Order for' },
+  platFee: { kn: 'ಪ್ರಕೃತಿ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಶುಲ್ಕ (8%)', en: 'Prakruti platform fee (8%)' },
+  youPay: { kn: 'ನೀವು ಪಾವತಿಸುವಿರಿ', en: 'You pay' },
+  feeNote: { kn: 'ಈ ಶುಲ್ಕ ಪ್ರಕೃತಿಯ ಕಮಿಷನ್ — ಇದು ಆಪ್ ಅನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ.', en: 'This fee is Prakruti\'s commission — it supports the app and verified dealers.' },
+  payCard: { kn: 'ಕಾರ್ಡ್ (ಡೆಮೊ)', en: 'Card (demo)' },
+  orderTitle: { kn: 'ಆರ್ಡರ್', en: 'Order' },
+  orderPlaced: { kn: 'ಆರ್ಡರ್ ಸ್ವೀಕರಿಸಲಾಗಿದೆ!', en: 'Order placed!' },
+  orderSub: { kn: 'ವ್ಯಾಪಾರಿ ವಸ್ತುಗಳನ್ನು ಸಿದ್ಧಪಡಿಸುತ್ತಾರೆ. ಪಿಕಪ್ ವೇಳೆ ಪಾವತಿಸಿ — ಡೆಮೊ.', en: 'Your dealer will prepare the items. Pay at pickup or prepaid — demo.' },
+  totalDemo: { kn: 'ಒಟ್ಟು (ಡೆಮೊ)', en: 'Total (demo)' },
+  backHome: { kn: 'ಮನೆಗೆ ಹಿಂತಿರುಗಿ', en: 'Back to home' },
+  buyViaPrakruti: { kn: '🛒 ಪ್ರಕೃತಿ ಮೂಲಕ ಖರೀದಿಸಿ', en: '🛒 Buy via Prakruti' }
+};
+
+function T(k) {
+  var o = UI[k];
+  if (!o) return '';
+  return state.lang === 'en' ? o.en : o.kn;
+}
+
+function setFarmerLang(lang) {
+  state.lang = lang === 'en' ? 'en' : 'kn';
+  applyLang();
+}
+
+function applyLang() {
+  const setTxt = (id, key) => { let el = document.getElementById(id); if (el) el.textContent = T(key); };
+  
+  setTxt('bi-title', 'buyInputsTitle');
+  setTxt('bi-sub', 'verifiedDealer');
+  setTxt('bi-subtotal-lbl', 'subtotal');
+  setTxt('bi-cont-btn', 'contPayment');
+  
+  setTxt('pay-title', 'paymentTitle');
+  setTxt('pay-banner', 'commBanner');
+  setTxt('pay-order-for', 'orderFor');
+  setTxt('pay-sub', 'subtotal');
+  setTxt('pay-fee', 'platFee');
+  setTxt('pay-youpay', 'youPay');
+  setTxt('pay-fee-note', 'feeNote');
+  setTxt('pay-card-btn', 'payCard');
+  
+  setTxt('op-title', 'orderTitle');
+  setTxt('op-head', 'orderPlaced');
+  setTxt('op-sub', 'orderSub');
+  setTxt('op-tot-lbl', 'totalDemo');
+  setTxt('op-home-btn', 'backHome');
+
+  document.querySelectorAll('.btn-buy-prakruti .buy-btn-txt').forEach(span => {
+    span.textContent = state.lang === 'en' ? 'Buy via Prakruti' : 'ಪ್ರಕೃತಿ ಮೂಲಕ ಖರೀದಿಸಿ';
+  });
+
+  var dealersTitle = document.getElementById('dealers-title');
+  if (dealersTitle) dealersTitle.textContent = state.lang === 'kn' ? 'ಪಾಲುದಾರ ಡೀಲರ್‌ಗಳು' : 'Partner Dealers';
+
+  // ── GLOBAL: sweep ALL data-en elements and apply translation ──
+  document.querySelectorAll('[data-en]').forEach(function(el) {
+    var enText = el.getAttribute('data-en');
+    var knText = el.getAttribute('data-kn') || el.getAttribute('data-kn-orig') || null;
+    if (state.lang === 'en') {
+      el.textContent = enText;
+    } else if (knText) {
+      el.textContent = knText;
+    }
+    // If no data-kn, leave as-is (original Kannada is already in the element)
+  });
+
+  // ── Dealer bar chart labels ──
+  var dealerBarLabels = document.querySelectorAll('#intent-chart .bar-label');
+  if (dealerBarLabels.length >= 4) {
+    var labels = state.lang === 'en'
+      ? ['🥜 Groundnut','🌾 Ragi','🌻 Sunflower','➕ Other']
+      : ['🥜 ಶೇಂಗಾ','🌾 ರಾಗಿ','🌻 ಸೂರ್ಯಕಾಂತಿ','➕ ಇತರೆ'];
+    dealerBarLabels.forEach(function(el, i){ if(labels[i]) el.textContent = labels[i]; });
+  }
+
+  // ── Dealer home header ──
+  var dh = document.getElementById('dealer-home-area-text');
+  if (dh) dh.textContent = state.lang === 'en' ? 'Your area: Madhugiri Taluk' : 'ನಿಮ್ಮ ಪ್ರದೇಶ: ಮಧುಗಿರಿ ತಾಲೂಕು';
+  var dhi = document.getElementById('dealer-home-intent-title');
+  if (dhi) dhi.textContent = state.lang === 'en' ? 'CROP INTENT — KHARIF 2026' : 'ಬೆಳೆ ಉದ್ದೇಶ — ಖಾರಿಫ್ 2026';
+  var dhc = document.getElementById('dealer-home-compare');
+  if (dhc) dhc.textContent = state.lang === 'en' ? 'vs last season: Groundnut ↑13% · Ragi ↓8%' : 'ಕಳೆದ ಋತು vs: ಶೇಂಗಾ ↑13% · ರಾಗಿ ↓8%';
+  var dhs = document.getElementById('dealer-home-stock-msg');
+  if (dhs) dhs.textContent = state.lang === 'en' ? '📦 Stock more groundnut seed & fungicide than last season' : '📦 ಕಳೆದ ಋತುವಿಗಿಂತ ಹೆಚ್ಚು ಶೇಂಗಾ ಬೀಜ ಮತ್ತು ಶಿಲೀಂಧ್ರ ನಾಶಕ ದಾಸ್ತಾನು ಮಾಡಿ';
+  var dhw = document.getElementById('dealer-home-week-msg');
+  if (dhw) dhw.textContent = state.lang === 'en' ? "14 farmers' Groundnut is at week 5 — needs fungicide this week." : '14 ರೈತರ ಶೇಂಗಾ ಈಗ 5ನೇ ವಾರ — ಈ ವಾರ ಶಿಲೀಂಧ್ರ ನಾಶಕ ಬೇಕು.';
+  
+  // ── Dealer farmers screen ──
+  var dfi = document.getElementById('dealer-farmers-info');
+  if (dfi) dfi.textContent = state.lang === 'en' ? '47 Prakruti farmers (demo list)' : '47 ಪ್ರಕೃತಿ ರೈತರು (ಡೆಮೊ ಪಟ್ಟಿ)';
+  var dfs = document.querySelectorAll('.dealer-farmer-invite-btn');
+  dfs.forEach(function(btn){
+    btn.textContent = state.lang === 'en' ? 'Invite' : 'ಆಹ್ವಾನ';
+  });
+  var dfq = document.querySelectorAll('.dealer-farmer-qr-btn');
+  dfq.forEach(function(btn){
+    btn.textContent = state.lang === 'en' ? 'Share QR' : 'QR ಹಂಚಿಕೊಳ್ಳಿ';
+  });
+
+  // ── Dealer whatsapp screen ──
+  var dwp = document.getElementById('dealer-wa-editlbl');
+  if (dwp) dwp.textContent = state.lang === 'en' ? 'Edit message:' : 'ಸಂದೇಶ ಸಂಪಾದಿಸಿ:';
+  var dwtxt = document.getElementById('dealer-msg');
+  if (dwtxt && !dwtxt._userEdited) {
+    dwtxt.value = state.lang === 'en'
+      ? 'Hello, your groundnut is at week 5. It is time to apply fungicide. Please visit our shop. — Sri Venkateswara Agro, Madhugiri'
+      : 'ನಮಸ್ಕಾರ, ನಿಮ್ಮ ಶೇಂಗಾ ಬೆಳೆ ಈಗ 5 ವಾರದಲ್ಲಿದೆ. ಈ ವಾರ ಶಿಲೀಂಧ್ರ ನಾಶಕ ಹಾಕುವ ಸಮಯ. ನಮ್ಮ ಅಂಗಡಿಗೆ ಬನ್ನಿ. — Sri Venkateswara Agro, Madhugiri';
+  }
+
+  // ── Dealer inventory ──
+  var inv1 = document.getElementById('inv-item1-lbl');
+  if (inv1) inv1.textContent = state.lang === 'en' ? 'Fungicide' : 'ಶಿಲೀಂಧ್ರ ನಾಶಕ';
+  var inv1s = document.getElementById('inv-item1-status');
+  if (inv1s) inv1s.textContent = state.lang === 'en' ? 'Low Stock' : 'ಕಡಿಮೆ';
+  var inv1d = document.getElementById('inv-item1-desc');
+  if (inv1d) inv1d.textContent = state.lang === 'en' ? '14 local farmers will need this for Groundnut (Week 5) in the next 7 days.' : 'ಮುಂದಿನ 7 ದಿನಗಳಲ್ಲಿ 14 ಸ್ಥಳೀಯ ರೈತರಿಗೆ ಇದು ಅಗತ್ಯವಿದೆ.';
+  var inv1btn = document.getElementById('inv-item1-btn');
+  if (inv1btn) inv1btn.textContent = state.lang === 'en' ? 'Order from Distributor' : 'ಆರ್ಡರ್ ಮಾಡಿ';
+  var inv2 = document.getElementById('inv-item2-lbl');
+  if (inv2) inv2.textContent = state.lang === 'en' ? 'Seed' : 'ಬೀಜ';
+  var inv2s = document.getElementById('inv-item2-status');
+  if (inv2s) inv2s.textContent = state.lang === 'en' ? 'Optimal' : 'ಉತ್ತಮ';
+  var inv2d = document.getElementById('inv-item2-desc');
+  if (inv2d) inv2d.textContent = state.lang === 'en' ? 'Stock levels align with upcoming sowing intent data.' : 'ಮುಂಬರುವ ಬಿತ್ತನೆ ದತ್ತಾಂಶಕ್ಕೆ ಅನುಗುಣವಾಗಿ ದಾಸ್ತಾನು ಉತ್ತಮವಾಗಿದೆ.';
+  var inv3 = document.getElementById('inv-item3-lbl');
+  if (inv3) inv3.textContent = state.lang === 'en' ? 'Fertilizer' : 'ಗೊಬ್ಬರ';
+  var inv3s = document.getElementById('inv-item3-status');
+  if (inv3s) inv3s.textContent = state.lang === 'en' ? 'Good Stock' : 'ಸಾಕಷ್ಟು';
+
+  // ── Dealer settings / profile ──
+  var dsl = document.getElementById('dealer-settings-loc');
+  if (dsl) dsl.innerHTML = '<strong>' + (state.lang==='en'?'Location:':'ಸ್ಥಳ:') + '</strong> Madhugiri, Tumkur';
+  var dsa = document.getElementById('dealer-settings-age');
+  if (dsa) dsa.innerHTML = '<strong>' + (state.lang==='en'?'Business Age:':'ಅನುಭವ:') + '</strong> 5-10 yrs';
+  var dss = document.getElementById('dealer-settings-status');
+  if (dss) dss.innerHTML = '<strong>' + (state.lang==='en'?'Partner Status:':'ಸ್ಥಿತಿ:') + '</strong> <span style="color:var(--green);font-weight:700">Verified Partner</span>';
+
+  // ── crop-name-kn / crop-name-en visibility for en mode ──
+  if (state.lang === 'en') {
+    document.querySelectorAll('.crop-name-kn').forEach(function(e){ e.style.display='none'; });
+    document.querySelectorAll('.crop-name-en').forEach(function(e){ e.style.display=''; });
+    document.querySelectorAll('.soil-name-kn').forEach(function(e){ e.style.display='none'; });
+    document.querySelectorAll('.soil-name-en').forEach(function(e){ e.style.display=''; });
+    document.querySelectorAll('.irr-label-kn').forEach(function(e){ e.style.display='none'; });
+    document.querySelectorAll('.irr-label-en').forEach(function(e){ e.style.display=''; });
+  } else {
+    document.querySelectorAll('.crop-name-kn').forEach(function(e){ e.style.display=''; });
+    document.querySelectorAll('.crop-name-en').forEach(function(e){ e.style.display='none'; });
+    document.querySelectorAll('.soil-name-kn').forEach(function(e){ e.style.display=''; });
+    document.querySelectorAll('.soil-name-en').forEach(function(e){ e.style.display='none'; });
+    document.querySelectorAll('.irr-label-kn').forEach(function(e){ e.style.display=''; });
+    document.querySelectorAll('.irr-label-en').forEach(function(e){ e.style.display='none'; });
+  }
+}
+
+function navigate(screenId) {
+  document.querySelectorAll('.screen').forEach(function (s) { s.classList.remove('active'); });
+  var t = document.getElementById(screenId);
+  if (t) { t.classList.add('active'); t.scrollTop = 0; }
+  if (screenId === 's-f-presow') buildPresowCards();
+  if (screenId === 's-f-decision') updateDecisionScreen();
+  if (screenId === 's-f-risk') applyRiskScreenLang();
+  if (screenId === 's-d-home') { animateIntentBars(); onDealerHomeLoad(); }
+  if (screenId === 's-d-prices' && !DEALER_AI_LOADING) runDealerAIForecast();
+  if (screenId === 's-f-checkout' || screenId === 's-f-dealers') updateCheckoutScreenLang();
+  applyLang();
+  // ── weather hook (no recursion — direct call) ──
+  if (screenId === 's-f-home' || screenId === 's-f-inseason' || screenId === 's-f-market') {
+    if (typeof fetchWeather === 'function') fetchWeather();
+  }
+  // ── price hook ──
+  if (screenId === 's-f-market' && typeof updateMarketPrices === 'function') updateMarketPrices();
+  if (screenId === 's-f-home' && typeof updateHomePriceCard === 'function') updateHomePriceCard();
+}
+
+function setRole(role) {
+  state.role = role;
+  navigate(role === 'farmer' ? 's-f-lang' : 's-d-lang');
+}
+
+function setFarmerPath(p) {
+  state.farmerPath = p;
+  var t = document.getElementById('home-primary-title');
+  var s = document.getElementById('home-primary-sub');
+  if (!t || !s) return;
+  if (p === 'sown') {
+    t.textContent = state.lang === 'kn' ? 'ಈ ವಾರ ಬೆಳೆ ಪರಿಶೀಲಿಸಿ' : 'Check my crop this week';
+    s.textContent = state.lang === 'kn' ? 'ಈ ಋತುವಿನ ಸಲಹೆ ಮತ್ತು ಒಳಸುರಿ' : 'Season advisory & inputs';
+  } else {
+    t.textContent = state.lang === 'kn' ? 'ನಿಮ್ಮ ಬೆಳೆ ಶಿಫಾರಸು ನೋಡಿ' : 'View my crop recommendation';
+    s.textContent = state.lang === 'kn' ? 'ಖಾರಿಫ್ ಶಿಫಾರಸು ಮತ್ತು ಆದಾಯ ಅಂದಾಜು' : 'Kharif recommendation & income outlook';
+  }
+}
+
+function goHomePrimary() {
+  navigate(state.farmerPath === 'sown' ? 's-f-inseason' : 's-f-presow');
+}
+
+function syncFarmerName() {
+  var el = document.getElementById('farmer-name-input');
+  var name = el && el.value.trim() ? el.value.trim() : 'Raju Naik';
+  var hg = document.getElementById('home-greeting');
+  if (hg) hg.textContent = name + ' 👋';
+}
+
+function selectCrop(el, gridId) {
+  document.querySelectorAll('#' + gridId + ' .crop-card').forEach(function (c) { c.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+
+function selectSoil(el, type) {
+  state.soil = type;
+  document.querySelectorAll('#soil-grid .soil-swatch').forEach(function (s) { s.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+
+function selectIrr(el, irr) {
+  state.irr = irr;
+  document.querySelectorAll('#irr-row .irr-btn').forEach(function (b) { b.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+
+function selectTapOpt(el, group) {
+  document.querySelectorAll('[data-group="' + group + '"]').forEach(function (o) { o.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+
+function highlightCond(el) {
+  var parent = el.parentElement;
+  if (!parent) return;
+  parent.querySelectorAll(':scope > div').forEach(function (c) { c.style.borderColor = 'transparent'; });
+  el.style.borderColor = 'var(--green)';
+}
+
+function selectResOpt(el, group) {
+  var box = el.closest('.research-opts');
+  if (box) box.querySelectorAll('.research-opt').forEach(function (o) { o.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+
+function soilIrrLabels() {
+  var soils = { red: { kn: 'ಕೆಂಪು ಮಣ್ಣು', en: 'Red laterite' }, black: { kn: 'ಕಪ್ಪು ಮಣ್ಣು', en: 'Black cotton' }, mixed: { kn: 'ಮಿಶ್ರ ಮಣ್ಣು', en: 'Mixed soil' }, sandy: { kn: 'ಮರಳು ಮಣ್ಣು', en: 'Sandy soil' } };
+  var irrs = { rain: { kn: 'ಮಳೆ ಆಧಾರಿತ', en: 'Rain-fed' }, borewell: { kn: 'ಬೋರ್‌ವೆಲ್', en: 'Borewell' }, canal: { kn: 'ಕಾಲುವೆ', en: 'Canal' }, tank: { kn: 'ಕೆರೆ', en: 'Tank' } };
+  var s = soils[state.soil] || soils.red;
+  var i = irrs[state.irr] || irrs.rain;
+  return { soil: state.lang === 'en' ? s.en : s.kn, irr: state.lang === 'en' ? i.en : i.kn };
+}
+
+function rankingKey() {
+  if (state.soil === 'black' && state.irr === 'borewell') return 'black_bore';
+  if (state.soil === 'mixed') return 'mixed';
+  if (state.soil === 'sandy') return 'sandy';
+  if (state.soil === 'red' && state.irr === 'rain') return 'red_rain';
+  return 'default';
+}
+
+var CROPS = {
+  GN: { key: 'Groundnut', kn: 'ಶೇಂಗಾ', en: 'Groundnut', emoji: '🥜', income: '₹40K–52K', incomeFull: '₹40,000–52,000', cost: '₹12K–15K', costFull: '₹12,000–15,000', win: 'June 15 – July 15', badge: 'green', badgeKn: 'ಹೆಚ್ಚು ವಿಶ್ವಾಸ', badgeEn: 'High confidence', riskKn: 'ಆಗಸ್ಟ್ ಮಳೆ ಕಡಿಮೆಯಿದ್ದರೆ ಇಳುವರಿ 20–30% ಕಡಿಮೆಯಾಗಬಹುದು.', riskEn: 'Below-normal August rain can cut yield by 20–30%.' },
+  R: { key: 'Ragi', kn: 'ರಾಗಿ', en: 'Ragi', emoji: '🌾', income: '₹24K–31K', incomeFull: '₹24,000–31,000', cost: '₹6K–8K', costFull: '₹6,000–8,000', win: 'June 20 – July 20', badge: 'yellow', badgeKn: 'ಮಧ್ಯಮ', badgeEn: 'Medium', riskKn: 'ಭಾರೀ ಮಳೆಗೆ ನೀರು ನಿಲುಕುವಿಕೆ — ಡ್ರೈನೇಜ್ ಸ್ಪಷ್ಟವಾಗಿರಲಿ.', riskEn: 'Heavy rain can waterlog fields — keep drainage clear.' },
+  SF: { key: 'Sunflower', kn: 'ಸೂರ್ಯಕಾಂತಿ', en: 'Sunflower', emoji: '🌻', income: '₹32K–42K', incomeFull: '₹32,000–42,000', cost: '₹9K–11K', costFull: '₹9,000–11,000', win: 'June 15 – July 10', badge: 'grey', badgeKn: 'ಕಡಿಮೆ ವಿಶ್ವಾಸ', badgeEn: 'Lower confidence', riskKn: 'ಹೆಚ್ಚು ರೈತರು ಬೆಳೆದರೆ ಬೆಲೆ ಕುಸಿಯಬಹುದು.', riskEn: 'Large sowing area can lower harvest prices.' },
+  J: { key: 'Jowar', kn: 'ಜೋಳ', en: 'Jowar', emoji: '🌽', income: '₹28K–36K', incomeFull: '₹28,000–36,000', cost: '₹7K–9K', costFull: '₹7,000–9,000', win: 'June 20 – July 25', badge: 'yellow', badgeKn: 'ಮಧ್ಯಮ', badgeEn: 'Medium', riskKn: 'ಮಾರುಕಟ್ಟೆ ಮತ್ತು ಮಳೆಯ ಮೇಲೆ ಅವಲಂಬಿತ.', riskEn: 'Returns depend on market and rainfall swings.' }
+};
+
+var RANKS = {
+  red_rain: ['GN', 'R', 'SF', 'J'],
+  black_bore: ['SF', 'GN', 'J', 'R'],
+  mixed: ['GN', 'SF', 'R', 'J'],
+  sandy: ['R', 'J', 'GN', 'SF'],
+  default: ['GN', 'R', 'SF', 'J']
+};
+
+function buildPresowCards() {
+  var tags = document.getElementById('presow-tags');
+  var root = document.getElementById('presow-root');
+  var titleEl = document.getElementById('presow-screen-title');
+  var hp = document.getElementById('presow-header-primary');
+  var taluk = document.getElementById('taluk-sel');
+  var talukName = taluk && taluk.options[taluk.selectedIndex] ? taluk.options[taluk.selectedIndex].text.split('—')[0].trim() : 'Madhugiri';
+  if (titleEl) titleEl.textContent = T('presowTitle');
+  if (hp) {
+    hp.textContent = state.lang === 'kn'
+      ? (talukName + ' ತಾಲೂಕಿನ ನಿಮ್ಮ ಭೂಮಿಗೆ ಈ ಋತುವಿನ ಶಿಫಾರಸು')
+      : ('Kharif recommendations for your land in ' + talukName + ' taluk');
+    hp.style.fontFamily = state.lang === 'kn' ? "'Noto Sans Kannada',sans-serif" : 'Inter,sans-serif';
+  }
+  var L = soilIrrLabels();
+  if (tags) tags.innerHTML = '<span class="tag tag-green">' + L.soil + '</span><span class="tag tag-green">' + L.irr + '</span>';
+  var order = (RANKS[rankingKey()] || RANKS.default).slice(0, 4);
+  var html = '';
+  var rankClasses = ['rank-1', 'rank-2', 'rank-3', 'rank-4'];
+  var cropNameStyle = state.lang === 'kn' ? "font-family:'Noto Sans Kannada',sans-serif;font-size:17px;font-weight:700" : 'font-size:17px;font-weight:700';
+  order.forEach(function (code, i) {
+    var c = CROPS[code];
+    var cropName = state.lang === 'kn' ? c.kn : c.en;
+    var bcls = c.badge === 'green' ? 'badge-green' : c.badge === 'yellow' ? 'badge-yellow' : 'badge-grey';
+    var badgeTxt = state.lang === 'kn' ? c.badgeKn : c.badgeEn;
+    var riskLine = state.lang === 'kn' ? c.riskKn : c.riskEn;
+    var priceDemo = state.lang === 'kn' ? 'ಮಂಡಿ ಪ್ರವೃತ್ತಿ (ಡೆಮೊ) ಈ ಬೆಳೆಗೆ ಅನುಕೂಲ' : 'Mandi trends (demo) favour this crop';
+    var weatherDemo = state.lang === 'kn' ? 'ಋತುವಿನ ಮಳೆ ನಮೂನೆ (ಡೆಮೊ)' : 'Seasonal rainfall pattern (demo)';
+    var soilLine = state.lang === 'kn' ? ('ನಿಮ್ಮ ಪ್ರದೇಶದ ' + L.soil + ' ಗೆ ಹೊಂದಾಣಿಕೆ') : ('Suits ' + L.soil + ' in your area');
+    var rCls = rankClasses[Math.min(i, rankClasses.length - 1)];
+    html += '<div class="rec-card">';
+    html += '<div class="rec-card-inner">';
+    html += '<div class="presow-top-row"><div class="rec-rank ' + rCls + '">' + (i + 1) + '</div><div class="presow-main-col">';
+    html += '<div class="presow-crop-head"><span style="font-size:30px;flex-shrink:0;line-height:1;">' + c.emoji + '</span><div class="presow-crop-meta"><div style="' + cropNameStyle + '">' + cropName + '</div></div><span class="badge ' + bcls + '">' + badgeTxt + '</span></div>';
+    html += '<div class="presow-price-row"><div class="presow-income-block"><div class="price-highlight">' + c.income + '</div><div class="price-sub">' + T('perAcre') + '</div></div><div class="presow-cost-block"><div style="font-size:12px;color:var(--grey-mid);">' + T('inputCost') + '</div><div style="font-weight:700;word-break:break-word;">' + c.cost + '</div></div></div>';
+    html += '<div><span class="tag tag-grey">📅 ' + c.win + '</span></div>';
+    html += '<div class="presow-risk-line">' + riskLine + '</div>';
+    html += '</div></div>';
+    html += '</div>';
+    html += '<div class="presow-card-footer">';
+    html += '<div class="presow-card-actions">';
+    html += '<button type="button" class="presow-btn-why" style="background:none;border:none;color:var(--green);font-weight:600;font-size:13px;cursor:pointer;" onclick="document.getElementById(\'why-' + i + '\').classList.toggle(\'open\')">' + T('whyRec') + '</button>';
+    html += '<button type="button" class="presow-btn-grow" style="padding:10px 16px;background:var(--green);color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;font-size:13px;" onclick="pickCropFromRec(\'' + code + '\')">' + T('chooseCrop') + ' →</button>';
+    html += '</div>';
+    var commTxt = state.lang === 'kn' ? ('ನಿಮ್ಮ ತಾಲೂಕಿನಲ್ಲಿ 18 ರೈತರು ' + cropName + ' ಬೆಳೆಯನ್ನು ಪರಿಗಣಿಸುತ್ತಿದ್ದಾರೆ') : ('18 farmers in your taluk are also considering ' + c.en);
+    html += '<div id="why-' + i + '" class="expand-section"><div class="expand-inner" style="font-size:13px;color:var(--grey-mid);line-height:1.55;"><div style="margin-bottom:8px;">🌍 <strong>' + T('soilLbl') + ':</strong> ' + soilLine + '</div><div style="margin-bottom:8px;">💰 <strong>' + T('priceLbl') + ':</strong> ' + priceDemo + '</div><div style="margin-bottom:8px;">🌦 <strong>' + T('weatherLbl') + ':</strong> ' + weatherDemo + '</div><div style="margin-top:10px;padding:8px;background:var(--green-light);border-radius:8px;color:var(--green);font-weight:600;">👥 ' + T('communityLbl') + ': ' + commTxt + '</div></div></div>';
+    html += '</div>';
+    html += '</div>';
+  });
+  if (root) root.innerHTML = html;
+}
+
+var FULL_RISK = {
+  GN: {
+    kn: 'ಈ ಋತುವಿನ ಮುಖ್ಯ ಅಪಾಯ: ಆಗಸ್ಟ್ನಲ್ಲಿ ನಿಮ್ಮ ತಾಲೂಕಿನಲ್ಲಿ ಮಳೆ 400mm ಕಿಂತ ಕಡಿಮೆಯಾದರೆ, ಇಳುವರಿ 20–30% ಕಡಿಮೆಯಾಗಬಹುದು. ಆಗಸ್ಟ್ ಮಳೆಯನ್ನು ಪ್ರತಿ ವಾರ ಗಮನಿಸಿ.',
+    en: 'Main risk: if August rainfall in your taluk drops below 400mm, yield could be 20–30% lower than projected. Watch rainfall closely in August.'
+  },
+  R: {
+    kn: 'ರಾಗಿ ಬರ ಸಹಿಷ್ಣು; ಆದರೆ ನೀರುನಿಲುಕುವಿಕೆ ಸೂಕ್ಷ್ಮ. ಸೆಪ್ಟೆಂಬರ್ನಲ್ಲಿ ಭಾರೀ ಮಳೆ ಬಿದ್ದರೆ ಒಳಚರಂಡಿ ಸ್ಪಷ್ಟವಾಗಿರಲಿ.',
+    en: 'Ragi is drought-tolerant but sensitive to waterlogging. Risk: heavy September rains — keep field drainage clear.'
+  },
+  SF: {
+    kn: 'ಸೂರ್ಯಕಾಂತಿ ಬೆಲೆ ಹೆಚ್ಚು ಚಂಚಲ. ಕರ್ನಾಟಕದಲ್ಲಿ ಅನೇಕರು ಸೂರ್ಯಕಾಂತಿ ಬೆಳೆದರೆ ಕೊಯಿಲು ಸಮಯದಲ್ಲಿ ಬೆಲೆ ಕುಸಿಯಬಹುದು.',
+    en: 'Sunflower prices are volatile. If many farmers sow sunflower statewide, harvest-time prices could fall.'
+  },
+  J: {
+    kn: 'ಜೋಳ ಮಾರುಕಟ್ಟೆ ಮತ್ತು ಮಳೆ ಬದಲಾವಣೆಗಳ ಮೇಲೆ ಅವಲಂಬಿತ. ಬೆಲೆ ಏರುಪೇರುಗಳಿಗೆ ಸಿದ್ಧರಿರಿ.',
+    en: 'Jowar returns depend on market and rainfall variation. Be prepared for price swings.'
+  }
+};
+
+function applyRiskScreenLang() {
+  var code = Object.keys(CROPS).find(function (k) { return CROPS[k].key === selectedCropRec.key; }) || 'GN';
+  var fr = FULL_RISK[code] || FULL_RISK.GN;
+  var st = document.getElementById('risk-screen-title');
+  if (st) st.textContent = T('riskScreenTitle');
+  var hp = document.getElementById('risk-head-primary');
+  if (hp) {
+    hp.textContent = T('riskHead');
+    hp.style.fontFamily = state.lang === 'kn' ? "'Noto Sans Kannada',sans-serif" : 'Inter,sans-serif';
+  }
+  var hs = document.getElementById('risk-head-secondary');
+  if (hs) { hs.textContent = T('riskSub'); hs.style.display = 'none'; }
+  var pl = document.getElementById('risk-primary-label');
+  if (pl) pl.textContent = T('riskPrimary');
+  var rt = document.getElementById('risk-text');
+  if (rt) {
+    rt.textContent = state.lang === 'kn' ? fr.kn : fr.en;
+    rt.style.fontFamily = state.lang === 'kn' ? "'Noto Sans Kannada',sans-serif" : 'Inter,sans-serif';
+  }
+  var rmb = document.getElementById('risk-more-btn-text');
+  if (rmb) rmb.textContent = '📖 ' + T('riskMore');
+  var rm = document.getElementById('risk-more');
+  if (rm) {
+    rm.innerHTML = T('riskDetail');
+    rm.style.display = 'none';
+  }
+  var ar = document.getElementById('risk-arrow');
+  if (ar) ar.textContent = '▼';
+  var cl = document.getElementById('risk-check-label');
+  if (cl) {
+    cl.textContent = T('riskCheck');
+    cl.style.fontFamily = state.lang === 'kn' ? "'Noto Sans Kannada',sans-serif" : 'Inter,sans-serif';
+  }
+  var hint = document.getElementById('risk-check-hint');
+  if (hint) hint.textContent = T('riskCheckHint');
+  resetRiskUi();
+}
+
+function updateCheckoutScreenLang() {
+  var dealersTitle = document.getElementById('dealers-title');
+  if (dealersTitle) dealersTitle.textContent = state.lang === 'kn' ? 'ಪಾಲುದಾರ ಡೀಲರ್‌ಗಳು' : 'Partner Dealers';
+
+  document.querySelectorAll('.btn-buy-prakruti .buy-btn-txt').forEach(function(span) {
+    span.textContent = T('buyViaPrakruti').replace('🛒 ', '');
+  });
+
+  var ct = document.getElementById('checkout-title'); if(ct) ct.textContent = T('checkoutTitle');
+  var cst = document.getElementById('checkout-summary-title'); if(cst) cst.textContent = T('orderSummary');
+  var csub = document.getElementById('checkout-subtotal'); if(csub) csub.textContent = T('subtotal');
+  var cfee = document.getElementById('checkout-fee'); if(cfee) cfee.textContent = T('platformFee');
+  var ctot = document.getElementById('checkout-total'); if(ctot) ctot.textContent = T('total');
+  var cpm = document.getElementById('checkout-method-title'); if(cpm) cpm.textContent = T('paymentMethod');
+  var cupi = document.getElementById('checkout-upi'); if(cupi) cupi.textContent = T('upi');
+  var ccod = document.getElementById('checkout-cod'); if(ccod) ccod.textContent = T('cod');
+  
+  var sub = getSubtotal();
+  var fee = Math.round(sub * PLATFORM_FEE_PCT);
+  var total = sub + fee;
+  var cbtn = document.getElementById('checkout-pay-btn'); 
+  if(cbtn) {
+    var enText = 'Pay ₹' + total.toLocaleString('en-IN') + ' (demo)';
+    var knText = '₹' + total.toLocaleString('en-IN') + ' ಪಾವತಿಸಿ (ಡೆಮೊ)';
+    cbtn.setAttribute('data-en', enText);
+    cbtn.setAttribute('data-kn-orig', knText);
+    cbtn.innerHTML = state.lang === 'en' ? enText : knText;
+  }
+}
+
+function pickCropFromRec(code) {
+  var c = CROPS[code];
+  selectedCropRec = { key: c.key, kn: c.kn, en: c.en, emoji: c.emoji, income: c.incomeFull, window: c.win, cost: c.costFull };
+  navigate('s-f-risk');
+}
+
+function resetRiskUi() {
+  state.riskOk = false;
+  var cb = document.getElementById('risk-checkbox');
+  var btn = document.getElementById('risk-proceed-btn');
+  var lbl = document.getElementById('risk-btn-label');
+  if (cb) { cb.classList.remove('checked'); cb.textContent = ''; }
+  if (btn) btn.classList.add('disabled');
+  if (lbl) lbl.textContent = T('riskBtnNeed');
+}
+
+function toggleRiskCheck() {
+  state.riskOk = !state.riskOk;
+  var cb = document.getElementById('risk-checkbox');
+  var btn = document.getElementById('risk-proceed-btn');
+  var lbl = document.getElementById('risk-btn-label');
+  if (cb) { cb.classList.toggle('checked', state.riskOk); cb.textContent = state.riskOk ? '✓' : ''; }
+  if (btn) btn.classList.toggle('disabled', !state.riskOk);
+  if (lbl && state.riskOk) {
+    lbl.textContent = state.lang === 'kn' ? ('ಅರ್ಥಮಾಡಿಕೊಂಡೆ — ' + selectedCropRec.kn + ' ಬೆಳೆಯುತ್ತೇನೆ') : ('I understand — I will grow ' + selectedCropRec.en);
+  } else if (lbl) lbl.textContent = T('riskBtnNeed');
+}
+
+function toggleRiskMore() {
+  var el = document.getElementById('risk-more');
+  var ar = document.getElementById('risk-arrow');
+  if (!el) return;
+  var open = el.style.display === 'block';
+  el.style.display = open ? 'none' : 'block';
+  if (ar) ar.textContent = open ? '▼' : '▲';
+}
+
+function proceedRisk() {
+  if (!state.riskOk) return;
+  navigate('s-f-decision');
+}
+
+function updateDecisionScreen() {
+  var code = Object.keys(CROPS).find(function (k) { return CROPS[k].key === selectedCropRec.key; }) || 'GN';
+  document.getElementById('dec-emoji').textContent = selectedCropRec.emoji;
+  var dnp = document.getElementById('dec-name-primary');
+  var dns = document.getElementById('dec-name-secondary');
+  if (dnp) {
+    dnp.textContent = state.lang === 'kn' ? selectedCropRec.kn : selectedCropRec.en;
+    dnp.style.fontFamily = state.lang === 'kn' ? "'Noto Sans Kannada',sans-serif" : 'Inter,sans-serif';
+  }
+  if (dns) dns.style.display = 'none';
+  var ban = document.getElementById('dec-chose-banner');
+  if (ban) {
+    ban.textContent = T('youChose');
+    ban.style.fontFamily = state.lang === 'kn' ? "'Noto Sans Kannada',sans-serif" : 'Inter,sans-serif';
+  }
+  document.getElementById('dec-income').textContent = CROPS[code] ? CROPS[code].income : selectedCropRec.income;
+  document.getElementById('dec-window').textContent = selectedCropRec.window;
+  document.getElementById('dec-cost').textContent = CROPS[code] ? CROPS[code].cost : selectedCropRec.cost;
+  document.getElementById('dec-lbl-income').textContent = T('projAcre');
+  document.getElementById('dec-lbl-sow').textContent = T('sowShort');
+  document.getElementById('dec-lbl-cost').textContent = T('inpAcre');
+  document.getElementById('dec-btn-inputs').textContent = T('decInputs');
+  document.getElementById('dec-btn-share').textContent = T('decShare');
+  document.getElementById('dec-share-hint').textContent = T('shareHint');
+  document.getElementById('dec-btn-home').textContent = '🏠 ' + T('decHome');
+  var shareMsg = document.getElementById('share-msg-kn');
+  if (shareMsg) {
+    shareMsg.textContent = state.lang === 'kn'
+      ? ('ಈ ಋತುವಿನಲ್ಲಿ ನಾನು ' + selectedCropRec.kn + ' ಬೆಳೆಯಲಿದ್ದೇನೆ. ನಿರೀಕ್ಷಿತ ಆದಾಯ: ' + selectedCropRec.income + ' ಪ್ರತಿ ಎಕರೆ. Prakruti ಸಹಾಯದಿಂದ ಯೋಜಿಸಲಾಗಿದೆ.')
+      : ('This Kharif I plan to grow ' + selectedCropRec.en + '. Expected income: ' + selectedCropRec.income + ' per acre. Planned with Prakruti.');
+    shareMsg.style.fontFamily = state.lang === 'kn' ? "'Noto Sans Kannada',sans-serif" : 'Inter,sans-serif';
+  }
+  var sfoot = document.getElementById('share-footer-line');
+  if (sfoot) sfoot.textContent = T('taglineFooter');
+  var swa = document.getElementById('share-btn-wa');
+  var scl = document.getElementById('share-btn-close');
+  if (swa) swa.textContent = T('waSend');
+  if (scl) scl.textContent = T('closeShare');
+  document.getElementById('share-emoji').textContent = selectedCropRec.emoji;
+}
+
+function toggleSharePreview() {
+  updateDecisionScreen();
+  var p = document.getElementById('share-preview');
+  if (!p) return;
+  p.style.display = p.style.display === 'none' || p.style.display === '' ? 'block' : 'none';
+  if (p.style.display === 'block') p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function openFarmerWhatsApp() {
+  var text = state.lang === 'kn'
+    ? ('ಈ ಋತುವಿನಲ್ಲಿ ನಾನು ' + selectedCropRec.kn + ' ಬೆಳೆಯಲಿದ್ದೇನೆ. ನಿರೀಕ್ಷಿತ ಆದಾಯ: ' + selectedCropRec.income + ' ಪ್ರತಿ ಎಕರೆ. Prakruti — https://prakruti.in')
+    : ('This Kharif I plan to grow ' + selectedCropRec.en + '. Expected income: ' + selectedCropRec.income + ' per acre. Prakruti — Farm Intelligence. https://prakruti.in');
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+function openDealerWhatsApp() {
+  var msg = document.getElementById('dealer-msg').value;
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+}
+
+var recTimer = null;
+function startRecording() {
+  var ov = document.getElementById('recording-overlay');
+  var st = document.getElementById('rec-status');
+  if (!ov) return;
+  ov.style.display = 'flex';
+  if (st) st.textContent = 'ಕೇಳುತ್ತಿದ್ದೇನೆ... / Listening...';
+  clearTimeout(recTimer);
+  recTimer = setTimeout(function () {
+    if (st) st.textContent = 'ವಿಶ್ಲೇಷಿಸುತ್ತಿದ್ದೇನೆ... / Processing...';
+    recTimer = setTimeout(function () {
+      ov.style.display = 'none';
+      showProcessingThenResponse();
+    }, 2000);
+  }, 4000);
+  ov.onclick = function () {
+    clearTimeout(recTimer);
+    ov.style.display = 'none';
+    showProcessingThenResponse();
+  };
+}
+
+function showProcessingThenResponse() {
+  var o = document.getElementById('processing-overlay');
+  if (o) o.classList.add('show');
+  setTimeout(function () {
+    if (o) o.classList.remove('show');
+    navigate('s-f-obs-response');
+  }, 2000);
+}
+
+function showCheck() {
+  var a = document.getElementById('check-anim');
+  if (!a) return;
+  a.classList.add('show');
+  setTimeout(function () { a.classList.remove('show'); }, 1200);
+}
+
+function showComingSoon(from) {
+  var b = document.getElementById('coming-soon-back');
+  if (b) b.onclick = function () { navigate(from === 'dealer' ? 's-d-home' : 's-f-home'); };
+  navigate('s-coming-soon');
+}
+
+function animateIntentBars() {
+  document.querySelectorAll('#intent-chart .bar-fill').forEach(function (bar) {
+    var w = bar.style.width;
+    bar.style.width = '0%';
+    setTimeout(function () { bar.style.width = w; }, 120);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  navigate('s-welcome');
+  applyLang();
+  setTimeout(function () { navigate('s-role'); }, 2000);
+  setTimeout(function() {
+    if (typeof updateMarketPrices === 'function') updateMarketPrices();
+    if (typeof updateHomePriceCard === 'function') updateHomePriceCard();
+    if (typeof fetchWeather === 'function') fetchWeather();
+  }, 3000);
+});
+
+/* ══════════════════════════════════════════════════
+   REAL WEATHER — Open-Meteo API (free, no key)
+   Madhugiri, Karnataka: 13.6652°N, 77.2025°E
+   ══════════════════════════════════════════════════ */
+var weatherCache = null;
+var weatherLoading = false;
+
+function fetchWeather() {
+  if (weatherCache) { renderWeatherCards(weatherCache); return; }
+  if (weatherLoading) return;
+  weatherLoading = true;
+
+  // Open-Meteo supports JSONP via &format=jsonp&callback=NAME
+  // This bypasses iframe fetch restrictions by using a script tag instead
+  var callbackName = '__omCb' + Date.now();
+  var lat = 13.6652, lon = 77.2025;
+  var url = 'https://api.open-meteo.com/v1/forecast' +
+            '?latitude=' + lat +
+            '&longitude=' + lon +
+            '&current=temperature_2m,weathercode,relative_humidity_2m,windspeed_10m' +
+            '&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum' +
+            '&timezone=Asia%2FKolkata&forecast_days=7' +
+            '&format=jsonp&callback=' + callbackName;
+
+  var timer = setTimeout(function() {
+    // Timed out — clean up and use seasonal estimate
+    cleanup();
+    useSeasonal();
+  }, 6000);
+
+  function cleanup() {
+    weatherLoading = false;
+    delete window[callbackName];
+    var old = document.getElementById('om-jsonp');
+    if (old) old.parentNode.removeChild(old);
+    clearTimeout(timer);
+  }
+
+  window[callbackName] = function(data) {
+    cleanup();
+    weatherCache = data;
+    renderWeatherCards(data);
+  };
+
+  var s = document.createElement('script');
+  s.id  = 'om-jsonp';
+  s.src = url;
+  s.onerror = function() { cleanup(); useSeasonal(); };
+  document.head.appendChild(s);
+}
+
+function useSeasonal() {
+  var month = new Date().getMonth();
+  var maxT  = [28,31,34,36,36,31,29,28,29,30,29,27];
+  var minT  = [16,18,21,24,25,23,22,22,21,20,18,16];
+  var rain  = [2, 3, 7, 18,62,85,90,75,120,85,35,10];
+  var codes = [1, 1, 1, 2, 3, 63,63,61,80, 80,3, 1 ];
+  var synth = {
+    _synthetic: true,
+    current: {
+      temperature_2m: Math.round((maxT[month]+minT[month])/2),
+      weathercode: codes[month],
+      relative_humidity_2m: Math.round(40 + rain[month]/3),
+      windspeed_10m: 12
+    },
+    daily: {
+      time: [0,1,2,3,4,5,6].map(function(i){
+        var d = new Date(); d.setDate(d.getDate()+i);
+        return d.toISOString().slice(0,10);
+      }),
+      weathercode: [0,1,2,3,4,5,6].map(function(){ return codes[month]; }),
+      temperature_2m_max: [0,1,2,3,4,5,6].map(function(i){ return maxT[month]+(i%2?-1:1); }),
+      temperature_2m_min: [0,1,2,3,4,5,6].map(function(){ return minT[month]; }),
+      precipitation_sum:  [0,1,2,3,4,5,6].map(function(){ return rain[month]>50?3:0; })
+    }
+  };
+  weatherCache = synth;
+  renderWeatherCards(synth);
+}
+
+
+function wmoToEmoji(code) {
+  if (code === 0) return '☀️';
+  if (code <= 2) return '⛅';
+  if (code <= 3) return '☁️';
+  if (code <= 48) return '🌫️';
+  if (code <= 67) return '🌧️';
+  if (code <= 77) return '🌨️';
+  if (code <= 82) return '🌦️';
+  if (code <= 99) return '⛈️';
+  return '🌤️';
+}
+
+function wmoToDesc(code, lang) {
+  var desc;
+  if (code === 0) desc = {en:'Clear sky', kn:'ಸ್ಪಷ್ಟ ಆಕಾಶ'};
+  else if (code <= 2) desc = {en:'Partly cloudy', kn:'ಭಾಗಶಃ ಮೋಡ'};
+  else if (code <= 3) desc = {en:'Overcast', kn:'ಮೋಡ ಕವಿದ'};
+  else if (code <= 48) desc = {en:'Foggy', kn:'ಮಂಜು'};
+  else if (code <= 67) desc = {en:'Rain', kn:'ಮಳೆ'};
+  else if (code <= 77) desc = {en:'Snow', kn:'ಹಿಮ'};
+  else if (code <= 82) desc = {en:'Rain showers', kn:'ಮಳೆ ಜಿನುಗು'};
+  else desc = {en:'Thunderstorm', kn:'ಗುಡುಗು ಸಿಡಿಲು'};
+  return lang === 'en' ? desc.en : desc.kn;
+}
+
+function renderWeatherCards(data) {
+  var cur = data.current;
+  var daily = data.daily;
+  var lang = state.lang;
+  
+  var temp = Math.round(cur.temperature_2m);
+  var code = cur.weathercode;
+  var emoji = wmoToEmoji(code);
+  var desc = wmoToDesc(code, lang);
+  var humidity = cur.relative_humidity_2m;
+  
+  // Build 7-day strip
+  var dayNames = lang === 'en'
+    ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+    : ['ಭಾನು','ಸೋಮ','ಮಂಗಳ','ಬುಧ','ಗುರು','ಶುಕ್ರ','ಶನಿ'];
+  
+  var nextDays = '';
+  for (var i = 1; i < Math.min(4, daily.time.length); i++) {
+    var d = new Date(daily.time[i]);
+    var dName = dayNames[d.getDay()];
+    var dEmoji = wmoToEmoji(daily.weathercode[i]);
+    var dMax = Math.round(daily.temperature_2m_max[i]);
+    nextDays += dEmoji + ' ' + dMax + '° ';
+  }
+  
+  var rainToday = daily.precipitation_sum && daily.precipitation_sum[0] > 1;
+  var rainLine = rainToday
+    ? (lang === 'en' ? '🌧 Rain likely today' : '🌧 ಇಂದು ಮಳೆ ನಿರೀಕ್ಷೆ')
+    : (lang === 'en' ? 'No rain today' : 'ಇಂದು ಮಳೆ ಇಲ್ಲ');
+  
+  var locationName = lang === 'en' ? 'Madhugiri' : 'ಮಧುಗಿರಿ';
+  var nextLabel = lang === 'en' ? 'Next 3 days' : 'ಮುಂದಿನ 3 ದಿನ';
+  var humLabel = lang === 'en' ? 'Humidity' : 'ತೇವಾಂಶ';
+  var liveLabel = (data && data._synthetic) ? (lang==='en'?'📅 Seasonal estimate':'📅 ಋತು ಅಂದಾಜು') : (lang==='en'?'🟢 Live':'🟢 ನೇರ');
+  
+  var cardHTML = '<div style="display:flex;justify-content:space-between;">' +
+    '<div>' +
+    '<div style="font-size:12px;opacity:0.85;">' + emoji + ' ' + locationName + ' <span style="font-size:10px;opacity:0.7;">' + liveLabel + '</span></div>' +
+    '<div class="weather-temp">' + temp + '°C</div>' +
+    '<div style="font-size:13px;opacity:0.9;margin-top:2px;">' + desc + ' · ' + rainLine + '</div>' +
+    '<div style="font-size:11px;opacity:0.75;margin-top:4px;">' + humLabel + ': ' + humidity + '%</div>' +
+    '</div>' +
+    '<div style="text-align:right;font-size:12px;opacity:0.85;line-height:1.6;">' + nextLabel + '<br>' + nextDays + '</div>' +
+    '</div>';
+  
+  document.querySelectorAll('.weather-card').forEach(function(card) {
+    card.innerHTML = cardHTML;
+  });
+}
+
+// Fetch on load and when navigating to weather-showing screens
+// weather hooks now inside navigate() directly
+
+
+/* ══════════════════════════════════════════════════
+   AI PRICE PREDICTION ENGINE — Claude API
+   Replaces the static ridge regression model with
+   a live LLM call for Karnataka mandi price forecasts.
+   All 7 crops: Groundnut, Ragi, Sunflower, Cotton,
+   Jowar, Tomato, Onion.
+   ══════════════════════════════════════════════════ */
+
+var AI_FORECAST_CACHE = {};
+var AI_FORECAST_LOADING = false;
+
+var CROP_META = {
+  GN: { name:'Groundnut', kn:'ಶೇಂಗಾ', emoji:'🥜', elId:'market-price-gn', chartId:'chart-gn', msp:6783, mandi:'Tumkur' },
+  R:  { name:'Ragi',      kn:'ರಾಗಿ',   emoji:'🌾', elId:'market-price-r',  chartId:'chart-r',  msp:4290, mandi:'Madhugiri' },
+  SF: { name:'Sunflower', kn:'ಸೂರ್ಯಕಾಂತಿ', emoji:'🌻', elId:'market-price-sf', chartId:'chart-sf', msp:7280, mandi:'Tumkur' },
+  CT: { name:'Cotton',    kn:'ಹತ್ತಿ',  emoji:'🌿', elId:'market-price-ct', chartId:'chart-ct', msp:7121, mandi:'Davangere' },
+  J:  { name:'Jowar',     kn:'ಜೋಳ',   emoji:'🌽', elId:'market-price-j',  chartId:'chart-j',  msp:3371, mandi:'Bijapur' },
+  TM: { name:'Tomato',    kn:'ಟೊಮ್ಯಾಟೊ', emoji:'🍅', elId:'market-price-tm', chartId:'chart-tm', msp:null, mandi:'Kolar' },
+  ON: { name:'Onion',     kn:'ಈರುಳ್ಳಿ', emoji:'🧅', elId:'market-price-on', chartId:'chart-on', msp:null, mandi:'Hubli' }
+};
+
+/* ──────────── DEALER AI FORECAST ──────────── */
+var DEALER_AI_LOADING = false;
+var DEALER_WEATHER_LOADED = false;
+
+async function runDealerAIForecast() {
+  if (DEALER_AI_LOADING) return;
+  DEALER_AI_LOADING = true;
+
+  var bannerMain = document.getElementById('dealer-ai-signal-main');
+  var bannerSub = document.getElementById('dealer-ai-signal-sub');
+  var stockText = document.getElementById('dealer-stocking-text');
+  var refreshBtn = document.getElementById('dealer-ai-refresh-btn');
+  var priceRefreshBtn = document.getElementById('dealer-price-refresh');
+
+  if (bannerMain) bannerMain.innerHTML = '<span style="opacity:0.7">⏳ Analyzing crop prices...</span>';
+  if (stockText) stockText.innerHTML = '<span style="opacity:0.7">⏳ Generating stocking advice...</span>';
+  if (refreshBtn) refreshBtn.textContent = '⏳ Loading...';
+  if (priceRefreshBtn) priceRefreshBtn.textContent = '⏳ Loading...';
+
+  var nowMonth = (new Date()).toLocaleString('en-US',{month:'long'});
+
+  var prompt = 'You are an agri-input dealer business advisor for Karnataka, India. Today is ' + nowMonth + ' 2026.\n' +
+    'The dealer Sri Venkateswara Agro in Madhugiri, Tumkur has 47 farmers: 48% growing Groundnut, 27% Ragi, 15% Sunflower, 10% other.\n\n' +
+    'Respond ONLY with valid JSON (no markdown, no fences) with exactly this structure:\n' +
+    '{\n' +
+    '  "banner": { "headline": "One strong 12-word sentence about the most important price signal for this dealer", "sub": "One 15-word supporting insight linking farmer crop intent to price signal" },\n' +
+    '  "tags": ["tag1","tag2","tag3"],\n' +
+    '  "stockingAdvice": "2 sentences max: what to stock more or less of and why, referencing specific crops and price trends",\n' +
+    '  "crops": {\n' +
+    '    "GN":  { "price": "₹52–60/kg", "trend": "rising", "dealerAdvice": "1 sentence stock action for groundnut seed/inputs" },\n' +
+    '    "Ragi":{ "price": "₹34–39/kg", "trend": "stable", "dealerAdvice": "1 sentence stock action for ragi inputs" },\n' +
+    '    "SF":  { "price": "₹58–68/kg", "trend": "falling", "dealerAdvice": "1 sentence stock action for sunflower inputs" },\n' +
+    '    "CT":  { "price": "₹62–72/kg", "trend": "stable", "dealerAdvice": "1 sentence stock action for cotton inputs" }\n' +
+    '  }\n' +
+    '}\n\n' +
+    'Tags are 2-3 word signals like "Groundnut bullish" or "Ragi stable". Dealer advice must be specific and actionable (stock more/less, order now/wait).';
+
+  function getDealerMockData() {
+    return {
+      banner: {
+        headline: 'Groundnut prices rising — stock 20% more seed and fungicide now',
+        sub: 'With 48% of your farmers growing groundnut, rising prices mean higher input demand this season'
+      },
+      tags: ['Groundnut bullish', 'Ragi stable', 'Sunflower bearish'],
+      stockingAdvice: 'Increase groundnut seed and fungicide stock by 20% — harvest prices forecast ₹54–62/kg with high confidence. Hold sunflower inputs at normal levels as prices may ease by Aug–Sep harvest.',
+      crops: {
+        GN:   { price: '₹54–62/kg', trend: 'rising',  dealerAdvice: 'Order 20% extra Dharani groundnut seed and Mancozeb stock before July sowing rush.' },
+        Ragi: { price: '₹33–38/kg', trend: 'stable',  dealerAdvice: 'Maintain normal ragi input stock — stable demand, no major changes needed.' },
+        SF:   { price: '₹56–66/kg', trend: 'falling', dealerAdvice: 'Do not over-stock sunflower inputs — prices may fall closer to Aug harvest.' },
+        CT:   { price: '₹62–72/kg', trend: 'stable',  dealerAdvice: 'Cotton pesticide demand steady — maintain current stock for Davangere farmers.' }
+      }
+    };
+  }
+
+  try {
+    var resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': window.ANTHROPIC_API_KEY || '',
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 700,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    var data = await resp.json();
+    if (data.error || !data.content) {
+      console.warn('Dealer API error, using mock:', data.error);
+      throw new Error(data.error ? data.error.message : 'No content');
+    }
+    var text = (data.content || []).map(function(b){ return b.text||''; }).join('');
+    text = text.replace(/```json|```/g,'').trim();
+    var parsed = JSON.parse(text);
+
+    /* Update home banner */
+    if (bannerMain && parsed.banner) {
+      bannerMain.textContent = parsed.banner.headline;
+      if (bannerSub) bannerSub.textContent = parsed.banner.sub;
+    }
+
+    /* Tags */
+    var tagsEl = document.getElementById('dealer-ai-tags');
+    if (tagsEl && parsed.tags) {
+      tagsEl.innerHTML = parsed.tags.map(function(t){
+        return '<span style="background:rgba(255,255,255,0.2);color:#fff;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">' + t + '</span>';
+      }).join('');
+    }
+
+    /* Stocking advice */
+    if (stockText && parsed.stockingAdvice) stockText.textContent = parsed.stockingAdvice;
+
+    /* Crop cards */
+    var crops = parsed.crops || {};
+    function updateDealerCropCard(elId, adviceId, crop, trendColor) {
+      var el = document.getElementById(elId);
+      var adEl = document.getElementById(adviceId);
+      if (!el || !crop) return;
+      var arrow = crop.trend==='rising'?'↑':crop.trend==='falling'?'↓':'→';
+      var col = crop.trend==='rising'?'var(--green)':crop.trend==='falling'?'var(--orange)':'var(--dark)';
+      el.innerHTML = '<div style="font-size:22px;font-weight:800;color:'+col+'">'+crop.price+' '+arrow+'</div>';
+      if (adEl) {
+        var bgCol = crop.trend==='rising'?'var(--green-light)':crop.trend==='falling'?'var(--orange-light)':'var(--grey)';
+        var txtCol = crop.trend==='rising'?'var(--green)':crop.trend==='falling'?'var(--orange)':'var(--grey-dark)';
+        adEl.style.background = bgCol;
+        adEl.style.color = txtCol;
+        adEl.textContent = '📦 ' + crop.dealerAdvice;
+      }
+    }
+    updateDealerCropCard('dp-gn', 'dp-gn-advice', crops.GN);
+    updateDealerCropCard('dp-ragi', 'dp-ragi-advice', crops.Ragi);
+    updateDealerCropCard('dp-sf', 'dp-sf-advice', crops.SF);
+    updateDealerCropCard('dp-ct', 'dp-ct-advice', crops.CT);
+
+    /* Also update the home stock message */
+    var stockMsg = document.getElementById('dealer-home-stock-msg');
+    if (stockMsg && crops.GN) {
+      var arrow2 = crops.GN.trend==='rising'?'rising ↑':'stable →';
+      stockMsg.textContent = '📦 Groundnut prices ' + arrow2 + ' — ' + (crops.GN.dealerAdvice || 'stock accordingly');
+    }
+
+  } catch(e) {
+    console.warn('Dealer AI using demo data:', e.message);
+    // Use realistic mock data so demo works without API key
+    var mock = getDealerMockData();
+    if (bannerMain && mock.banner) {
+      bannerMain.textContent = mock.banner.headline;
+      if (bannerSub) bannerSub.textContent = mock.banner.sub;
+    }
+    var tagsEl = document.getElementById('dealer-ai-tags');
+    if (tagsEl && mock.tags) {
+      tagsEl.innerHTML = mock.tags.map(function(t){
+        return '<span style="background:rgba(255,255,255,0.2);color:#fff;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">' + t + '</span>';
+      }).join('');
+    }
+    if (stockText) stockText.textContent = mock.stockingAdvice;
+    var mc = mock.crops || {};
+    updateDealerCropCard('dp-gn',   'dp-gn-advice',   mc.GN);
+    updateDealerCropCard('dp-ragi', 'dp-ragi-advice', mc.Ragi);
+    updateDealerCropCard('dp-sf',   'dp-sf-advice',   mc.SF);
+    updateDealerCropCard('dp-ct',   'dp-ct-advice',   mc.CT);
+    var stockMsg = document.getElementById('dealer-home-stock-msg');
+    if (stockMsg && mc.GN) stockMsg.textContent = '📦 Groundnut prices rising ↑ — ' + mc.GN.dealerAdvice;
+  }
+
+  DEALER_AI_LOADING = false;
+  if (refreshBtn) refreshBtn.textContent = '↻ Refresh';
+  if (priceRefreshBtn) priceRefreshBtn.textContent = '↻ Refresh AI Forecast';
+}
+
+async function loadDealerWeather() {
+  if (DEALER_WEATHER_LOADED) {
+    var det = document.getElementById('dealer-weather-detail');
+    if (det) det.style.display = det.style.display === 'none' ? 'block' : 'none';
+    return;
+  }
+  /* Use Open-Meteo (free, no key) for Madhugiri lat/lon */
+  var lat = 13.667, lon = 77.202;
+  try {
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weathercode&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weathercode&timezone=Asia%2FKolkata&forecast_days=4';
+    var resp = await fetch(url);
+    var wx = await resp.json();
+
+    var cur = wx.current || {};
+    var daily = wx.daily || {};
+    var temp = Math.round(cur.temperature_2m || 31);
+    var code = cur.weathercode || 2;
+
+    function wxEmoji(c) {
+      if (c===0) return '☀️';
+      if (c<=2) return '⛅';
+      if (c<=3) return '☁️';
+      if (c<=67) return '🌧️';
+      if (c<=77) return '❄️';
+      return '⛈️';
+    }
+    function wxDesc(c) {
+      if (c===0) return 'Clear sky';
+      if (c<=2) return 'Partly cloudy';
+      if (c<=3) return 'Overcast';
+      if (c<=67) return 'Rain';
+      return 'Stormy';
+    }
+
+    /* Update header widget */
+    var wxIcon = document.getElementById('dealer-wx-icon');
+    var wxTemp = document.getElementById('dealer-wx-temp');
+    if (wxIcon) wxIcon.textContent = wxEmoji(code);
+    if (wxTemp) wxTemp.textContent = temp + '°C';
+
+    /* Update detail card */
+    var mainTemp = document.getElementById('dealer-wx-main-temp');
+    var desc = document.getElementById('dealer-wx-desc');
+    if (mainTemp) mainTemp.textContent = temp + '°C';
+    if (desc) desc.textContent = wxDesc(code);
+
+    /* Next 3 days forecast */
+    var forecastEl = document.getElementById('dealer-wx-forecast');
+    if (forecastEl && daily.temperature_2m_max) {
+      var days = ['Today','Tomorrow','Day 3'];
+      var lines = '';
+      for (var i=1; i<Math.min(4,daily.temperature_2m_max.length); i++) {
+        var mn = Math.round(daily.temperature_2m_min[i]||20);
+        var mx = Math.round(daily.temperature_2m_max[i]||32);
+        var dc = daily.weathercode ? daily.weathercode[i] : 2;
+        var rain = daily.precipitation_sum ? Math.round(daily.precipitation_sum[i]||0) : 0;
+        lines += wxEmoji(dc) + ' ' + days[i-1] + ': ' + mn + '–' + mx + '°C';
+        if (rain>0) lines += ' · ' + rain + 'mm';
+        lines += '<br>';
+      }
+      forecastEl.innerHTML = lines;
+    }
+
+    /* Agri tip based on weather */
+    var tipEl = document.getElementById('dealer-wx-agri-tip');
+    if (tipEl) {
+      var totalRain = (daily.precipitation_sum||[]).slice(1,4).reduce(function(s,v){return s+(v||0);},0);
+      var tip = '';
+      if (totalRain > 20) tip = '🌧️ Rain forecast this week — farmers may delay spraying. Remind them to check after rain clears.';
+      else if (totalRain > 5) tip = '🌤️ Light rain expected — good conditions for fungicide application on groundnut.';
+      else tip = '☀️ Dry spell ahead — remind groundnut farmers to watch for leaf spot symptoms this week.';
+      tipEl.textContent = tip;
+    }
+
+    var det = document.getElementById('dealer-weather-detail');
+    if (det) det.style.display = 'block';
+    DEALER_WEATHER_LOADED = true;
+
+  } catch(e) {
+    console.error('Weather error:', e);
+    var det = document.getElementById('dealer-weather-detail');
+    if (det) {
+      det.style.display = 'block';
+      det.innerHTML += '<div style="color:rgba(255,255,255,0.7);font-size:12px;padding:8px 0;">Weather data unavailable</div>';
+    }
+  }
+}
+
+/* Auto-trigger dealer AI when dashboard loads */
+function onDealerHomeLoad() {
+  if (!DEALER_AI_LOADING) {
+    runDealerAIForecast();
+    loadDealerWeather();
+  }
+}
+
+var MONTH_NAMES = {
+  en: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+  kn: ['ಜನ','ಫೆಬ್','ಮಾರ್','ಏಪ್ರಿ','ಮೇ','ಜೂನ್','ಜುಲೈ','ಆಗ','ಸೆಪ್','ಅಕ್ಟೊ','ನವ','ಡಿಸೆ']
+};
+
+function setCardLoading(code) {
+  var m = CROP_META[code];
+  var el = document.getElementById(m.elId);
+  if (!el) return;
+  el.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;">' +
+    '<div style="width:16px;height:16px;border:2px solid var(--green);border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;"></div>' +
+    '<span style="font-size:13px;color:var(--grey-mid);">Asking AI...</span>' +
+    '</div>';
+}
+
+function renderForecast(code, data) {
+  var m = CROP_META[code];
+  var el = document.getElementById(m.elId);
+  var chartEl = document.getElementById(m.chartId);
+  if (!el) return;
+
+  var trendEmoji = data.trend === 'rising' ? '↑' : data.trend === 'falling' ? '↓' : '→';
+  var trendColor = data.trend === 'rising' ? 'var(--green)' : data.trend === 'falling' ? 'var(--orange)' : 'var(--grey-mid)';
+  var priceColor = data.trend === 'rising' ? 'var(--green)' : data.trend === 'falling' ? 'var(--orange)' : 'var(--dark)';
+  var mspLine = m.msp ? '<span style="color:var(--grey-mid)">MSP floor: ₹' + Math.round(m.msp/100) + '/kg</span>' : '';
+  
+  el.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+      '<span style="font-size:11px;color:var(--grey-mid);">Harvest: ' + data.harvestWindow + '</span>' +
+      '<span style="font-size:11px;color:' + trendColor + ';font-weight:700;">' + trendEmoji + ' AI Forecast</span>' +
+    '</div>' +
+    '<div style="font-size:24px;font-weight:800;color:' + priceColor + ';">₹' + data.low + '–' + data.high + '/kg</div>' +
+    '<div style="font-size:11px;color:var(--grey-mid);margin-top:3px;line-height:1.6;">' +
+      '<span style="background:var(--green-light);color:var(--green);border-radius:4px;padding:1px 5px;font-weight:600;">' + data.confidence + ' confidence</span> ' +
+      mspLine +
+    '</div>' +
+    '<div style="font-size:12px;color:var(--grey-dark);margin-top:6px;line-height:1.5;border-left:3px solid var(--green-light);padding-left:8px;">' + data.rationale + '</div>';
+
+  // Update chart bars from AI-generated weekly trend
+  if (chartEl && data.weeklyTrend && data.weeklyTrend.length) {
+    var vals = data.weeklyTrend;
+    var max = Math.max.apply(null, vals);
+    var min = Math.min.apply(null, vals);
+    var range = max - min || 1;
+    var bars = chartEl.querySelectorAll('.price-bar');
+    bars.forEach(function(bar, i) {
+      if (i < vals.length) {
+        var pct = 20 + Math.round(((vals[i] - min) / range) * 70);
+        bar.style.height = pct + '%';
+      }
+    });
+  }
+}
+
+async function runAIPriceForecast() {
+  if (AI_FORECAST_LOADING) return;
+  AI_FORECAST_LOADING = true;
+
+  var btn = document.getElementById('ai-refresh-btn');
+  if (btn) btn.textContent = '⏳ Loading...';
+
+  // Mark all cards as loading
+  Object.keys(CROP_META).forEach(setCardLoading);
+
+  var soilLabel = state.soil || 'red';
+  var irrLabel  = state.irr  || 'rain';
+  var nowMonth  = MONTH_NAMES.en[new Date().getMonth()];
+
+  var prompt = 'You are an agricultural commodity price analyst for Karnataka, India. ' +
+    'Today is ' + nowMonth + ' 2026. The farmer has ' + soilLabel + ' soil and ' + irrLabel + ' irrigation.\n\n' +
+    'Predict the expected mandi (wholesale market) price at harvest for each of these 7 Karnataka crops: ' +
+    'Groundnut (Tumkur), Ragi (Madhugiri), Sunflower (Tumkur), Cotton (Davangere), Jowar (Bijapur), Tomato (Kolar), Onion (Hubli).\n\n' +
+    'For each crop return a JSON object. Respond ONLY with a valid JSON object (no markdown, no code fences) with this exact structure:\n' +
+    '{\n' +
+    '  "GN":  {"low":52,"high":60,"trend":"rising","confidence":"high","harvestWindow":"Oct–Nov","rationale":"Brief 1-sentence reason","weeklyTrend":[50,52,54,55,57,58,60]},\n' +
+    '  "R":   {"low":34,"high":39,"trend":"stable","confidence":"medium","harvestWindow":"Nov–Dec","rationale":"...","weeklyTrend":[...]},\n' +
+    '  "SF":  {"low":58,"high":68,"trend":"falling","confidence":"medium","harvestWindow":"Aug–Sep","rationale":"...","weeklyTrend":[...]},\n' +
+    '  "CT":  {"low":62,"high":72,"trend":"stable","confidence":"medium","harvestWindow":"Nov–Jan","rationale":"...","weeklyTrend":[...]},\n' +
+    '  "J":   {"low":28,"high":34,"trend":"rising","confidence":"medium","harvestWindow":"Oct–Nov","rationale":"...","weeklyTrend":[...]},\n' +
+    '  "TM":  {"low":18,"high":40,"trend":"stable","confidence":"low","harvestWindow":"Sep–Oct","rationale":"...","weeklyTrend":[...]},\n' +
+    '  "ON":  {"low":12,"high":28,"trend":"stable","confidence":"low","harvestWindow":"Oct–Dec","rationale":"...","weeklyTrend":[...]}\n' +
+    '}\n\n' +
+    'weeklyTrend is 7–9 relative price points (integers, ₹/kg) showing the trend curve leading up to harvest. ' +
+    'rationale must be 10–20 words specific to Karnataka, soil type, and current season. ' +
+    'Confidence: high = MSP-protected or stable demand; medium = normal; low = volatile (tomato/onion).';
+
+  // Fallback realistic mock data for competition demo (used if API unavailable)
+  function getFarmerMockData() {
+    return {
+      GN:  { low:54, high:62, trend:'rising',  confidence:'high',   harvestWindow:'Oct–Nov', rationale:'MSP floor ₹67.8/kg protects Tumkur groundnut; export demand from Gujarat strong.', weeklyTrend:[50,52,54,55,57,58,60,62,62] },
+      R:   { low:33, high:38, trend:'stable',  confidence:'medium', harvestWindow:'Nov–Dec', rationale:'Karnataka ragi demand steady; Madhugiri mandi volumes stable with good monsoon.', weeklyTrend:[33,34,34,35,36,36,37,38,38] },
+      SF:  { low:56, high:66, trend:'falling', confidence:'medium', harvestWindow:'Aug–Sep', rationale:'Sunflower import duty eased; Tumkur arrivals expected heavy this harvest window.', weeklyTrend:[66,65,64,63,62,60,58,57,56] },
+      CT:  { low:62, high:72, trend:'stable',  confidence:'medium', harvestWindow:'Nov–Jan', rationale:'Cotton MSP ₹71.2/kg; Davangere lint quality premium adding 5–8% over floor.', weeklyTrend:[62,63,64,65,66,67,68,70,72] },
+      J:   { low:28, high:34, trend:'rising',  confidence:'medium', harvestWindow:'Oct–Nov', rationale:'Bijapur jowar demand rising; kharif output below normal in Vijayapura district.', weeklyTrend:[28,29,30,31,31,32,33,34,34] },
+      TM:  { low:16, high:42, trend:'stable',  confidence:'low',    harvestWindow:'Sep–Oct', rationale:'Kolar tomato prices highly volatile; watch Oct–Nov glut risk carefully.', weeklyTrend:[28,32,40,38,22,18,20,30,32] },
+      ON:  { low:12, high:26, trend:'stable',  confidence:'low',    harvestWindow:'Oct–Dec', rationale:'Hubli onion prices depend on Nasik rabi crop; early season looks stable.', weeklyTrend:[14,16,18,22,24,22,18,16,14] }
+    };
+  }
+
+  try {
+    var response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': window.ANTHROPIC_API_KEY || '',
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    var data = await response.json();
+    // Check for API errors (missing key, CORS, etc.)
+    if (data.error || !data.content) {
+      console.warn('API error, using mock data:', data.error);
+      throw new Error(data.error ? data.error.message : 'No content');
+    }
+    var text = (data.content || []).map(function(b){ return b.text || ''; }).join('');
+    // Strip markdown fences if any
+    text = text.replace(/```json|```/g, '').trim();
+    var parsed = JSON.parse(text);
+
+    AI_FORECAST_CACHE = parsed;
+    Object.keys(CROP_META).forEach(function(code) {
+      if (parsed[code]) renderForecast(code, parsed[code]);
+    });
+
+    // Update home card too
+    if (parsed.GN) updateHomePriceCardFromAI(parsed.GN);
+
+  } catch(e) {
+    console.warn('AI forecast using demo data:', e.message);
+    // Use realistic mock data so demo works without API key
+    var mock = getFarmerMockData();
+    AI_FORECAST_CACHE = mock;
+    Object.keys(CROP_META).forEach(function(code) {
+      if (mock[code]) renderForecast(code, mock[code]);
+    });
+    if (mock.GN) updateHomePriceCardFromAI(mock.GN);
+  }
+
+  AI_FORECAST_LOADING = false;
+  if (btn) btn.textContent = 'Refresh ↻';
+}
+
+// Add spinner CSS if not already present
+(function() {
+  var style = document.createElement('style');
+  style.textContent = '@keyframes spin { to { transform: rotate(360deg); } }';
+  document.head.appendChild(style);
+})();
+
+function updateMarketPrices() {
+  // If we have cached AI results, show them; otherwise run AI
+  if (Object.keys(AI_FORECAST_CACHE).length > 0) {
+    Object.keys(CROP_META).forEach(function(code) {
+      if (AI_FORECAST_CACHE[code]) renderForecast(code, AI_FORECAST_CACHE[code]);
+    });
+  } else {
+    runAIPriceForecast();
+  }
+}
+
+function updateHomePriceCardFromAI(gnData) {
+  var el = document.getElementById('home-price-prediction');
+  if (!el || !gnData) return;
+  var trendEmoji = gnData.trend === 'rising' ? '↑' : gnData.trend === 'falling' ? '↓' : '→';
+  el.innerHTML = '<div style="font-size:22px;font-weight:800;color:var(--green);">₹' + gnData.low + '–' + gnData.high + '/kg <span style="font-size:14px">' + trendEmoji + '</span></div>' +
+                 '<div style="font-size:11px;color:var(--grey-mid);margin-top:2px;">AI harvest forecast · Groundnut</div>';
+}
+
+function updateHomePriceCard() {
+  if (AI_FORECAST_CACHE.GN) {
+    updateHomePriceCardFromAI(AI_FORECAST_CACHE.GN);
+  }
+}
+
+</script>
+</body>
+</html>

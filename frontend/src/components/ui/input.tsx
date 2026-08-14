@@ -1,12 +1,12 @@
-import { clsx } from "clsx";
+import { cn } from "@/utils/cn";
 
 type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
 
 export function Input({ className, ...props }: InputProps) {
   return (
     <input
-      className={clsx(
-        "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none ring-0 placeholder:text-slate-400",
+      className={cn(
+        "w-full rounded-xl border-2 border-transparent bg-[var(--prakruti-grey)] px-4 py-3 text-base outline-none transition focus:border-[var(--prakruti-green)] focus:bg-white placeholder:text-[var(--prakruti-grey-mid)]",
         className,
       )}
       {...props}

@@ -1,11 +1,17 @@
-import { clsx } from "clsx";
+import { cn } from "@/utils/cn";
 
-type CardProps = React.HTMLAttributes<HTMLDivElement>;
+type CardProps = React.HTMLAttributes<HTMLDivElement> & {
+  elevated?: boolean;
+};
 
-export function Card({ className, ...props }: CardProps) {
+export function Card({ className, elevated = false, ...props }: CardProps) {
   return (
     <div
-      className={clsx("rounded-2xl border border-slate-200 bg-white p-4 shadow-sm", className)}
+      className={cn(
+        "rounded-2xl border border-[var(--prakruti-grey)] bg-white p-4",
+        elevated ? "shadow-[var(--prakruti-shadow-lg)]" : "shadow-[var(--prakruti-shadow)]",
+        className,
+      )}
       {...props}
     />
   );
