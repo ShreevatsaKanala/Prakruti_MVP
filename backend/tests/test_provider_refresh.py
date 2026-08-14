@@ -21,7 +21,7 @@ def db_session(tmp_path: Path):
         connection.exec_driver_sql("""CREATE TABLE weather_cache (
             id TEXT PRIMARY KEY, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, district TEXT NOT NULL,
             taluk TEXT, forecast_date TEXT NOT NULL, temperature NUMERIC, rainfall NUMERIC, humidity NUMERIC,
-            wind_speed NUMERIC, source TEXT, ttl INTEGER)""")
+            wind_speed NUMERIC, source TEXT, ttl INTEGER, extended_data TEXT)""")
         connection.exec_driver_sql("""CREATE TABLE market_prices (
             id TEXT PRIMARY KEY, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, crop TEXT NOT NULL,
             mandi TEXT, district TEXT, price NUMERIC, arrival NUMERIC, msp NUMERIC, source TEXT)""")
@@ -34,11 +34,17 @@ def db_session(tmp_path: Path):
 
 
 class WeatherStub:
-    def __init__(self, result=None, raises=False): self.result, self.raises, self.calls = result, raises, 0
+    def __init__(self, result=None, raises=False, forecast=None):
+        self.result, self.raises, self.forecast, self.calls = result, raises, forecast or [], 0
+
     def get_weather(self, **kwargs):
         self.calls += 1
-        if self.raises: raise RuntimeError("provider unavailable")
+        if self.raises:
+            raise RuntimeError("provider unavailable")
         return self.result
+
+    def get_forecast(self, **kwargs):
+        return self.forecast
 
 
 class MarketStub:

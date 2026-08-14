@@ -4,39 +4,52 @@ import { usePathname } from "next/navigation";
 
 import { AuthGate } from "@/components/auth/auth-gate";
 import { OnboardingGate } from "@/components/auth/onboarding-gate";
+import { EntryShell } from "@/components/entry/entry-shell";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
-import { MarketingHeader } from "@/components/layout/marketing-header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { Sidebar } from "@/components/layout/sidebar";
 
-const PUBLIC_ROUTES = new Set(["/", "/language-selection", "/login"]);
+const ENTRY_PUBLIC_ROUTES = new Set(["/", "/language-selection", "/login"]);
 const ONBOARDING_ROUTES = new Set(["/onboarding"]);
+const DEALER_ENTRY_ROUTES = new Set(["/dealer/login", "/dealer/onboarding"]);
 
-function isDashboardRoute(pathname: string): boolean {
-  return !PUBLIC_ROUTES.has(pathname) && !ONBOARDING_ROUTES.has(pathname);
+function isDealerPortalRoute(pathname: string): boolean {
+  if (pathname === "/dealer") return false;
+  if (DEALER_ENTRY_ROUTES.has(pathname)) return false;
+  return pathname.startsWith("/dealer/");
+}
+
+function isEntryRoute(pathname: string): boolean {
+  return ENTRY_PUBLIC_ROUTES.has(pathname) || DEALER_ENTRY_ROUTES.has(pathname);
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isPublic = PUBLIC_ROUTES.has(pathname);
   const isOnboarding = ONBOARDING_ROUTES.has(pathname);
+  const isDealerPortal = isDealerPortalRoute(pathname);
+  const isEntry = isEntryRoute(pathname);
 
-  if (isPublic) {
-    return (
-      <div className="min-h-screen">
-        <MarketingHeader />
-        <main>{children}</main>
-      </div>
-    );
+  if (isEntry) {
+    return <EntryShell showBack={pathname !== "/"} role={pathname.startsWith("/dealer") ? "dealer" : "platform"}>{children}</EntryShell>;
   }
 
   if (isOnboarding) {
     return (
       <AuthGate>
-        <main>{children}</main>
+        <EntryShell role="farmer" showBack>
+          {children}
+        </EntryShell>
       </AuthGate>
     );
+  }
+
+  if (isDealerPortal) {
+    return <main className="min-h-screen bg-[var(--background)]">{children}</main>;
+  }
+
+  if (pathname === "/dealer") {
+    return <main className="min-h-screen bg-[var(--background)]">{children}</main>;
   }
 
   return (
@@ -57,5 +70,3 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </AuthGate>
   );
 }
-
-export { isDashboardRoute };

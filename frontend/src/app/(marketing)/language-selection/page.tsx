@@ -1,49 +1,80 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { EntryBrand, EntryPanel } from "@/components/entry/entry-shell";
+import { Spinner } from "@/components/ui/spinner";
 import { storeLocale, type Locale } from "@/lib/i18n/locale";
+import { getSelectedRole } from "@/lib/entry-state";
 
 const languages: { code: Locale; label: string; native: string }[] = [
   { code: "en", label: "English", native: "English" },
   { code: "kn", label: "Kannada", native: "ಕನ್ನಡ" },
 ];
 
+function subscribe() {
+  return () => {};
+}
+
 export default function LanguageSelectionPage() {
+  const router = useRouter();
+  const role = useSyncExternalStore(subscribe, getSelectedRole, () => null);
+
+  useEffect(() => {
+    if (!role) {
+      router.replace("/");
+    }
+  }, [role, router]);
+
   function selectLanguage(code: Locale) {
     storeLocale(code);
+    if (role === "dealer") {
+      router.push("/dealer/login");
+    } else {
+      router.push("/login");
+    }
   }
 
+  if (!role) {
+    return (
+      <div className="flex justify-center py-16">
+        <Spinner />
+      </div>
+    );
+  }
+
+  const isDealer = role === "dealer";
+
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-3xl flex-col justify-center px-4 py-10">
-      <Card elevated className="p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--prakruti-green)]">Language</p>
-        <h1 className="mt-3 text-2xl font-bold text-[var(--foreground)]">Choose your preferred language</h1>
-        <p className="mt-3 text-sm text-[var(--prakruti-grey-dark)]">
-          Prakruti will use this preference during onboarding and across the app.
-        </p>
-        <div className="mt-8 grid gap-3 sm:grid-cols-2">
+    <>
+      <EntryBrand compact role={role} />
+      <EntryPanel
+        title="Choose language"
+        subtitle={
+          isDealer
+            ? "Dealer portal — select your preferred language for shop intelligence."
+            : "Farmer experience — used across onboarding and your farm dashboard."
+        }
+      >
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
           {languages.map((language) => (
-            <Link
+            <button
               key={language.code}
-              href="/login"
+              type="button"
               onClick={() => selectLanguage(language.code)}
+              className={`rounded-2xl border-2 p-5 text-left transition hover:shadow-[var(--prakruti-glow)] ${
+                isDealer
+                  ? "border-[var(--prakruti-brown)]/20 bg-[var(--prakruti-brown-light)]/40 hover:border-[var(--prakruti-brown)]"
+                  : "border-[var(--prakruti-green)]/20 bg-[var(--prakruti-green-light)]/40 hover:border-[var(--prakruti-green)]"
+              }`}
             >
-              <Card className="cursor-pointer p-5 transition hover:shadow-[var(--prakruti-glow)]">
-                <p className="text-lg font-semibold text-[var(--foreground)]">{language.native}</p>
-                <p className="mt-1 text-sm text-[var(--prakruti-grey-mid)]">{language.label}</p>
-              </Card>
-            </Link>
+              <p className="text-lg font-bold text-[var(--foreground)]">{language.native}</p>
+              <p className="mt-1 text-sm text-[var(--prakruti-grey-mid)]">{language.label}</p>
+            </button>
           ))}
         </div>
-        <div className="mt-6">
-          <Link href="/login">
-            <Button className="w-full sm:w-auto">Continue to login</Button>
-          </Link>
-        </div>
-      </Card>
-    </div>
+      </EntryPanel>
+    </>
   );
 }

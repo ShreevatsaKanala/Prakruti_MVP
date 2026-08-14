@@ -152,6 +152,8 @@ class RecommendationService:
                     "weather_risk": item["weather_risk"],
                     "market_risk": item["market_risk"],
                     "explanation": item["explanation"],
+                    "weather_factors": item.get("weather_factors"),
+                    "market_factors": item.get("market_factors"),
                 }
                 for index, item in enumerate(top_three)
             ],
@@ -256,6 +258,10 @@ class RecommendationService:
             explanation_parts.append(f"with water source {water_source}")
         explanation_parts.append(f"weather context is {weather_summary}")
         explanation_parts.append(f"market context is {market_summary}")
+        if weather_context.available:
+            explanation_parts.append(f"weather risk is {weather_risk}")
+        if market_context.available:
+            explanation_parts.append(f"market signal is {market_risk}")
         explanation_parts.append("in a deterministic rule-based MVP model")
 
         return {
@@ -265,6 +271,8 @@ class RecommendationService:
             "weather_risk": weather_risk,
             "market_risk": market_risk,
             "explanation": "; ".join(explanation_parts),
+            "weather_factors": weather_summary,
+            "market_factors": market_summary,
         }
 
     def _weather_adjustment(
@@ -365,25 +373,35 @@ class RecommendationService:
 
         price = self._decimal(record.get("price"))
         msp = self._decimal(record.get("msp"))
+        msp_source = str(record.get("msp_source") or "unavailable")
         price_band = str(record.get("price_band") or "unavailable")
-        if price is None or msp is None or msp <= 0:
-            return 0, "limited", f"market data exists for {profile.name} but price support is incomplete"
+        if price is None:
+            return 0, "limited", f"market data exists for {profile.name} but price is incomplete"
+
+        if msp is None or msp <= 0:
+            return 1, "limited", f"price {price} available; MSP is reference-only ({msp_source})"
 
         spread = (price - msp) / msp
+        msp_note = "reference MSP" if msp_source == "estimated" else "MSP"
         if spread >= Decimal("0.20"):
-            return 6, "supportive", f"price {price} is well above msp {msp}"
+            return 6, "supportive", f"price {price} is well above {msp_note} {msp}"
         if spread >= Decimal("0.05"):
-            return 4, "supportive", f"price {price} is above msp {msp}"
+            return 4, "supportive", f"price {price} is above {msp_note} {msp}"
         if spread >= Decimal("0.00"):
-            return 2, "neutral", f"price {price} is near msp {msp}"
+            return 2, "neutral", f"price {price} is near {msp_note} {msp}"
         if spread >= Decimal("-0.10"):
-            return -1, "weak", f"price {price} is slightly below msp {msp}"
-        return -4, "weak", f"price {price} is below msp {msp}"
+            return -1, "weak", f"price {price} is slightly below {msp_note} {msp}"
+        return -4, "weak", f"price {price} is below {msp_note} {msp}"
 
     def _notes_from_context(self, weather_context: WeatherContext, market_context: MarketContext) -> str:
         weather_note = weather_context.summary if weather_context.available else "Weather data was unavailable."
         market_note = market_context.summary if market_context.available else "Market data was unavailable."
-        return f"{weather_note} {market_note}"
+        risk_notes: list[str] = []
+        if weather_context.available:
+            risk_notes.append(f"Weather risk: {weather_context.risk}.")
+        if market_context.available:
+            risk_notes.append(f"Market signal: {market_context.risk}.")
+        return f"{weather_note} {market_note} {' '.join(risk_notes)}".strip()
 
     def _season_from_weather(self, weather_context: WeatherContext) -> str:
         if not weather_context.available or not isinstance(weather_context.snapshot, dict):
@@ -398,17 +416,6 @@ class RecommendationService:
             if month in {10, 11, 12}:
                 return "rabi"
         return "current"
-        if profile.water_need == "high" and irrigation not in {"drip", "sprinkler", "flood"} and water_source not in {
-            "canal",
-            "tank",
-            "river",
-            "borewell",
-            "well",
-        }:
-            return "high"
-        if profile.water_need == "medium" and irrigation not in {"drip", "sprinkler", "flood"} and not water_source:
-            return "medium"
-        return "low"
 
     def _confidence_from_scores(self, top_three: list[dict[str, object]]) -> Decimal:
         if not top_three:

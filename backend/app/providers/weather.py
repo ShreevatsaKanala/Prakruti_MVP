@@ -14,6 +14,17 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
+class NormalizedForecastDay:
+    forecast_date: datetime
+    label: str
+    temp_high: Decimal | None
+    temp_low: Decimal | None
+    rain_probability: Decimal | None
+    rainfall_mm: Decimal | None
+    condition: str
+
+
+@dataclass(frozen=True)
 class NormalizedWeather:
     district: str
     taluk: str | None
@@ -23,15 +34,23 @@ class NormalizedWeather:
     humidity: Decimal | None
     wind_speed: Decimal | None
     source: str
+    feels_like: Decimal | None = None
 
 
 class WeatherProvider(Protocol):
     def get_weather(self, *, district: str | None, taluk: str | None, latitude, longitude) -> NormalizedWeather | None: ...
 
+    def get_forecast(
+        self, *, district: str | None, taluk: str | None, latitude, longitude, days: int = 7
+    ) -> list[NormalizedForecastDay]: ...
+
 
 class NoopWeatherProvider:
     def get_weather(self, *, district: str | None, taluk: str | None, latitude, longitude) -> NormalizedWeather | None:
         return None
+
+    def get_forecast(self, *, district: str | None, taluk: str | None, latitude, longitude, days: int = 7) -> list[NormalizedForecastDay]:
+        return []
 
 
 class OpenWeatherProvider:
@@ -60,10 +79,88 @@ class OpenWeatherProvider:
             wind = payload.get("wind") if isinstance(payload.get("wind"), dict) else {}
             return NormalizedWeather(district=district, taluk=taluk, forecast_date=observed_at,
                 temperature=self._decimal(main.get("temp")), rainfall=self._decimal(rain.get("1h", 0)),
-                humidity=self._decimal(main.get("humidity")), wind_speed=self._decimal(wind.get("speed")), source="openweather")
+                humidity=self._decimal(main.get("humidity")), wind_speed=self._decimal(wind.get("speed")),
+                source="openweather", feels_like=self._decimal(main.get("feels_like")))
         except (httpx.HTTPError, ValueError, TypeError, InvalidOperation) as exc:
             logger.warning("OpenWeather refresh failed: %s", exc)
             return None
+
+    def get_forecast(self, *, district: str | None, taluk: str | None, latitude, longitude, days: int = 7) -> list[NormalizedForecastDay]:
+        if not self.api_key or not district:
+            return []
+        try:
+            lat, lon = self._coordinates(district, taluk, latitude, longitude)
+            if lat is None or lon is None:
+                return []
+            response = self._get("https://api.openweathermap.org/data/2.5/forecast", {
+                "lat": str(lat), "lon": str(lon), "appid": self.api_key, "units": "metric"})
+            response.raise_for_status()
+            payload = response.json()
+            entries = payload.get("list") if isinstance(payload, dict) else None
+            if not isinstance(entries, list):
+                return []
+            return self._aggregate_forecast(entries, days=days)
+        except (httpx.HTTPError, ValueError, TypeError, InvalidOperation) as exc:
+            logger.warning("OpenWeather forecast failed: %s", exc)
+            return []
+
+    def _aggregate_forecast(self, entries: list[object], *, days: int) -> list[NormalizedForecastDay]:
+        buckets: dict[str, dict[str, object]] = {}
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            dt = entry.get("dt")
+            if dt is None:
+                continue
+            observed = datetime.fromtimestamp(int(dt), tz=timezone.utc)
+            key = observed.date().isoformat()
+            main = entry.get("main") if isinstance(entry.get("main"), dict) else {}
+            rain = entry.get("rain") if isinstance(entry.get("rain"), dict) else {}
+            weather = entry.get("weather") if isinstance(entry.get("weather"), list) else []
+            condition = "Clear"
+            if weather and isinstance(weather[0], dict) and weather[0].get("main"):
+                condition = str(weather[0]["main"])
+            pop = self._decimal(entry.get("pop"))
+            temp = self._decimal(main.get("temp"))
+            rain_mm = self._decimal(rain.get("3h", 0))
+            bucket = buckets.get(key)
+            if bucket is None:
+                buckets[key] = {
+                    "date": observed,
+                    "label": observed.strftime("%a"),
+                    "high": temp,
+                    "low": temp,
+                    "pop": pop,
+                    "rain": rain_mm or Decimal("0"),
+                    "condition": condition,
+                }
+            else:
+                if temp is not None:
+                    bucket["high"] = max(bucket["high"] or temp, temp)
+                    bucket["low"] = min(bucket["low"] or temp, temp)
+                if pop is not None:
+                    bucket["pop"] = max(bucket["pop"] or pop, pop)
+                if rain_mm is not None:
+                    bucket["rain"] = (bucket["rain"] or Decimal("0")) + rain_mm
+                if condition != "Clear":
+                    bucket["condition"] = condition
+        ordered = sorted(buckets.values(), key=lambda item: item["date"])
+        result: list[NormalizedForecastDay] = []
+        for item in ordered[:days]:
+            pop = item["pop"]
+            rain_prob = (pop * Decimal("100")) if pop is not None else None
+            result.append(
+                NormalizedForecastDay(
+                    forecast_date=item["date"],
+                    label=str(item["label"]),
+                    temp_high=item["high"],
+                    temp_low=item["low"],
+                    rain_probability=rain_prob,
+                    rainfall_mm=item["rain"],
+                    condition=str(item["condition"]),
+                )
+            )
+        return result
 
     def _coordinates(self, district, taluk, latitude, longitude):
         if latitude is not None and longitude is not None:

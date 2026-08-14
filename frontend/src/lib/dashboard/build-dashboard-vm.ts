@@ -1,9 +1,11 @@
 import type {
   Farm,
+  MarketIntelligence,
   OnboardingStatus,
   Recommendation,
   WeatherContext,
   MarketContext,
+  WeatherIntelligence,
 } from "@/lib/api";
 import { DEMO_CROP_DEFAULTS, demoMarketHistory, demoWeatherForecast } from "@/lib/dashboard/demo-data";
 import type {
@@ -18,6 +20,7 @@ import type {
   TodayActionVM,
   WeatherIntelligenceVM,
   CropStageVM,
+  DataSource,
 } from "@/lib/dashboard/types";
 
 function parseNum(value: string | null | undefined): number | null {
@@ -72,6 +75,62 @@ function buildFarmStatus(farm: Farm | null, onboarding: OnboardingStatus | null)
     irrigation: source.irrigation ?? "—",
     currentCrop: onboarding?.season_crop?.crop ?? null,
     seasonPhase: onboarding?.season_phase ?? "pre_sowing",
+  };
+}
+
+function mapApiSource(source: string, stale: boolean): DataSource {
+  if (source === "live" && !stale) return "live";
+  if (source === "estimated" || stale) return "estimated";
+  return "demo";
+}
+
+export function mapWeatherIntelligence(api: WeatherIntelligence): WeatherIntelligenceVM | null {
+  if (!api.available) return null;
+  const forecast = api.forecast.map((day) => ({
+    day: day.day,
+    high: parseNum(day.high) ?? 0,
+    low: parseNum(day.low) ?? 0,
+    rainProbability: parseNum(day.rain_probability) ?? 0,
+    condition: day.condition,
+  }));
+
+  return {
+    source: mapApiSource(api.source, api.stale),
+    temperature: parseNum(api.temperature),
+    feelsLike: parseNum(api.feels_like),
+    humidity: parseNum(api.humidity),
+    rainfall: parseNum(api.rainfall_mm),
+    rainProbability: parseNum(api.rain_probability),
+    windSpeed: parseNum(api.wind_speed),
+    trend: api.trend,
+    implication: api.interpretation,
+    sprayingWindow: api.spraying_window,
+    forecast,
+    lastUpdated: api.last_updated,
+  };
+}
+
+export function mapMarketIntelligence(api: MarketIntelligence): MarketIntelligenceVM | null {
+  if (!api.available || api.current_price === null) return null;
+  const currentPrice = parseNum(api.current_price) ?? 0;
+  const previousPrice = parseNum(api.previous_price) ?? currentPrice;
+  const history7d = api.history_7d.map((p) => parseNum(p) ?? currentPrice);
+  const history30d = api.history_30d.map((p) => parseNum(p) ?? currentPrice);
+
+  return {
+    source: mapApiSource(api.source, api.stale),
+    crop: api.crop,
+    mandi: api.mandi ?? "Nearest mandi",
+    currentPrice,
+    previousPrice,
+    msp: parseNum(api.msp),
+    priceVsMsp: api.price_vs_msp,
+    trend7d: api.trend_7d,
+    trend30d: api.trend_30d,
+    trendIndicator: api.trend_indicator,
+    lastUpdated: api.last_updated,
+    history7d: history7d.length > 0 ? history7d : [currentPrice],
+    history30d: history30d.length > 0 ? history30d : [currentPrice],
   };
 }
 
@@ -516,6 +575,8 @@ export function buildDashboardViewModel(
   farms: Farm[],
   onboarding: OnboardingStatus | null,
   recommendations: Recommendation[],
+  weatherApi?: WeatherIntelligence | null,
+  marketApi?: MarketIntelligence | null,
 ): DashboardViewModel {
   const primaryFarm = farms[0] ?? null;
   const onboardingFarm = onboarding?.farm;
@@ -531,17 +592,21 @@ export function buildDashboardViewModel(
     onboarding?.previous_season_crop ??
     "ragi";
 
-  const liveWeather = extractWeatherFromContext(latestRecommendation?.weather);
+  const liveWeather =
+    (weatherApi ? mapWeatherIntelligence(weatherApi) : null) ??
+    extractWeatherFromContext(latestRecommendation?.weather);
   const weather = liveWeather ?? demoWeather();
 
-  const liveMarket = extractMarketFromContext(latestRecommendation?.market, defaultCrop);
+  const liveMarket =
+    (marketApi ? mapMarketIntelligence(marketApi) : null) ??
+    extractMarketFromContext(latestRecommendation?.market, defaultCrop);
   const market = liveMarket ?? demoMarket(defaultCrop);
 
   const profitability = buildProfitability(
     defaultCrop,
     areaAcres,
     latestRecommendation,
-    liveMarket ? "live" : "demo",
+    liveMarket ? (liveMarket.source === "live" ? "live" : "estimated") : "demo",
   );
 
   const hero = buildHero(seasonPhase, onboarding, latestRecommendation, defaultCrop, profitability);

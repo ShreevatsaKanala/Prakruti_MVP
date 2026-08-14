@@ -66,7 +66,8 @@ def db_session(tmp_path: Path):
                 humidity NUMERIC,
                 wind_speed NUMERIC,
                 source TEXT,
-                ttl INTEGER
+                ttl INTEGER,
+                extended_data TEXT
             )
             """
         )

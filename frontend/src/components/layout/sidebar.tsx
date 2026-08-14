@@ -3,26 +3,32 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useFarmerT } from "@/lib/i18n/use-farmer-t";
 import { cn } from "@/utils/cn";
-
-const links = [
-  { href: "/dashboard", label: "Dashboard", icon: "⌂" },
-  { href: "/farms", label: "Farms", icon: "🌱" },
-  { href: "/recommendations", label: "Recommendations", icon: "📊" },
-  { href: "/chat", label: "Chat", icon: "💬" },
-  { href: "/profile", label: "Profile", icon: "👤" },
-  { href: "/settings", label: "Settings", icon: "⚙" },
-];
 
 export function Sidebar() {
   const pathname = usePathname();
+  const t = useFarmerT();
+
+  const links = [
+    { href: "/dashboard", label: "Dashboard" },
+    { href: "/market", label: t("market") },
+    { href: "/season", label: t("season") },
+    { href: "/recommendations", label: "Recommendations" },
+    { href: "/dealers", label: t("dealers") },
+    { href: "/contracts", label: t("contracts") },
+    { href: "/observe", label: t("observe") },
+    { href: "/chat", label: t("chat") },
+    { href: "/profile", label: t("profile") },
+    { href: "/settings", label: "Settings" },
+  ];
 
   return (
     <aside className="hidden w-72 shrink-0 flex-col border-r border-[var(--prakruti-grey)] bg-white md:flex">
       <div className="border-b border-[var(--prakruti-grey)] px-6 py-6">
         <Link href="/dashboard" className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--prakruti-green-light)] text-xl prakruti-glow">
-            🌾
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--prakruti-green-light)] text-sm font-bold text-[var(--prakruti-green)] prakruti-glow">
+            P
           </span>
           <div>
             <p className="text-lg font-bold text-[var(--foreground)]">Prakruti</p>
@@ -44,7 +50,6 @@ export function Sidebar() {
                   : "text-[var(--prakruti-grey-dark)] hover:bg-[var(--prakruti-grey)]",
               )}
             >
-              <span aria-hidden>{link.icon}</span>
               {link.label}
             </Link>
           );

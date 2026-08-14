@@ -1,4 +1,16 @@
-from fastapi import APIRouter
+from __future__ import annotations
+
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.dependencies import get_current_user
+from app.schemas.intelligence import MarketIntelligenceResponse, WeatherIntelligenceResponse
+from app.services.intelligence_location import resolve_user_location
+from app.services.market import MarketService
+from app.services.weather import WeatherService
 
 router = APIRouter()
 
@@ -6,3 +18,20 @@ router = APIRouter()
 @router.get("/health")
 def weather_status() -> dict[str, str]:
     return {"message": "weather module active"}
+
+
+@router.get("/intelligence", status_code=status.HTTP_200_OK, response_model=WeatherIntelligenceResponse)
+def weather_intelligence(
+    farm_id: UUID | None = Query(default=None),
+    user: tuple[UUID, str] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> WeatherIntelligenceResponse:
+    location = resolve_user_location(db, user[0], farm_id)
+    service = WeatherService(db)
+    return service.get_intelligence(
+        district=location.district,
+        taluk=location.taluk,
+        village=location.village,
+        latitude=location.latitude,
+        longitude=location.longitude,
+    )

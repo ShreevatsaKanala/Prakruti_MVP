@@ -8,7 +8,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.providers.market import MarketProvider, NormalizedMarketPrice, get_market_provider
+from app.providers.msp_reference import reference_msp_for_crop
 from app.repositories.market import MarketRepository
+from app.schemas.intelligence import MarketIntelligenceResponse
 from app.schemas.recommendation import MarketContext
 
 
@@ -54,6 +56,111 @@ class MarketService:
         prefix = "Using stale cached market data. " if stale else ""
         return MarketContext(available=True, stale=stale, risk=self._overall_risk(scores), summary=prefix + self._summary(records), snapshot={"district": district, "records": records})
 
+    def get_intelligence(self, *, district: str | None, crop: str) -> MarketIntelligenceResponse:
+        normalized_crop = crop.strip().lower()
+        context = self.build_context(district=district, crop_names=[normalized_crop])
+        if not context.available or not isinstance(context.snapshot, dict):
+            return MarketIntelligenceResponse(
+                available=False,
+                source="demo",
+                crop=normalized_crop,
+                district=district,
+                summary=context.summary if context else "Market data unavailable.",
+            )
+
+        records_map = context.snapshot.get("records")
+        record = records_map.get(normalized_crop) if isinstance(records_map, dict) else None
+        if not isinstance(record, dict):
+            return MarketIntelligenceResponse(
+                available=False,
+                source="demo",
+                crop=normalized_crop,
+                district=district,
+                summary="Market data unavailable for this crop.",
+            )
+
+        stale = context.stale
+        source: str = "estimated" if stale else "live"
+        current_price = self._decimal(record.get("price"))
+        msp = self._decimal(record.get("msp"))
+        msp_source = str(record.get("msp_source") or "unavailable")
+        if msp is None:
+            ref_msp, ref_source = reference_msp_for_crop(normalized_crop)
+            msp = ref_msp
+            msp_source = ref_source if ref_msp is not None else "unavailable"
+
+        history_rows = self.repo.history_for_crop(crop=normalized_crop, district=district, limit=30)
+        history_prices = [row.price for row in history_rows if row.price is not None]
+        history_7d = [Decimal(str(p)) for p in history_prices[:7]]
+        history_30d = [Decimal(str(p)) for p in history_prices[:30]]
+        if len(history_7d) < 2 and current_price is not None:
+            history_7d = [current_price]
+        if len(history_30d) < 2 and current_price is not None:
+            history_30d = [current_price]
+
+        previous_price = history_7d[1] if len(history_7d) > 1 else current_price
+        trend_indicator = self._trend_indicator(current_price, previous_price)
+        trend_7d = self._trend_label(trend_indicator)
+        trend_30d = self._long_trend_label(history_30d)
+
+        price_vs_msp = self._price_vs_msp_label(current_price, msp, msp_source)
+
+        latest = history_rows[0] if history_rows else None
+
+        return MarketIntelligenceResponse(
+            available=True,
+            source=source,
+            stale=stale,
+            crop=normalized_crop,
+            district=district,
+            mandi=str(record.get("mandi") or latest.mandi if latest else "Nearest mandi"),
+            current_price=current_price,
+            previous_price=previous_price,
+            msp=msp,
+            msp_source=msp_source if msp_source in {"live", "estimated"} else "estimated",
+            price_vs_msp=price_vs_msp,
+            trend_7d=trend_7d,
+            trend_30d=trend_30d,
+            trend_indicator=trend_indicator,
+            summary=context.summary,
+            history_7d=history_7d,
+            history_30d=history_30d,
+            last_updated=latest.updated_at if latest is not None else None,
+        )
+
+    def _trend_indicator(self, current: Decimal | None, previous: Decimal | None) -> str:
+        if current is None or previous is None or previous <= 0:
+            return "flat"
+        if current > previous * Decimal("1.02"):
+            return "up"
+        if current < previous * Decimal("0.98"):
+            return "down"
+        return "flat"
+
+    def _trend_label(self, indicator: str) -> str:
+        return {"up": "Rising", "down": "Falling", "flat": "Stable"}.get(indicator, "Stable")
+
+    def _long_trend_label(self, history: list[Decimal]) -> str:
+        if len(history) < 2:
+            return "Limited history"
+        oldest = history[-1]
+        newest = history[0]
+        if oldest <= 0:
+            return "Limited history"
+        change = (newest - oldest) / oldest
+        if change >= Decimal("0.05"):
+            return "Up over 30 days"
+        if change <= Decimal("-0.05"):
+            return "Down over 30 days"
+        return "Stable over 30 days"
+
+    def _price_vs_msp_label(self, price: Decimal | None, msp: Decimal | None, msp_source: str) -> str:
+        if price is None or msp is None or msp <= 0:
+            return "MSP unavailable"
+        spread = (price - msp) / msp * Decimal("100")
+        suffix = " (reference MSP)" if msp_source == "estimated" else ""
+        return f"{spread.quantize(Decimal('0.1'))}% vs MSP{suffix}"
+
     def _fresh(self, updated_at: datetime) -> bool:
         if self.cache_ttl_seconds <= 0: return False
         if updated_at.tzinfo is None: updated_at = updated_at.replace(tzinfo=timezone.utc)
@@ -61,8 +168,15 @@ class MarketService:
 
     def _record_snapshot(self, record, *, stale: bool) -> dict[str, object]:
         price, msp, arrival = self._decimal(record.price), self._decimal(record.msp), self._decimal(record.arrival)
+        msp_source = "live"
+        if msp is None:
+            ref_msp, ref_source = reference_msp_for_crop(record.crop)
+            if ref_msp is not None:
+                msp = ref_msp
+                msp_source = ref_source
         return {"crop": record.crop, "mandi": record.mandi, "district": record.district, "price": str(price) if price is not None else None,
-            "arrival": str(arrival) if arrival is not None else None, "msp": str(msp) if msp is not None else None, "source": record.source,
+            "arrival": str(arrival) if arrival is not None else None, "msp": str(msp) if msp is not None else None,
+            "msp_source": msp_source, "source": record.source,
             "price_band": self._price_band(price, msp), "cache_status": "stale" if stale else "fresh"}
 
     def _summary(self, records):

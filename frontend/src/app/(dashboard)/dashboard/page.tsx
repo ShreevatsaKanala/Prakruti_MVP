@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { FarmerQuickActions } from "@/components/farmer/farmer-quick-actions";
 import { AlertsPanel } from "@/components/dashboard/alerts-panel";
 import { CropTimeline } from "@/components/dashboard/crop-timeline";
 import { FarmStatusCard } from "@/components/dashboard/farm-status-card";
@@ -25,6 +26,8 @@ export default function DashboardPage() {
   const [farms, setFarms] = useState<Awaited<ReturnType<typeof api.listFarms>>>([]);
   const [onboarding, setOnboarding] = useState<Awaited<ReturnType<typeof api.getOnboardingStatus>> | null>(null);
   const [recommendations, setRecommendations] = useState<Awaited<ReturnType<typeof api.listRecommendations>>>([]);
+  const [weatherIntel, setWeatherIntel] = useState<Awaited<ReturnType<typeof api.getWeatherIntelligence>> | null>(null);
+  const [marketIntel, setMarketIntel] = useState<Awaited<ReturnType<typeof api.getMarketIntelligence>> | null>(null);
 
   useEffect(() => {
     if (isLoading || !isAuthenticated) return;
@@ -40,10 +43,26 @@ export default function DashboardPage() {
           api.getOnboardingStatus(),
           api.listRecommendations(5),
         ]);
+        const primaryFarmId = farmList[0]?.id ?? onboardingStatus.farm?.id;
+        const defaultCrop =
+          onboardingStatus.season_crop?.crop ??
+          recommendationList[0]?.top_crops[0]?.crop_name ??
+          onboardingStatus.previous_season_crop ??
+          "ragi";
+
+        const [weather, market] = await Promise.all([
+          primaryFarmId ? api.getWeatherIntelligence(primaryFarmId).catch(() => null) : Promise.resolve(null),
+          primaryFarmId
+            ? api.getMarketIntelligence(defaultCrop, primaryFarmId).catch(() => null)
+            : Promise.resolve(null),
+        ]);
+
         if (!cancelled) {
           setFarms(farmList);
           setOnboarding(onboardingStatus);
           setRecommendations(recommendationList);
+          setWeatherIntel(weather);
+          setMarketIntel(market);
         }
       } catch (err) {
         if (!cancelled) {
@@ -61,8 +80,8 @@ export default function DashboardPage() {
   }, [api, isLoading, isAuthenticated]);
 
   const viewModel = useMemo(
-    () => buildDashboardViewModel(farms, onboarding, recommendations),
-    [farms, onboarding, recommendations],
+    () => buildDashboardViewModel(farms, onboarding, recommendations, weatherIntel, marketIntel),
+    [farms, onboarding, recommendations, weatherIntel, marketIntel],
   );
 
   if (loading) {
@@ -88,8 +107,14 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/farms">
-            <Button variant="secondary" size="sm">Farms</Button>
+          <Link href="/market">
+            <Button variant="secondary" size="sm">Market</Button>
+          </Link>
+          <Link href="/season">
+            <Button variant="secondary" size="sm">Season</Button>
+          </Link>
+          <Link href="/chat">
+            <Button variant="secondary" size="sm">Assistant</Button>
           </Link>
           <Link href="/recommendations">
             <Button size="sm">Recommendations</Button>
@@ -118,6 +143,7 @@ export default function DashboardPage() {
           <TodayActionsPanel actions={viewModel.actions} />
           <AlertsPanel alerts={viewModel.alerts} />
           <CropTimeline stages={viewModel.timeline} />
+          <FarmerQuickActions />
         </aside>
       </div>
     </div>

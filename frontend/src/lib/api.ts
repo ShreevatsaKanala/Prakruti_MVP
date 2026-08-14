@@ -236,6 +236,59 @@ export interface FarmSnapshot {
   irrigation: string | null;
 }
 
+export type IntelligenceSource = "live" | "estimated" | "demo";
+
+export interface WeatherForecastDayApi {
+  day: string;
+  high: string | null;
+  low: string | null;
+  rain_probability: string | null;
+  rainfall_mm: string | null;
+  condition: string;
+}
+
+export interface WeatherIntelligence {
+  available: boolean;
+  source: IntelligenceSource;
+  stale: boolean;
+  district: string | null;
+  taluk: string | null;
+  village: string | null;
+  temperature: string | null;
+  feels_like: string | null;
+  humidity: string | null;
+  rainfall_mm: string | null;
+  rain_probability: string | null;
+  wind_speed: string | null;
+  trend: string;
+  interpretation: string;
+  spraying_window: string | null;
+  summary: string;
+  forecast: WeatherForecastDayApi[];
+  last_updated: string | null;
+}
+
+export interface MarketIntelligence {
+  available: boolean;
+  source: IntelligenceSource;
+  stale: boolean;
+  crop: string;
+  district: string | null;
+  mandi: string | null;
+  current_price: string | null;
+  previous_price: string | null;
+  msp: string | null;
+  msp_source: "live" | "estimated" | "unavailable";
+  price_vs_msp: string;
+  trend_7d: string;
+  trend_30d: string;
+  trend_indicator: "up" | "down" | "flat";
+  summary: string;
+  history_7d: string[];
+  history_30d: string[];
+  last_updated: string | null;
+}
+
 export interface CropRecommendationItem {
   rank: number;
   crop_name: string;
@@ -408,6 +461,17 @@ export class PrakrutiApiClient {
 
   async getRecommendation(recommendationId: string): Promise<Recommendation> {
     return this.request(`/api/v1/recommendation/${encodeURIComponent(recommendationId)}`, { requiresAuth: true });
+  }
+
+  async getWeatherIntelligence(farmId?: string): Promise<WeatherIntelligence> {
+    const query = farmId ? `?farm_id=${encodeURIComponent(farmId)}` : "";
+    return this.request(`/api/v1/weather/intelligence${query}`, { requiresAuth: true });
+  }
+
+  async getMarketIntelligence(crop: string, farmId?: string): Promise<MarketIntelligence> {
+    const params = new URLSearchParams({ crop });
+    if (farmId) params.set("farm_id", farmId);
+    return this.request(`/api/v1/market/intelligence?${params.toString()}`, { requiresAuth: true });
   }
 
   private async request<T>(path: string, options: RequestOptions = {}): Promise<T> {

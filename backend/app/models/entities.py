@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, text
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, JSON, Numeric, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -281,6 +281,7 @@ class WeatherCache(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     wind_speed: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
     source: Mapped[str | None] = mapped_column(String(100), nullable=True)
     ttl: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    extended_data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class MarketPrice(Base, UUIDPrimaryKeyMixin, TimestampMixin):

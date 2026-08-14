@@ -34,7 +34,7 @@ class WeatherRepository:
 
     def upsert(self, *, district: str, taluk: str | None, forecast_date: datetime,
                temperature: Decimal | None, rainfall: Decimal | None, humidity: Decimal | None,
-               wind_speed: Decimal | None, source: str, ttl: int) -> WeatherCache:
+               wind_speed: Decimal | None, source: str, ttl: int, extended_data: dict | None = None) -> WeatherCache:
         record = self.latest_for_location(district=district, taluk=taluk)
         if record is None:
             record = WeatherCache(district=district, taluk=taluk)
@@ -46,6 +46,8 @@ class WeatherRepository:
         record.wind_speed = wind_speed
         record.source = source
         record.ttl = ttl
+        if extended_data is not None:
+            record.extended_data = extended_data
         record.updated_at = datetime.now(timezone.utc)
         self.db.flush()
         return record

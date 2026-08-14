@@ -1,20 +1,26 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { EntryBrand, EntryPanel } from "@/components/entry/entry-shell";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api";
+import { getSelectedRole } from "@/lib/entry-state";
 
 type Step = "phone" | "otp";
+
+function subscribe() {
+  return () => {};
+}
 
 export default function LoginPage() {
   const router = useRouter();
   const { requestOtp, verifyOtp, isAuthenticated, user } = useAuth();
+  const role = useSyncExternalStore(subscribe, getSelectedRole, () => null);
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -23,13 +29,27 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (!role) {
+      router.replace("/");
+      return;
+    }
+    if (role === "dealer") {
+      router.replace("/dealer/login");
+    }
+  }, [role, router]);
+
+  useEffect(() => {
     if (isAuthenticated && user) {
       router.replace(user.onboarding_completed ? "/dashboard" : "/onboarding");
     }
   }, [isAuthenticated, user, router]);
 
-  if (isAuthenticated) {
-    return null;
+  if (!role || role === "dealer" || isAuthenticated) {
+    return (
+      <div className="flex justify-center py-16">
+        <Spinner />
+      </div>
+    );
   }
 
   async function handleRequestOtp(event: FormEvent) {
@@ -62,18 +82,16 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-md flex-col justify-center px-4 py-10">
-      <Card elevated className="p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--prakruti-green)]">Login</p>
-        <h1 className="mt-3 text-2xl font-bold text-[var(--foreground)]">
-          {step === "phone" ? "Enter your mobile number" : "Verify OTP"}
-        </h1>
-        <p className="mt-2 text-sm text-[var(--prakruti-grey-dark)]">
-          {step === "phone"
-            ? "We will send a one-time password to sign you in securely."
-            : `Enter the OTP sent to ${phone}.`}
-        </p>
-
+    <>
+      <EntryBrand compact role="farmer" />
+      <EntryPanel
+        title={step === "phone" ? "Farmer sign in" : "Verify OTP"}
+        subtitle={
+          step === "phone"
+            ? "Secure phone authentication for your farm intelligence workspace."
+            : `Enter the OTP sent to ${phone}.`
+        }
+      >
         {step === "phone" ? (
           <form className="mt-6 space-y-4" onSubmit={(event) => void handleRequestOtp(event)}>
             <Input
@@ -120,14 +138,7 @@ export default function LoginPage() {
         )}
 
         {error ? <p className="mt-4 text-sm text-red-600">{error}</p> : null}
-
-        <p className="mt-6 text-sm text-[var(--prakruti-grey-mid)]">
-          New to Prakruti?{" "}
-          <Link href="/language-selection" className="font-semibold text-[var(--prakruti-green)]">
-            Choose your language
-          </Link>
-        </p>
-      </Card>
-    </div>
+      </EntryPanel>
+    </>
   );
 }

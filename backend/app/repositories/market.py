@@ -29,19 +29,47 @@ class MarketRepository:
             .order_by(MarketPrice.updated_at.desc())
         )
 
+    def insert_price(
+        self,
+        *,
+        crop: str,
+        mandi: str | None,
+        district: str | None,
+        price: Decimal | None,
+        arrival: Decimal | None,
+        msp: Decimal | None,
+        source: str,
+    ) -> MarketPrice:
+        record = MarketPrice(
+            crop=crop,
+            mandi=mandi,
+            district=district,
+            price=price,
+            arrival=arrival,
+            msp=msp,
+            source=source,
+        )
+        self.db.add(record)
+        self.db.flush()
+        return record
+
     def upsert(self, *, crop: str, mandi: str | None, district: str | None,
                price: Decimal | None, arrival: Decimal | None, msp: Decimal | None,
                source: str) -> MarketPrice:
-        record = self.latest_for_crop(crop=crop, district=district)
-        if record is None:
-            record = MarketPrice(crop=crop, district=district)
-            self.db.add(record)
-        record.mandi = mandi
-        record.district = district
-        record.price = price
-        record.arrival = arrival
-        record.msp = msp
-        record.source = source
-        record.updated_at = datetime.now(timezone.utc)
-        self.db.flush()
-        return record
+        return self.insert_price(
+            crop=crop,
+            mandi=mandi,
+            district=district,
+            price=price,
+            arrival=arrival,
+            msp=msp,
+            source=source,
+        )
+
+    def history_for_crop(self, *, crop: str, district: str | None, limit: int = 30) -> list[MarketPrice]:
+        query = select(MarketPrice).where(MarketPrice.crop == crop)
+        if district is not None:
+            query = query.where(MarketPrice.district == district)
+        return list(
+            self.db.scalars(query.order_by(MarketPrice.updated_at.desc()).limit(limit)).all()
+        )
