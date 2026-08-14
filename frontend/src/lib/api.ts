@@ -4,6 +4,7 @@ import {
   getStoredRefreshToken,
   storeTokens,
 } from "@/lib/auth-storage";
+import { formatApiErrorMessage } from "@/lib/api-errors";
 
 const configuredApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -499,7 +500,11 @@ export class PrakrutiApiClient {
         headers: requestHeaders,
       });
     } catch (error) {
-      throw new ApiError(error instanceof Error ? error.message : "Network request failed.", 0, null);
+      const message = error instanceof Error ? error.message : "Network request failed.";
+      if (error instanceof TypeError && message.toLowerCase().includes("fetch")) {
+        throw new ApiError("Cannot reach Prakruti backend. Check API URL and network connection.", 0, null);
+      }
+      throw new ApiError(message, 0, null);
     }
 
     if (response.status === 204) {
@@ -524,7 +529,7 @@ export class PrakrutiApiClient {
       if (response.status === 401) {
         this.clearAccessToken();
       }
-      throw new ApiError(this.errorMessage(responseBody, response.statusText), response.status, responseBody);
+      throw new ApiError(this.errorMessage(responseBody, response.statusText, response.status), response.status, responseBody);
     }
 
     return responseBody as T;
@@ -539,12 +544,8 @@ export class PrakrutiApiClient {
     return text || null;
   }
 
-  private errorMessage(body: unknown, fallback: string): string {
-    if (typeof body === "object" && body !== null && "detail" in body) {
-      const detail = body.detail;
-      return typeof detail === "string" ? detail : JSON.stringify(detail);
-    }
-    return fallback || "Request failed.";
+  private errorMessage(body: unknown, fallback: string, status = 0): string {
+    return formatApiErrorMessage(body, status, fallback);
   }
 }
 

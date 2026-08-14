@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { PrakrutiLogo } from "@/components/design-system/prakruti-logo";
 import { getSelectedRole } from "@/lib/entry-state";
 import { cn } from "@/utils/cn";
 
@@ -13,30 +14,15 @@ export function EntryBrand({
   compact?: boolean;
   role?: "platform" | "farmer" | "dealer" | "marketplace";
 }) {
-  const accent =
-    role === "dealer"
-      ? "from-[var(--prakruti-brown)]/20 via-[var(--prakruti-brown-light)] to-white"
-      : role === "marketplace"
-        ? "from-[var(--prakruti-orange)]/15 via-[var(--prakruti-orange-light)] to-white"
-      : role === "farmer"
-        ? "from-[var(--prakruti-green)]/15 via-[var(--prakruti-green-light)] to-white"
-        : "from-[var(--prakruti-green)]/12 via-white to-[var(--prakruti-orange)]/8";
+  const variant =
+    role === "dealer" ? "dealer" : role === "marketplace" ? "marketplace" : "default";
 
   return (
     <div className={cn("text-center", compact ? "mb-6" : "mb-10")}>
-      <div
-        className={cn(
-          "mx-auto flex items-center justify-center rounded-3xl bg-gradient-to-br shadow-[var(--prakruti-glow)]",
-          compact ? "h-14 w-14 text-2xl" : "h-16 w-16 text-3xl",
-          accent,
-        )}
-      >
-        <span className="font-bold text-[var(--prakruti-green)]">P</span>
+      <div className="mx-auto flex justify-center">
+        <PrakrutiLogo size={compact ? "sm" : "lg"} variant={variant} />
       </div>
-      <h1 className={cn("mt-4 font-bold tracking-tight text-[var(--foreground)]", compact ? "text-2xl" : "text-3xl sm:text-4xl")}>
-        Prakruti
-      </h1>
-      <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-[var(--prakruti-green)]">
+      <p className="mt-3 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--prakruti-green-mid)]">
         Agricultural Intelligence Platform
       </p>
       {role === "farmer" ? (

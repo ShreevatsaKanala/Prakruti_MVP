@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { EntryBrand, RoleCard } from "@/components/entry/entry-shell";
@@ -13,11 +13,16 @@ import {
   type ProductRole,
 } from "@/lib/entry-state";
 
+function subscribe() {
+  return () => {};
+}
+
 export default function EntryPage() {
   const router = useRouter();
   const { isAuthenticated, isLoading } = useAuth();
+  const storedRole = useSyncExternalStore(subscribe, getSelectedRole, () => null);
   const [showRoles, setShowRoles] = useState(false);
-  const [hoverRole, setHoverRole] = useState<ProductRole | null>(getSelectedRole());
+  const [hoverRole, setHoverRole] = useState<ProductRole | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setShowRoles(true), 600);
@@ -61,7 +66,7 @@ export default function EntryPage() {
           What brings you to Prakruti?
         </p>
         <div className="grid gap-4 md:grid-cols-3">
-          <div onMouseEnter={() => setHoverRole("farmer")} onMouseLeave={() => setHoverRole(getSelectedRole())}>
+          <div onMouseEnter={() => setHoverRole("farmer")} onMouseLeave={() => setHoverRole(storedRole)}>
           <RoleCard
             role="farmer"
             title="Farmer"
@@ -71,7 +76,7 @@ export default function EntryPage() {
             onSelect={() => chooseRole("farmer")}
           />
           </div>
-          <div onMouseEnter={() => setHoverRole("dealer")} onMouseLeave={() => setHoverRole(getSelectedRole())}>
+          <div onMouseEnter={() => setHoverRole("dealer")} onMouseLeave={() => setHoverRole(storedRole)}>
           <RoleCard
             role="dealer"
             title="Dealer"
@@ -81,7 +86,7 @@ export default function EntryPage() {
             onSelect={() => chooseRole("dealer")}
           />
           </div>
-          <div onMouseEnter={() => setHoverRole("marketplace")} onMouseLeave={() => setHoverRole(getSelectedRole())}>
+          <div onMouseEnter={() => setHoverRole("marketplace")} onMouseLeave={() => setHoverRole(storedRole)}>
           <RoleCard
             role="marketplace"
             title="Marketplace"

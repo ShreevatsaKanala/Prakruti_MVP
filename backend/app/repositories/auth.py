@@ -34,17 +34,25 @@ class AuthRepository:
         self.db.flush()
         return challenge
 
+    def invalidate_otp_challenges(self, phone: str) -> None:
+        challenges = self.db.scalars(select(OTPChallenge).where(OTPChallenge.phone == phone)).all()
+        for challenge in challenges:
+            self.db.delete(challenge)
+
+    def get_valid_otp_challenge(self, phone: str) -> OTPChallenge | None:
+        now = datetime.now(timezone.utc)
+        return self.db.scalar(
+            select(OTPChallenge)
+            .where(OTPChallenge.phone == phone, OTPChallenge.expires_at > now)
+            .order_by(OTPChallenge.created_at.desc())
+        )
+
     def get_latest_otp_challenge(self, phone: str) -> OTPChallenge | None:
         return self.db.scalar(
             select(OTPChallenge)
             .where(OTPChallenge.phone == phone)
             .order_by(OTPChallenge.created_at.desc())
         )
-
-    def invalidate_otp_challenges(self, phone: str) -> None:
-        challenges = self.db.scalars(select(OTPChallenge).where(OTPChallenge.phone == phone)).all()
-        for challenge in challenges:
-            challenge.expires_at = datetime.now(timezone.utc)
 
     def create_refresh_token(self, user_id: UUID, token: str, expires_at: datetime) -> AuthToken:
         record = AuthToken(user_id=user_id, token=token, expires_at=expires_at)

@@ -87,6 +87,23 @@ class OnboardingLocationRequest(BaseModel):
     latitude: Decimal | None = Field(default=None, ge=-90, le=90)
     longitude: Decimal | None = Field(default=None, ge=-180, le=180)
 
+    @field_validator("district", "taluk", "village", mode="before")
+    @classmethod
+    def strip_required_strings(cls, value: str) -> str:
+        if not isinstance(value, str):
+            return value
+        return value.strip()
+
+    @field_validator("hobli", mode="before")
+    @classmethod
+    def strip_optional_hobli(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            return value
+        stripped = value.strip()
+        return stripped or None
+
 
 class OnboardingFarmRequest(BaseModel):
     farm_name: str = Field(..., min_length=1, max_length=255)

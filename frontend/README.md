@@ -18,7 +18,16 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ## Backend API configuration
 
-Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_API_BASE_URL` to the deployed FastAPI base URL. Frontend code can build endpoint URLs with `src/lib/api.ts`; the default development value is `http://localhost:8000`.
+Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_API_BASE_URL` to your local FastAPI URL (default `http://localhost:8000`).
+
+Start the backend from `backend/`:
+
+```bash
+alembic upgrade head
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Frontend code builds API URLs with `src/lib/api.ts`.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 

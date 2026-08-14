@@ -1,46 +1,49 @@
 import Link from "next/link";
 
 import { DataSourceBadge } from "@/components/dashboard/data-source-badge";
+import { IconSparkles } from "@/components/icons/prakruti-icons";
 import { Button } from "@/components/ui/button";
 import type { IntelligenceHeroVM } from "@/lib/dashboard/types";
 
 export function IntelligenceHero({ hero }: { hero: IntelligenceHeroVM }) {
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-[var(--prakruti-green)]/10 bg-gradient-to-br from-[var(--prakruti-green-light)] via-white to-[var(--prakruti-orange-light)] p-5 shadow-[var(--prakruti-glow)] sm:p-7">
-      <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-[var(--prakruti-green)]/10 blur-2xl" />
-      <div className="absolute -bottom-10 -left-6 h-28 w-28 rounded-full bg-[var(--prakruti-orange)]/10 blur-2xl" />
-      <div className="relative">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--prakruti-green)]">
-          Prakruti Intelligence
-        </p>
-        <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">{hero.subheadline}</p>
-        <h1 className="mt-3 text-2xl font-bold leading-tight text-[var(--foreground)] sm:text-3xl">
-          {hero.headline}
-        </h1>
-        <div className="mt-5 rounded-2xl border border-white/60 bg-white/80 p-4 backdrop-blur-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--prakruti-grey-mid)]">
-            {hero.primaryLabel}
+    <section className="rounded-2xl border border-[var(--prakruti-grey)] bg-white p-5 shadow-[var(--prakruti-shadow)] sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--prakruti-green-mid)]">
+            <IconSparkles size={14} /> Today&apos;s intelligence
           </p>
-          <p className="mt-1 text-xl font-bold capitalize text-[var(--prakruti-green)]">{hero.primaryValue}</p>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          {hero.metrics.map((metric) => (
-            <div key={metric.label} className="rounded-2xl bg-white/70 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-[var(--prakruti-grey-mid)]">{metric.label}</p>
-                <DataSourceBadge source={metric.source} />
-              </div>
-              <p className="mt-1 text-sm font-semibold leading-snug text-[var(--foreground)]">{metric.value}</p>
-            </div>
-          ))}
+          <h2 className="mt-2 text-xl font-bold leading-snug text-[var(--foreground)] sm:text-2xl">
+            {hero.headline}
+          </h2>
+          <p className="mt-1 text-sm text-[var(--prakruti-grey-mid)]">{hero.subheadline}</p>
         </div>
         {hero.ctaLabel && hero.ctaHref ? (
-          <div className="mt-5">
-            <Link href={hero.ctaHref}>
-              <Button size="lg">{hero.ctaLabel}</Button>
-            </Link>
-          </div>
+          <Link href={hero.ctaHref}>
+            <Button size="sm">{hero.ctaLabel}</Button>
+          </Link>
         ) : null}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--prakruti-green)]/15 bg-[var(--prakruti-green-light)]/30 px-4 py-3">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--prakruti-grey-mid)]">
+          {hero.primaryLabel}
+        </p>
+        <p className="text-lg font-bold capitalize text-[var(--prakruti-green)]">{hero.primaryValue}</p>
+      </div>
+
+      <div className="mt-4 grid gap-2 sm:grid-cols-3">
+        {hero.metrics.map((metric) => (
+          <div key={metric.label} className="rounded-xl border border-[var(--prakruti-grey)] bg-[var(--background)] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-[var(--prakruti-grey-mid)]">
+                {metric.label}
+              </p>
+              <DataSourceBadge source={metric.source} />
+            </div>
+            <p className="mt-1 text-sm font-semibold leading-snug text-[var(--foreground)]">{metric.value}</p>
+          </div>
+        ))}
       </div>
     </section>
   );

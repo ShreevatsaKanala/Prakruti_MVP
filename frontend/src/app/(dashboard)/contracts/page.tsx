@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useMemo } from "react";
 
 import { SourceLabel } from "@/components/farmer/source-label";
+import { PageHeader } from "@/components/design-system/page-header";
+import { SectionHeader } from "@/components/design-system/section-header";
+import { IconFileText } from "@/components/icons/prakruti-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -20,13 +23,13 @@ export default function ContractsPage() {
   const interests = useMemo(() => getContractInterests(), []);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">{t("forwardContracts")}</h1>
-        <p className="mt-1 flex items-center gap-2 text-sm text-[var(--prakruti-grey-dark)]">
-          Non-binding demo opportunities <SourceLabel source="demo" />
-        </p>
-      </header>
+    <div className="mx-auto max-w-4xl space-y-5 animate-fade-up">
+      <PageHeader
+        eyebrow="Trade"
+        title={t("forwardContracts")}
+        subtitle="Forward contract opportunities and negotiation workflow."
+        meta={<SourceLabel source="demo" />}
+      />
 
       {interests.length > 0 ? (
         <Card className="p-4">
@@ -42,7 +45,7 @@ export default function ContractsPage() {
       ) : null}
 
       <div className="space-y-4">
-        <h2 className="font-semibold">Available Opportunities</h2>
+        <SectionHeader title="Available opportunities" icon={<IconFileText size={16} />} />
         {DEMO_OPPORTUNITIES.map((opp) => (
           <Card key={opp.id} elevated className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">

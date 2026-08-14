@@ -40,6 +40,11 @@ export const TALUKS_BY_DISTRICT: Record<string, string[]> = {
   Belagavi: ["Belagavi", "Athni", "Chikodi", "Gokak", "Raibag"],
 };
 
+export function getTalukOptionsForDistrict(district: string): string[] {
+  if (!district) return [];
+  return TALUKS_BY_DISTRICT[district] ?? [];
+}
+
 export const COMMON_CROPS = [
   "paddy",
   "maize",

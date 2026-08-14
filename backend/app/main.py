@@ -14,16 +14,20 @@ from app.core.config import settings
 
 app = FastAPI(title="Prakruti Backend", version="0.1.0")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
+cors_kwargs: dict[str, object] = {
+    "allow_credentials": True,
+    "allow_methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    "allow_headers": ["Authorization", "Content-Type"],
+}
+if settings.environment == "development":
+    cors_kwargs["allow_origin_regex"] = r"https?://(localhost|127\.0\.0\.1)(:\d+)?"
+else:
+    cors_kwargs["allow_origins"] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-    ],
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
-)
+    ]
+
+app.add_middleware(CORSMiddleware, **cors_kwargs)
 
 
 @app.get("/health")

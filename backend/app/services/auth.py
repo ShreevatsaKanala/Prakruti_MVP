@@ -4,13 +4,16 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import create_access_token, create_refresh_token, generate_otp, hash_otp, verify_otp_hash
 from app.repositories.auth import AuthRepository
 from app.repositories.onboarding import OnboardingRepository
 from app.schemas.auth import OTPResponse, TokenResponse, UserResponse, UserUpdateRequest
 from app.models.entities import User
+from app.utils.phone import normalize_phone
 
 
 class AuthService:
@@ -20,8 +23,13 @@ class AuthService:
         self.db = db
 
     def _user_response(self, user: User) -> UserResponse:
-        profile = self.onboarding_repo.get_profile(user.id)
-        onboarding_completed = profile is not None and profile.onboarding_completed_at is not None
+        onboarding_completed = False
+        try:
+            profile = self.onboarding_repo.get_profile(user.id)
+            onboarding_completed = profile is not None and profile.onboarding_completed_at is not None
+        except SQLAlchemyError:
+            self.db.rollback()
+
         return UserResponse(
             id=str(user.id),
             phone=user.phone,
@@ -40,24 +48,31 @@ class AuthService:
         return dt.astimezone(timezone.utc)
 
     def request_otp(self, phone: str) -> OTPResponse:
-        if not phone or len(phone) < 7:
+        normalized_phone = normalize_phone(phone)
+        if not normalized_phone or len(normalized_phone) < 7:
             raise HTTPException(status_code=400, detail="phone is invalid")
         otp = generate_otp()
         otp_hash = hash_otp(otp)
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
-        self.repo.invalidate_otp_challenges(phone)
-        self.repo.save_otp_challenge(phone, otp_hash, expires_at)
+        self.repo.invalidate_otp_challenges(normalized_phone)
+        self.repo.save_otp_challenge(normalized_phone, otp_hash, expires_at)
         self.db.commit()
-        return OTPResponse(message="OTP generated", phone=phone, debug_otp=otp)
+        debug_otp = otp if settings.environment == "development" else None
+        return OTPResponse(message="OTP generated", phone=normalized_phone, debug_otp=debug_otp)
 
     def verify_otp(self, phone: str, otp: str) -> TokenResponse:
-        challenge = self.repo.get_latest_otp_challenge(phone)
-        if challenge is None or self._ensure_utc(challenge.expires_at) < datetime.now(timezone.utc):
+        normalized_phone = normalize_phone(phone)
+        if not normalized_phone or len(normalized_phone) < 7:
+            raise HTTPException(status_code=400, detail="phone is invalid")
+
+        challenge = self.repo.get_valid_otp_challenge(normalized_phone)
+        if challenge is None:
             raise HTTPException(status_code=401, detail="OTP expired or invalid")
         if not verify_otp_hash(otp, challenge.otp_hash):
             raise HTTPException(status_code=401, detail="OTP invalid")
 
-        user = self.repo.get_or_create_user(phone)
+        user = self.repo.get_or_create_user(normalized_phone)
+        user_response = self._user_response(user)
         challenge.expires_at = datetime.now(timezone.utc)
         access_token = create_access_token(str(user.id))
         refresh_token = create_refresh_token(str(user.id))
@@ -68,7 +83,7 @@ class AuthService:
         return TokenResponse(
             access_token=access_token,
             refresh_token=refresh_token,
-            user=self._user_response(user),
+            user=user_response,
         )
 
     def refresh(self, refresh_token: str) -> TokenResponse:

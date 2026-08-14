@@ -1,8 +1,16 @@
-"use client";
-
 import Link from "next/link";
 
+import { MetricCard } from "@/components/design-system/metric-card";
+import { PageHeader } from "@/components/design-system/page-header";
+import { SectionHeader } from "@/components/design-system/section-header";
 import { SourceLabel } from "@/components/farmer/source-label";
+import {
+  IconBarChart,
+  IconPackage,
+  IconSprout,
+  IconTrendingUp,
+  IconUsers,
+} from "@/components/icons/prakruti-icons";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { DEMO_CROP_INTENT } from "@/lib/demo/intelligence-demo";
@@ -12,77 +20,95 @@ export default function DealerDashboardPage() {
   const m = DEALER_DEMO_METRICS;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Dealer Dashboard</h1>
-          <p className="text-sm text-[var(--prakruti-grey-dark)]">B2B intelligence overview</p>
-        </div>
-        <SourceLabel source="demo" />
-      </header>
+    <div className="mx-auto max-w-6xl space-y-5 animate-fade-up">
+      <PageHeader
+        eyebrow="Dealer intelligence"
+        title="Procurement command center"
+        subtitle="Revenue, inventory, farmer demand, and market movement in your service area."
+        meta={<SourceLabel source="demo" />}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { label: "Available supply", value: m.availableSupply },
-          { label: "Active farmers", value: String(m.activeFarmers) },
-          { label: "Open opportunities", value: String(m.openOpportunities) },
-          { label: "Contracted volume", value: m.contractedVolume },
-        ].map((item) => (
-          <Card key={item.label} className="p-4">
-            <p className="text-sm text-[var(--prakruti-grey-mid)]">{item.label}</p>
-            <p className="text-2xl font-bold">{item.value}</p>
-          </Card>
-        ))}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricCard label="Available supply" value={m.availableSupply} icon={<IconPackage size={16} />} />
+        <MetricCard
+          label="Active farmers"
+          value={String(m.activeFarmers)}
+          accent="brown"
+          icon={<IconUsers size={16} />}
+        />
+        <MetricCard
+          label="Open opportunities"
+          value={String(m.openOpportunities)}
+          accent="amber"
+          icon={<IconTrendingUp size={16} />}
+        />
+        <MetricCard label="Contracted volume" value={m.contractedVolume} accent="green" />
       </div>
 
       <Card className="p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Farmer crop intent — your service area</h2>
-          <Link href="/dealer/procurement" className="text-sm font-semibold text-[var(--prakruti-brown)]">
-            Procurement intelligence →
-          </Link>
-        </div>
-        <div className="mt-4 space-y-3">
+        <SectionHeader
+          title="Crop demand in your area"
+          description="What farmers are planning to plant"
+          action={
+            <Link href="/dealer/procurement" className="text-sm font-semibold text-[var(--prakruti-brown)]">
+              Full procurement →
+            </Link>
+          }
+          icon={<IconBarChart size={16} />}
+        />
+        <div className="mt-5 space-y-4">
           {DEMO_CROP_INTENT.filter((c) => c.crop !== "other").map((item) => (
-            <div key={item.crop} className="flex items-center gap-4">
-              <span className="w-24 text-sm font-semibold capitalize">{item.crop}</span>
-              <div className="flex-1 h-3 rounded-full bg-[var(--prakruti-grey)]">
-                <div className="h-3 rounded-full bg-[var(--prakruti-brown)]" style={{ width: `${item.percent}%` }} />
+            <div key={item.crop} className="group">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-semibold capitalize">{item.crop}</span>
+                <span className="text-[var(--prakruti-grey-mid)]">{item.percent}% · {item.farmers} farmers</span>
               </div>
-              <span className="text-sm w-12 text-right">{item.percent}%</span>
+              <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--prakruti-grey)]">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[var(--prakruti-brown)] to-[var(--prakruti-orange)] transition-all group-hover:opacity-90"
+                  style={{ width: `${item.percent}%` }}
+                />
+              </div>
             </div>
           ))}
         </div>
-        <SourceLabel source="demo" />
-      </Card>
-
-      <Card className="p-5 bg-[var(--prakruti-green-light)]/40">
-        <p className="font-semibold">Price & procurement intelligence</p>
-        <p className="mt-2 text-sm">
-          {m.farmersAtFungicideStage} farmers are at fungicide stage. Tomato harvest concentration expected — review forecast before procurement.
-        </p>
-        <div className="mt-3 flex flex-wrap gap-3">
-          <Link href="/dealer/prices" className="text-sm font-semibold text-[var(--prakruti-green)]">
-            Price intelligence →
-          </Link>
-          <Link href="/dealer/procurement" className="text-sm font-semibold text-[var(--prakruti-brown)]">
-            Stock this →
-          </Link>
-          <Link href="/marketplace" className="text-sm font-semibold text-[var(--prakruti-orange)]">
-            Marketplace →
-          </Link>
+        <div className="mt-4">
+          <SourceLabel source="demo" />
         </div>
       </Card>
 
+      <div className="rounded-2xl border border-[var(--prakruti-green)]/20 bg-gradient-to-r from-[var(--prakruti-green-light)]/40 to-white p-5">
+        <SectionHeader
+          title="Procurement intelligence"
+          description={`${m.farmersAtFungicideStage} farmers at fungicide stage · Tomato harvest concentration expected`}
+          icon={<IconSprout size={16} />}
+        />
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link href="/dealer/prices" className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-[var(--prakruti-green)] shadow-sm transition hover:shadow-md">
+            Price intelligence →
+          </Link>
+          <Link href="/dealer/procurement" className="rounded-lg bg-[var(--prakruti-brown)] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-90">
+            Stock this →
+          </Link>
+          <Link href="/marketplace" className="rounded-lg border border-[var(--prakruti-orange)]/30 bg-[var(--prakruti-orange-light)] px-4 py-2 text-sm font-semibold text-[var(--prakruti-orange)]">
+            Marketplace →
+          </Link>
+        </div>
+      </div>
+
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-5">
-          <h2 className="font-semibold">Weekly priority</h2>
-          <p className="mt-2 text-sm">Stock fungicide · Remind groundnut farmers · Review tomato contracts</p>
-          <Badge tone="orange" className="mt-3">Avg premium {m.averagePremium}</Badge>
+          <SectionHeader title="Weekly priority" />
+          <p className="mt-3 text-sm text-[var(--prakruti-grey-dark)]">
+            Stock fungicide · Remind groundnut farmers · Review tomato contracts
+          </p>
+          <Badge tone="orange" className="mt-3 normal-case tracking-normal">
+            Avg premium {m.averagePremium}
+          </Badge>
         </Card>
         <Card className="p-5">
-          <h2 className="font-semibold">WhatsApp reminder</h2>
-          <p className="mt-2 text-sm rounded-xl bg-white p-3">
+          <SectionHeader title="WhatsApp reminder" />
+          <p className="mt-3 rounded-xl border border-[var(--prakruti-grey)] bg-[var(--background)] p-3 text-sm">
             Your groundnut is at week 5. It is time to apply fungicide. Please visit our shop.
           </p>
           <p className="mt-2 text-xs text-[var(--prakruti-grey-mid)]">Demo — opens WhatsApp, no API send</p>

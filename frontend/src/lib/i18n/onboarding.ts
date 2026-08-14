@@ -56,6 +56,9 @@ type OnboardingMessages = {
   saving: string;
   progressLabel: string;
   errorGeneric: string;
+  talukPlaceholder: string;
+  villagePlaceholder: string;
+  hobliPlaceholder: string;
 };
 
 const en: OnboardingMessages = {
@@ -114,6 +117,9 @@ const en: OnboardingMessages = {
   saving: "Saving...",
   progressLabel: "Onboarding progress",
   errorGeneric: "Something went wrong. Please try again.",
+  talukPlaceholder: "Enter your taluk",
+  villagePlaceholder: "Enter your village",
+  hobliPlaceholder: "Enter hobli (optional)",
 };
 
 const kn: OnboardingMessages = {
@@ -172,6 +178,9 @@ const kn: OnboardingMessages = {
   saving: "ಸೇವ್ ಮಾಡಲಾಗುತ್ತಿದೆ...",
   progressLabel: "ಆನ್‌ಬೋರ್ಡಿಂಗ್ ಪ್ರಗತಿ",
   errorGeneric: "ಏನೋ ತಪ್ಪಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  talukPlaceholder: "ನಿಮ್ಮ ತಾಲೂಕನ್ನು ನಮೂದಿಸಿ",
+  villagePlaceholder: "ನಿಮ್ಮ ಗ್ರಾಮವನ್ನು ನಮೂದಿಸಿ",
+  hobliPlaceholder: "ಹೋಬಳಿ ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ)",
 };
 
 const messages: Record<Locale, OnboardingMessages> = { en, kn };

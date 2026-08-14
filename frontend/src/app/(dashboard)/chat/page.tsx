@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { PageHeader } from "@/components/design-system/page-header";
 import { SourceLabel } from "@/components/farmer/source-label";
+import { IconBrain, IconMessage } from "@/components/icons/prakruti-icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
@@ -103,26 +105,43 @@ export default function ChatPage() {
   if (loading) return <Spinner />;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-4">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--prakruti-green)]">AI Assistant</p>
-        <h1 className="text-2xl font-bold text-[var(--foreground)]">{t("chat")}</h1>
-        <p className="mt-1 flex items-center gap-2 text-sm text-[var(--prakruti-grey-dark)]">
-          {t("assistantDemo")} <SourceLabel source="demo" />
-        </p>
-      </header>
+    <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-4 animate-fade-up">
+      <PageHeader
+        eyebrow="Prakruti Assistant"
+        title={t("chat")}
+        subtitle={t("assistantDemo")}
+        meta={<SourceLabel source="demo" />}
+      />
 
-      <Card className="flex min-h-[420px] flex-col p-4">
+      <Card className="flex min-h-[420px] flex-col overflow-hidden p-0">
+        <div className="flex items-center gap-3 border-b border-[var(--prakruti-grey)] bg-[var(--prakruti-purple-light)]/40 px-4 py-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--prakruti-purple)]/15 text-[var(--prakruti-purple)]">
+            <IconBrain size={22} />
+          </div>
+          <div>
+            <p className="text-sm font-semibold">Farm intelligence assistant</p>
+            <p className="text-xs text-[var(--prakruti-grey-mid)]">Context-aware · demo mode</p>
+          </div>
+        </div>
+        <div className="flex flex-1 flex-col p-4">
         <div className="flex-1 space-y-3 overflow-y-auto">
           {messages.map((m) => (
             <div
               key={m.id}
-              className={`rounded-2xl px-4 py-3 text-sm ${
-                m.role === "user"
-                  ? "ml-8 bg-[var(--prakruti-green)] text-white"
-                  : "mr-8 bg-[var(--prakruti-grey)]/80 text-[var(--foreground)]"
-              }`}
+              className={`flex gap-2 ${m.role === "user" ? "justify-end" : "justify-start"}`}
             >
+              {m.role === "assistant" ? (
+                <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--prakruti-purple-light)] text-[var(--prakruti-purple)]">
+                  <IconMessage size={14} />
+                </span>
+              ) : null}
+              <div
+                className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
+                  m.role === "user"
+                    ? "bg-[var(--prakruti-green)] text-white"
+                    : "border border-[var(--prakruti-grey)] bg-[var(--background)] text-[var(--foreground)]"
+                }`}
+              >
               <p>{m.text}</p>
               {m.demo ? <p className="mt-1 text-xs opacity-70">Demo response</p> : null}
               {m.cardType === "weather" && m.cardData?.summary ? (
@@ -133,6 +152,7 @@ export default function ChatPage() {
                   {m.cardData.crop}: {m.cardData.price}
                 </p>
               ) : null}
+            </div>
             </div>
           ))}
         </div>
@@ -163,6 +183,7 @@ export default function ChatPage() {
           />
           <Button type="submit">Send</Button>
         </form>
+        </div>
       </Card>
 
       <div className="flex flex-wrap gap-2">

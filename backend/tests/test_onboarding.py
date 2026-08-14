@@ -308,6 +308,80 @@ def test_in_season_requires_crop_details(client: TestClient) -> None:
     assert response.status_code == 400
 
 
+def test_location_rejects_empty_taluk(client: TestClient) -> None:
+    auth = authenticate(client, "9100000010")
+    headers = auth_headers(str(auth["access_token"]))
+    client.put(
+        "/api/v1/onboarding/profile",
+        json={"full_name": "Location Test", "preferred_language": "en"},
+        headers=headers,
+    )
+    response = client.put(
+        "/api/v1/onboarding/location",
+        json={"district": "Bangalore Urban", "taluk": "", "village": "Hebbal"},
+        headers=headers,
+    )
+    assert response.status_code == 422
+
+
+def test_location_rejects_empty_village(client: TestClient) -> None:
+    auth = authenticate(client, "9100000011")
+    headers = auth_headers(str(auth["access_token"]))
+    client.put(
+        "/api/v1/onboarding/profile",
+        json={"full_name": "Location Test", "preferred_language": "en"},
+        headers=headers,
+    )
+    response = client.put(
+        "/api/v1/onboarding/location",
+        json={"district": "Bangalore Urban", "taluk": "Bengaluru North", "village": ""},
+        headers=headers,
+    )
+    assert response.status_code == 422
+
+
+def test_location_rejects_whitespace_only_values(client: TestClient) -> None:
+    auth = authenticate(client, "9100000012")
+    headers = auth_headers(str(auth["access_token"]))
+    client.put(
+        "/api/v1/onboarding/profile",
+        json={"full_name": "Location Test", "preferred_language": "en"},
+        headers=headers,
+    )
+    response = client.put(
+        "/api/v1/onboarding/location",
+        json={"district": "Mysuru", "taluk": "   ", "village": "   "},
+        headers=headers,
+    )
+    assert response.status_code == 422
+
+
+def test_location_accepts_text_taluk_without_dropdown_data(client: TestClient) -> None:
+    auth = authenticate(client, "9100000013")
+    headers = auth_headers(str(auth["access_token"]))
+    client.put(
+        "/api/v1/onboarding/profile",
+        json={"full_name": "Location Test", "preferred_language": "en"},
+        headers=headers,
+    )
+    response = client.put(
+        "/api/v1/onboarding/location",
+        json={
+            "district": "Bangalore Urban",
+            "taluk": "Bengaluru North",
+            "village": "Hebbal",
+            "latitude": "12.906698",
+            "longitude": "77.488190",
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["district"] == "Bangalore Urban"
+    assert body["taluk"] == "Bengaluru North"
+    assert body["village"] == "Hebbal"
+
+
 def test_complete_rejected_when_incomplete(client: TestClient) -> None:
     auth = authenticate(client, "9100000007")
     headers = auth_headers(str(auth["access_token"]))

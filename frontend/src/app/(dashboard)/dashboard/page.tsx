@@ -14,6 +14,7 @@ import { ProfitabilityPanel } from "@/components/dashboard/profitability-panel";
 import { RecommendationInsightPanel } from "@/components/dashboard/recommendation-insight-panel";
 import { TodayActionsPanel } from "@/components/dashboard/today-actions-panel";
 import { WeatherPanel } from "@/components/dashboard/weather-panel";
+import { PageHeader } from "@/components/design-system/page-header";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api";
@@ -93,36 +94,20 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5 pb-8 sm:gap-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--prakruti-green)]">
-            Farmer command center
-          </p>
-          <h1 className="mt-1 text-2xl font-bold text-[var(--foreground)] sm:text-3xl">
-            Welcome{user?.full_name ? `, ${user.full_name}` : ""}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">
-            What should you know or do today?
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/market">
-            <Button variant="secondary" size="sm">Market</Button>
-          </Link>
-          <Link href="/season">
-            <Button variant="secondary" size="sm">Season</Button>
-          </Link>
-          <Link href="/chat">
-            <Button variant="secondary" size="sm">Assistant</Button>
-          </Link>
-          <Link href="/recommendations">
-            <Button size="sm">Recommendations</Button>
-          </Link>
-        </div>
-      </header>
+    <div className="mx-auto flex max-w-6xl flex-col gap-5 pb-8 sm:gap-6 animate-fade-up">
+      <PageHeader
+        title={`Good morning${user?.full_name ? `, ${user.full_name.split(" ")[0]}` : ""}`}
+        subtitle="What should you know or do today?"
+        eyebrow="Farmer dashboard"
+        actions={
+          <>
+            <Link href="/market/intelligence"><Button variant="secondary" size="sm">Price Intel</Button></Link>
+            <Link href="/recommendations"><Button size="sm">Recommendations</Button></Link>
+          </>
+        }
+      />
 
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {error ? <p className="text-sm text-[var(--prakruti-red)]">{error}</p> : null}
 
       <IntelligenceHero hero={viewModel.hero} />
 

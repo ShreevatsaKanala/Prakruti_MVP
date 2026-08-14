@@ -11,7 +11,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { ApiError, type OnboardingStatus } from "@/lib/api";
 import { onboardingT } from "@/lib/i18n/onboarding";
 import { getStoredLocale, storeLocale, type Locale } from "@/lib/i18n/locale";
-import { COMMON_CROPS, KARNATAKA_DISTRICTS, TALUKS_BY_DISTRICT } from "@/lib/karnataka-locations";
+import { COMMON_CROPS } from "@/lib/karnataka-locations";
+import { LocationFields } from "@/components/onboarding/location-fields";
+import { hasLocationFieldErrors, validateLocationFields, type LocationFieldErrors } from "@/lib/location-validation";
 
 const SOIL_TYPES = ["black", "red", "loam", "sandy", "clay", "alluvial"];
 const WATER_SOURCES = ["borewell", "well", "canal", "tank", "river"];
@@ -69,6 +71,8 @@ export function OnboardingWizard() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [locationErrors, setLocationErrors] = useState<LocationFieldErrors>({});
+  const [locationPermissionError, setLocationPermissionError] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState("");
   const [district, setDistrict] = useState("");
@@ -93,7 +97,17 @@ export function OnboardingWizard() {
   const [cropCondition, setCropCondition] = useState("");
 
   const t = useMemo(() => onboardingT(locale), [locale]);
-  const talukOptions = TALUKS_BY_DISTRICT[district] ?? [];
+
+  const handleDistrictChange = (value: string) => {
+    setDistrict(value);
+    setTaluk("");
+    setLocationErrors((prev) => {
+      const next = { ...prev };
+      delete next.district;
+      delete next.taluk;
+      return next;
+    });
+  };
 
   const hydrateFromStatus = useCallback((data: OnboardingStatus) => {
     setStatus(data);
@@ -186,11 +200,26 @@ export function OnboardingWizard() {
         return;
       }
       if (step === "location") {
+        const locErrors = validateLocationFields({
+          district,
+          taluk,
+          hobli,
+          village,
+        });
+        if (hasLocationFieldErrors(locErrors)) {
+          setLocationErrors(locErrors);
+          return;
+        }
+        setLocationErrors({});
+        setLocationPermissionError(null);
+
+        const trimmedTaluk = taluk.trim();
+        const trimmedVillage = village.trim();
         const data = await api.updateOnboardingLocation({
           district: district.trim(),
-          taluk: taluk.trim(),
+          taluk: trimmedTaluk,
           hobli: hobli.trim() || null,
-          village: village.trim(),
+          village: trimmedVillage,
           latitude: latitude.trim() || null,
           longitude: longitude.trim() || null,
         });
@@ -275,13 +304,23 @@ export function OnboardingWizard() {
   }
 
   function handleUseLocation() {
-    if (!navigator.geolocation) return;
+    setLocationPermissionError(null);
+    if (!navigator.geolocation) {
+      setLocationPermissionError("Device location is not available in this browser.");
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLatitude(position.coords.latitude.toFixed(6));
         setLongitude(position.coords.longitude.toFixed(6));
       },
-      () => setError(t.errorGeneric),
+      (geoError) => {
+        if (geoError.code === geoError.PERMISSION_DENIED) {
+          setLocationPermissionError("Location permission denied. Enter taluk and village manually.");
+        } else {
+          setLocationPermissionError(t.errorGeneric);
+        }
+      },
       { enableHighAccuracy: true, timeout: 10000 },
     );
   }
@@ -349,52 +388,46 @@ export function OnboardingWizard() {
           <>
             <h1 className="text-2xl font-bold">{t.locationTitle}</h1>
             <p className="mt-2 text-sm text-[var(--prakruti-grey-dark)]">{t.locationSubtitle}</p>
-            <div className="mt-6 space-y-4">
-              <label className="block">
-                <span className="text-sm font-medium">{t.districtLabel}</span>
-                <select
-                  className="mt-1 w-full rounded-xl border-2 border-transparent bg-[var(--prakruti-grey)] px-4 py-3"
-                  value={district}
-                  onChange={(e) => {
-                    setDistrict(e.target.value);
-                    setTaluk("");
-                  }}
-                >
-                  <option value="">Select district</option>
-                  {KARNATAKA_DISTRICTS.map((d) => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-sm font-medium">{t.talukLabel}</span>
-                <select
-                  className="mt-1 w-full rounded-xl border-2 border-transparent bg-[var(--prakruti-grey)] px-4 py-3"
-                  value={taluk}
-                  onChange={(e) => setTaluk(e.target.value)}
-                >
-                  <option value="">Select taluk</option>
-                  {talukOptions.map((tk) => (
-                    <option key={tk} value={tk}>{tk}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-sm font-medium">{t.hobliLabel}</span>
-                <Input className="mt-1" value={hobli} onChange={(e) => setHobli(e.target.value)} />
-              </label>
-              <label className="block">
-                <span className="text-sm font-medium">{t.villageLabel}</span>
-                <Input className="mt-1" value={village} onChange={(e) => setVillage(e.target.value)} required />
-              </label>
-              <Button type="button" variant="secondary" onClick={handleUseLocation}>
-                {t.useLocation}
-              </Button>
-              {latitude && longitude ? (
-                <p className="text-xs text-[var(--prakruti-grey-mid)]">
-                  {latitude}, {longitude}
-                </p>
-              ) : null}
+            <div className="mt-6">
+              <LocationFields
+                district={district}
+                taluk={taluk}
+                hobli={hobli}
+                village={village}
+                latitude={latitude}
+                longitude={longitude}
+                onDistrictChange={handleDistrictChange}
+                onTalukChange={(value) => {
+                  setTaluk(value);
+                  setLocationErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.taluk;
+                    return next;
+                  });
+                }}
+                onHobliChange={setHobli}
+                onVillageChange={(value) => {
+                  setVillage(value);
+                  setLocationErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.village;
+                    return next;
+                  });
+                }}
+                onUseDeviceLocation={handleUseLocation}
+                labels={{
+                  district: t.districtLabel,
+                  taluk: t.talukLabel,
+                  hobli: t.hobliLabel,
+                  village: t.villageLabel,
+                  useLocation: t.useLocation,
+                  talukPlaceholder: t.talukPlaceholder,
+                  villagePlaceholder: t.villagePlaceholder,
+                  hobliPlaceholder: t.hobliPlaceholder,
+                }}
+                errors={locationErrors}
+                locationPermissionError={locationPermissionError}
+              />
             </div>
           </>
         )}
