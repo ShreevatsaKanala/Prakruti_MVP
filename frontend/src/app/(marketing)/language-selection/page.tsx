@@ -31,6 +31,8 @@ export default function LanguageSelectionPage() {
     storeLocale(code);
     if (role === "dealer") {
       router.push("/dealer/login");
+    } else if (role === "marketplace") {
+      router.push("/marketplace");
     } else {
       router.push("/login");
     }
@@ -45,15 +47,18 @@ export default function LanguageSelectionPage() {
   }
 
   const isDealer = role === "dealer";
+  const isMarketplace = role === "marketplace";
 
   return (
     <>
-      <EntryBrand compact role={role} />
+      <EntryBrand compact role={role ?? "platform"} />
       <EntryPanel
         title="Choose language"
         subtitle={
           isDealer
             ? "Dealer portal — select your preferred language for shop intelligence."
+            : isMarketplace
+              ? "Marketplace — language preference for browsing produce."
             : "Farmer experience — used across onboarding and your farm dashboard."
         }
       >

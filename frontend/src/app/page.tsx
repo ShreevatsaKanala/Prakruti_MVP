@@ -43,6 +43,10 @@ export default function EntryPage() {
 
   function chooseRole(role: ProductRole) {
     setSelectedRole(role);
+    if (role === "marketplace") {
+      router.push("/marketplace");
+      return;
+    }
     router.push("/language-selection");
   }
 
@@ -54,9 +58,10 @@ export default function EntryPage() {
         className={`space-y-4 transition-all duration-700 ${showRoles ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}
       >
         <p className="text-center text-sm font-medium text-[var(--prakruti-grey-dark)]">
-          Choose your product experience
+          What brings you to Prakruti?
         </p>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-3">
+          <div onMouseEnter={() => setHoverRole("farmer")} onMouseLeave={() => setHoverRole(getSelectedRole())}>
           <RoleCard
             role="farmer"
             title="Farmer"
@@ -65,15 +70,26 @@ export default function EntryPage() {
             selected={hoverRole === "farmer"}
             onSelect={() => chooseRole("farmer")}
           />
+          </div>
           <div onMouseEnter={() => setHoverRole("dealer")} onMouseLeave={() => setHoverRole(getSelectedRole())}>
-            <RoleCard
-              role="dealer"
-              title="Dealer"
-              tagline="Source smarter"
-              description="Farmer supply, demand intelligence, pricing, inventory and forward contracting."
-              selected={hoverRole === "dealer"}
-              onSelect={() => chooseRole("dealer")}
-            />
+          <RoleCard
+            role="dealer"
+            title="Dealer"
+            tagline="Source smarter"
+            description="Farmer supply, demand intelligence, pricing, inventory and forward contracting."
+            selected={hoverRole === "dealer"}
+            onSelect={() => chooseRole("dealer")}
+          />
+          </div>
+          <div onMouseEnter={() => setHoverRole("marketplace")} onMouseLeave={() => setHoverRole(getSelectedRole())}>
+          <RoleCard
+            role="marketplace"
+            title="Marketplace"
+            tagline="Buy agricultural produce"
+            description="Discover current and forward produce from verified farmers and sellers."
+            selected={hoverRole === "marketplace"}
+            onSelect={() => chooseRole("marketplace")}
+          />
           </div>
         </div>
       </div>

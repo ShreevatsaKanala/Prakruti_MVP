@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -19,19 +20,17 @@ export default function MarketPage() {
   const [loading, setLoading] = useState(true);
   const [selectedCrop, setSelectedCrop] = useState("ragi");
   const [intel, setIntel] = useState<MarketIntelligence | null>(null);
-  const [forecastRefreshing, setForecastRefreshing] = useState(false);
   const [farmId, setFarmId] = useState<string | undefined>();
 
   useEffect(() => {
-    let cancelled = false;
+    const state = { cancelled: false };
     async function init() {
       const farms = await api.listFarms();
-      const id = farms[0]?.id;
-      if (!cancelled) setFarmId(id);
+      if (!state.cancelled) setFarmId(farms[0]?.id);
     }
     void init();
     return () => {
-      cancelled = true;
+      state.cancelled = true;
     };
   }, [api]);
 
@@ -52,22 +51,20 @@ export default function MarketPage() {
     };
   }, [api, selectedCrop, farmId]);
 
-  async function refreshForecast() {
-    setForecastRefreshing(true);
-    await new Promise((r) => setTimeout(r, 600));
-    setForecastRefreshing(false);
-  }
-
   const source: "live" | "estimated" | "demo" =
     intel?.source === "live" ? "live" : intel?.source === "estimated" ? "estimated" : "demo";
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <header>
+      <header className="rounded-3xl border border-[var(--prakruti-green)]/15 bg-gradient-to-br from-[var(--prakruti-green-light)]/40 to-white p-6">
         <h1 className="text-2xl font-bold">{t("market")}</h1>
-        <p className="flex items-center gap-2 text-sm">
-          Mandi prices & trends <SourceLabel source={source} />
+        <p className="mt-2 text-sm text-[var(--prakruti-grey-dark)]">
+          Mandi prices from live APIs. For harvest-window forecasts, planting economics, and ticker intelligence:
         </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link href="/market/intelligence"><Button size="lg">Price Intelligence</Button></Link>
+          <Link href="/marketplace"><Button variant="secondary">Marketplace</Button></Link>
+        </div>
       </header>
 
       <div className="flex flex-wrap gap-2">
@@ -96,60 +93,22 @@ export default function MarketPage() {
               <h2 className="text-xl font-bold capitalize">{intel.crop}</h2>
               <p className="text-sm">{intel.mandi ?? "Mandi"} · {intel.district}</p>
             </div>
-            <Badge tone={intel.trend_indicator === "up" ? "green" : "orange"}>
-              {intel.trend_indicator}
-            </Badge>
+            <Badge tone={intel.trend_indicator === "up" ? "green" : "orange"}>{intel.trend_indicator}</Badge>
           </div>
           <p className="mt-4 text-3xl font-bold">
             ₹{intel.current_price ?? "—"}
             <span className="text-sm font-normal text-[var(--prakruti-grey-mid)]"> / quintal</span>
           </p>
-          {intel.previous_price ? (
-            <p className="text-sm text-[var(--prakruti-grey-dark)]">Previous: ₹{intel.previous_price}</p>
-          ) : null}
-          {intel.msp ? (
-            <p className="text-sm">MSP: ₹{intel.msp} ({intel.msp_source}) · {intel.price_vs_msp}</p>
-          ) : null}
+          {intel.msp ? <p className="text-sm">MSP: ₹{intel.msp}</p> : null}
           <p className="mt-2 text-sm">{intel.summary}</p>
-          {intel.history_7d.length > 0 ? (
-            <div className="mt-4 flex items-end gap-1 h-24">
-              {intel.history_7d.map((price, i) => (
-                <div
-                  key={i}
-                  className="flex-1 rounded-t bg-[var(--prakruti-green)]/70"
-                  style={{ height: `${Math.min(100, (Number.parseFloat(price) / 100) * 15)}%` }}
-                  title={price}
-                />
-              ))}
-            </div>
-          ) : null}
-          {intel.last_updated ? (
-            <p className="mt-2 text-xs text-[var(--prakruti-grey-mid)]">
-              Updated {new Date(intel.last_updated).toLocaleString()}
-            </p>
-          ) : null}
+          <SourceLabel source={source} />
         </Card>
       ) : (
         <Card className="p-5">
-          <p className="text-sm">Market data unavailable — demo fallback.</p>
+          <p className="text-sm">Market data unavailable.</p>
           <SourceLabel source="demo" />
         </Card>
       )}
-
-      <Card className="p-5">
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold">AI Price Forecast</h3>
-          <Button size="sm" variant="secondary" disabled={forecastRefreshing} onClick={() => void refreshForecast()}>
-            {forecastRefreshing ? "Refreshing..." : "Refresh"}
-          </Button>
-        </div>
-        <p className="mt-2 text-sm text-[var(--prakruti-grey-dark)]">
-          {intel?.trend_7d
-            ? `7d trend: ${intel.trend_7d}. 30d: ${intel.trend_30d}.`
-            : "Estimated short-term range based on trend (demo/estimated)."}
-        </p>
-        <SourceLabel source={intel?.available ? "estimated" : "demo"} />
-      </Card>
     </div>
   );
 }

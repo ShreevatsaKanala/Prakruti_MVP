@@ -1,4 +1,4 @@
-export type ProductRole = "farmer" | "dealer";
+export type ProductRole = "farmer" | "dealer" | "marketplace";
 
 const ROLE_KEY = "prakruti_product_role";
 const DEALER_AUTH_KEY = "prakruti_dealer_demo_auth";
@@ -22,7 +22,7 @@ function removeStorage(key: string): void {
 
 export function getSelectedRole(): ProductRole | null {
   const role = readStorage(ROLE_KEY);
-  return role === "farmer" || role === "dealer" ? role : null;
+  return role === "farmer" || role === "dealer" || role === "marketplace" ? role : null;
 }
 
 export function setSelectedRole(role: ProductRole): void {

@@ -14,6 +14,10 @@ const ENTRY_PUBLIC_ROUTES = new Set(["/", "/language-selection", "/login"]);
 const ONBOARDING_ROUTES = new Set(["/onboarding"]);
 const DEALER_ENTRY_ROUTES = new Set(["/dealer/login", "/dealer/onboarding"]);
 
+function isMarketplaceRoute(pathname: string): boolean {
+  return pathname.startsWith("/marketplace") || pathname.startsWith("/my-marketplace");
+}
+
 function isDealerPortalRoute(pathname: string): boolean {
   if (pathname === "/dealer") return false;
   if (DEALER_ENTRY_ROUTES.has(pathname)) return false;
@@ -32,6 +36,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isEntry) {
     return <EntryShell showBack={pathname !== "/"} role={pathname.startsWith("/dealer") ? "dealer" : "platform"}>{children}</EntryShell>;
+  }
+
+  if (isMarketplaceRoute(pathname)) {
+    return <main className="min-h-screen bg-[var(--background)]">{children}</main>;
   }
 
   if (isOnboarding) {

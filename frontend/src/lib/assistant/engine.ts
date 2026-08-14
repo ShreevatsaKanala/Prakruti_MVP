@@ -28,10 +28,16 @@ export const SUGGESTED_PROMPTS = [
   "Should I irrigate today?",
   "Is rain expected this week?",
   "What is the current price of my crop?",
+  "Should I plant tomato?",
+  "What will tomato sell for at harvest?",
+  "Which crop is more profitable?",
+  "Should I lock in a forward price?",
+  "Who is buying my crop?",
   "Why did Prakruti recommend this crop?",
   "What inputs do I need?",
   "Where can I buy these inputs?",
   "What are the risks for my crop?",
+  "Should I sell now or wait?",
 ];
 
 function id(): string {
@@ -60,6 +66,58 @@ export function buildAssistantReply(prompt: string, ctx: AssistantContext): Assi
       demo: true,
       cardType: "weather",
       cardData: { summary: ctx.weatherSummary ?? "Weather data loading or unavailable." },
+    };
+  }
+
+  if (q.includes("plant") && (q.includes("tomato") || q.includes("crop"))) {
+    return {
+      id: id(),
+      role: "assistant",
+      text: `${name}tomato shows estimated harvest-window upside in Price Intelligence. Review forecast range, profitability, and risks before planting. Use Plant this to start the crop decision flow.`,
+      demo: true,
+      cardType: "recommendation",
+      cardData: { crop: "tomato", action: "Open Price Intelligence" },
+    };
+  }
+
+  if (q.includes("harvest") || q.includes("probably sell") || q.includes("forecast")) {
+    return {
+      id: id(),
+      role: "assistant",
+      text: `${name}harvest-window forecasts are in Price Intelligence — estimated from mandi data and crop duration, not live ML. Horizon depends on your crop stage.`,
+      demo: true,
+      cardType: "market",
+      cardData: { crop: ctx.marketCrop ?? crop, price: "See forecast at harvest" },
+    };
+  }
+
+  if (q.includes("profitable") || q.includes("more profitable")) {
+    return {
+      id: id(),
+      role: "assistant",
+      text: "Best opportunities for your farm ranks crops by estimated upside and margin. Compare tomato, groundnut, and maize in Price Intelligence.",
+      demo: true,
+      cardType: "recommendation",
+    };
+  }
+
+  if (q.includes("buying") || q.includes("buyer") || q.includes("who is buying")) {
+    return {
+      id: id(),
+      role: "assistant",
+      text: "Buyers appear in Contracts and Marketplace — forward buyers, dealers, and institutional buyers (demo listings).",
+      demo: true,
+    };
+  }
+
+  if (q.includes("sell now") || q.includes("wait")) {
+    return {
+      id: id(),
+      role: "assistant",
+      text: `${name}compare current mandi (live) vs estimated harvest price in Price Intelligence. Forward contracts may lock a premium — demo offers only.`,
+      demo: true,
+      cardType: "market",
+      cardData: { crop: ctx.marketCrop ?? crop, price: ctx.marketPrice ?? "Check Market tab" },
     };
   }
 

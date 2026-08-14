@@ -1,0 +1,104 @@
+import {
+  calcFee,
+  MARKETPLACE_CURRENT_FEE_RATE,
+  MARKETPLACE_FORWARD_FEE_RATE,
+} from "@/lib/constants";
+
+const KEYS = {
+  cart: "prakruti_marketplace_cart",
+  orders: "prakruti_marketplace_orders",
+  buyerProfile: "prakruti_marketplace_buyer",
+  farmerListings: "prakruti_farmer_listings",
+  watchlist: "prakruti_price_watchlist",
+} as const;
+
+export interface MarketplaceCartItem {
+  listingId: string;
+  title: string;
+  crop: string;
+  pricePerQuintal: number;
+  quantityQuintals: number;
+  listingType: "current" | "forward";
+}
+
+export interface MarketplaceOrder {
+  id: string;
+  items: MarketplaceCartItem[];
+  subtotal: number;
+  platformFee: number;
+  feeRate: number;
+  total: number;
+  createdAt: string;
+  status: "demo_confirmed";
+}
+
+export interface BuyerProfile {
+  type: "individual" | "business";
+  name: string;
+  businessType?: string;
+}
+
+function readJson<T>(key: string, fallback: T): T {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key: string, value: unknown): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(key, JSON.stringify(value));
+}
+
+export function getMarketplaceCart(): MarketplaceCartItem[] {
+  return readJson<MarketplaceCartItem[]>(KEYS.cart, []);
+}
+
+export function setMarketplaceCart(items: MarketplaceCartItem[]): void {
+  writeJson(KEYS.cart, items);
+}
+
+export function clearMarketplaceCart(): void {
+  if (typeof window !== "undefined") window.localStorage.removeItem(KEYS.cart);
+}
+
+export function calcMarketplaceTotals(items: MarketplaceCartItem[]): {
+  subtotal: number;
+  platformFee: number;
+  total: number;
+  feeRate: number;
+} {
+  const subtotal = items.reduce((s, i) => s + i.pricePerQuintal * i.quantityQuintals, 0);
+  const hasForward = items.some((i) => i.listingType === "forward");
+  const feeRate = hasForward ? MARKETPLACE_FORWARD_FEE_RATE : MARKETPLACE_CURRENT_FEE_RATE;
+  const platformFee = calcFee(subtotal, feeRate);
+  return { subtotal, platformFee, total: subtotal + platformFee, feeRate };
+}
+
+export function addMarketplaceOrder(order: MarketplaceOrder): void {
+  const orders = readJson<MarketplaceOrder[]>(KEYS.orders, []);
+  writeJson(KEYS.orders, [...orders, order]);
+}
+
+export function getMarketplaceOrders(): MarketplaceOrder[] {
+  return readJson<MarketplaceOrder[]>(KEYS.orders, []);
+}
+
+export function getBuyerProfile(): BuyerProfile | null {
+  return readJson<BuyerProfile | null>(KEYS.buyerProfile, null);
+}
+
+export function setBuyerProfile(profile: BuyerProfile): void {
+  writeJson(KEYS.buyerProfile, profile);
+}
+
+export function getPriceWatchlist(): string[] {
+  return readJson<string[]>(KEYS.watchlist, ["tomato", "onion", "groundnut"]);
+}
+
+export function setPriceWatchlist(crops: string[]): void {
+  writeJson(KEYS.watchlist, crops);
+}

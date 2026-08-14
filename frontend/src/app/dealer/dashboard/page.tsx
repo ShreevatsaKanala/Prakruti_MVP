@@ -5,6 +5,7 @@ import Link from "next/link";
 import { SourceLabel } from "@/components/farmer/source-label";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { DEMO_CROP_INTENT } from "@/lib/demo/intelligence-demo";
 import { DEALER_DEMO_METRICS } from "@/lib/demo/dealer-portal";
 
 export default function DealerDashboardPage() {
@@ -34,14 +35,43 @@ export default function DealerDashboardPage() {
         ))}
       </div>
 
+      <Card className="p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Farmer crop intent — your service area</h2>
+          <Link href="/dealer/procurement" className="text-sm font-semibold text-[var(--prakruti-brown)]">
+            Procurement intelligence →
+          </Link>
+        </div>
+        <div className="mt-4 space-y-3">
+          {DEMO_CROP_INTENT.filter((c) => c.crop !== "other").map((item) => (
+            <div key={item.crop} className="flex items-center gap-4">
+              <span className="w-24 text-sm font-semibold capitalize">{item.crop}</span>
+              <div className="flex-1 h-3 rounded-full bg-[var(--prakruti-grey)]">
+                <div className="h-3 rounded-full bg-[var(--prakruti-brown)]" style={{ width: `${item.percent}%` }} />
+              </div>
+              <span className="text-sm w-12 text-right">{item.percent}%</span>
+            </div>
+          ))}
+        </div>
+        <SourceLabel source="demo" />
+      </Card>
+
       <Card className="p-5 bg-[var(--prakruti-green-light)]/40">
-        <p className="font-semibold">AI price intelligence</p>
+        <p className="font-semibold">Price & procurement intelligence</p>
         <p className="mt-2 text-sm">
-          {m.farmersAtFungicideStage} farmers are at fungicide stage this week. Stock Mancozeb now.
+          {m.farmersAtFungicideStage} farmers are at fungicide stage. Tomato harvest concentration expected — review forecast before procurement.
         </p>
-        <Link href="/dealer/prices" className="mt-3 inline-block text-sm font-semibold text-[var(--prakruti-green)]">
-          View prices →
-        </Link>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <Link href="/dealer/prices" className="text-sm font-semibold text-[var(--prakruti-green)]">
+            Price intelligence →
+          </Link>
+          <Link href="/dealer/procurement" className="text-sm font-semibold text-[var(--prakruti-brown)]">
+            Stock this →
+          </Link>
+          <Link href="/marketplace" className="text-sm font-semibold text-[var(--prakruti-orange)]">
+            Marketplace →
+          </Link>
+        </div>
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2">

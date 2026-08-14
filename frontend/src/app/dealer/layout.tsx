@@ -10,6 +10,7 @@ import { clearDealerSession, clearSelectedRole } from "@/lib/entry-state";
 
 const nav = [
   { href: "/dealer/dashboard", label: "Dashboard" },
+  { href: "/dealer/procurement", label: "Crop demand" },
   { href: "/dealer/farmers", label: "My Farmers" },
   { href: "/dealer/inventory", label: "Inventory" },
   { href: "/dealer/prices", label: "AI Prices" },

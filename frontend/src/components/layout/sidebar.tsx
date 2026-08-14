@@ -13,6 +13,8 @@ export function Sidebar() {
   const links = [
     { href: "/dashboard", label: "Dashboard" },
     { href: "/market", label: t("market") },
+    { href: "/market/intelligence", label: "Price Intelligence" },
+    { href: "/marketplace", label: "Marketplace" },
     { href: "/season", label: t("season") },
     { href: "/recommendations", label: "Recommendations" },
     { href: "/dealers", label: t("dealers") },

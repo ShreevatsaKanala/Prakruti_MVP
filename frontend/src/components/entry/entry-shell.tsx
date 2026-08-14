@@ -11,11 +11,13 @@ export function EntryBrand({
   role = "platform",
 }: {
   compact?: boolean;
-  role?: "platform" | "farmer" | "dealer";
+  role?: "platform" | "farmer" | "dealer" | "marketplace";
 }) {
   const accent =
     role === "dealer"
       ? "from-[var(--prakruti-brown)]/20 via-[var(--prakruti-brown-light)] to-white"
+      : role === "marketplace"
+        ? "from-[var(--prakruti-orange)]/15 via-[var(--prakruti-orange-light)] to-white"
       : role === "farmer"
         ? "from-[var(--prakruti-green)]/15 via-[var(--prakruti-green-light)] to-white"
         : "from-[var(--prakruti-green)]/12 via-white to-[var(--prakruti-orange)]/8";
@@ -42,6 +44,9 @@ export function EntryBrand({
       ) : null}
       {role === "dealer" ? (
         <p className="mt-2 text-sm text-[var(--prakruti-brown)]">Dealer intelligence</p>
+      ) : null}
+      {role === "marketplace" ? (
+        <p className="mt-2 text-sm text-[var(--prakruti-orange)]">Agricultural marketplace</p>
       ) : null}
     </div>
   );
@@ -82,14 +87,15 @@ export function EntryShell({
   showBack = false,
 }: {
   children: React.ReactNode;
-  role?: "platform" | "farmer" | "dealer";
+  role?: "platform" | "farmer" | "dealer" | "marketplace";
   showBack?: boolean;
 }) {
   const pathname = usePathname();
   const storedRole = getSelectedRole();
   let visualRole = roleProp;
   if (pathname.startsWith("/dealer")) visualRole = "dealer";
-  else if (storedRole === "farmer" || storedRole === "dealer") visualRole = storedRole;
+  else if (pathname.startsWith("/marketplace") || pathname.startsWith("/my-marketplace")) visualRole = "marketplace";
+  else if (storedRole === "farmer" || storedRole === "dealer" || storedRole === "marketplace") visualRole = storedRole;
 
   const accentClass =
     visualRole === "dealer"
@@ -133,7 +139,7 @@ export function RoleCard({
   onSelect,
   selected,
 }: {
-  role: "farmer" | "dealer";
+  role: "farmer" | "dealer" | "marketplace";
   title: string;
   tagline: string;
   description: string;
@@ -141,6 +147,7 @@ export function RoleCard({
   selected?: boolean;
 }) {
   const isFarmer = role === "farmer";
+  const isMarketplace = role === "marketplace";
 
   return (
     <button
@@ -152,6 +159,8 @@ export function RoleCard({
         selected
           ? isFarmer
             ? "border-[var(--prakruti-green)] bg-gradient-to-br from-[var(--prakruti-green-light)] to-white"
+            : isMarketplace
+              ? "border-[var(--prakruti-orange)] bg-gradient-to-br from-[var(--prakruti-orange-light)] to-white"
             : "border-[var(--prakruti-brown)] bg-gradient-to-br from-[var(--prakruti-brown-light)] to-white"
           : "border-white/80 bg-white/70 backdrop-blur-sm",
       )}
@@ -159,7 +168,7 @@ export function RoleCard({
       <div
         className={cn(
           "absolute -right-8 -top-8 h-32 w-32 rounded-full blur-2xl transition-opacity",
-          isFarmer ? "bg-[var(--prakruti-green)]/15" : "bg-[var(--prakruti-brown)]/15",
+          isFarmer ? "bg-[var(--prakruti-green)]/15" : isMarketplace ? "bg-[var(--prakruti-orange)]/15" : "bg-[var(--prakruti-brown)]/15",
           "opacity-60 group-hover:opacity-100",
         )}
       />
@@ -167,7 +176,7 @@ export function RoleCard({
         <p
           className={cn(
             "text-xs font-bold uppercase tracking-[0.24em]",
-            isFarmer ? "text-[var(--prakruti-green)]" : "text-[var(--prakruti-brown)]",
+            isFarmer ? "text-[var(--prakruti-green)]" : isMarketplace ? "text-[var(--prakruti-orange)]" : "text-[var(--prakruti-brown)]",
           )}
         >
           {title}
@@ -177,7 +186,7 @@ export function RoleCard({
         <p
           className={cn(
             "mt-6 text-sm font-semibold",
-            isFarmer ? "text-[var(--prakruti-green)]" : "text-[var(--prakruti-brown)]",
+            isFarmer ? "text-[var(--prakruti-green)]" : isMarketplace ? "text-[var(--prakruti-orange)]" : "text-[var(--prakruti-brown)]",
           )}
         >
           Continue →
