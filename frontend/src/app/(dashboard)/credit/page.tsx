@@ -1,0 +1,275 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+import { useAuth } from "@/components/auth/auth-provider";
+import { SourceLabel } from "@/components/farmer/source-label";
+import { PageHeader } from "@/components/design-system/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { buildPriceForecast } from "@/lib/forecast/engine";
+import { type CreditLoanState } from "@/lib/prototype-state";
+
+const PARTNER_BANK = "Partner Bank";
+const LOAN_RATE = 4;
+const LOAN_LTV = 0.75;
+
+const DEMO_PLEDGES = [
+  { crop: "ragi", quantityQuintals: 20, warehouse: "Mysuru WDRA Warehouse", grade: "FAQ" },
+  { crop: "groundnut", quantityQuintals: 15, warehouse: "Mandya Central WHR", grade: "Grade A" },
+  { crop: "tur", quantityQuintals: 12, warehouse: "Hassan Agri Storage", grade: "FAQ" },
+];
+
+type Step = "select" | "enwr" | "kyc" | "bank" | "approving" | "active" | "repayment";
+
+function initialStepFromLoan(loan: CreditLoanState | null): Step {
+  if (loan?.status === "active") return "active";
+  if (loan?.status === "repaid") return "repayment";
+  return "select";
+}
+
+function mapLoanFromApi(loan: CreditLoanState | null): CreditLoanState | null {
+  if (!loan) return null;
+  return loan;
+}
+
+export default function CreditPage() {
+  const { api } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [loan, setLoan] = useState<CreditLoanState | null>(null);
+  const [step, setStep] = useState<Step>("select");
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [pan, setPan] = useState("");
+  const [aadhaar, setAadhaar] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [ifsc, setIfsc] = useState("HDFC0001234");
+
+  useEffect(() => {
+    let cancelled = false;
+    void api.getCreditLoan().then((res) => {
+      if (cancelled) return;
+      const loaded = mapLoanFromApi(res.loan as CreditLoanState | null);
+      setLoan(loaded);
+      setStep(initialStepFromLoan(loaded));
+      setLoading(false);
+    }).catch(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
+
+  const pledge = DEMO_PLEDGES[selectedIdx];
+  const forecast = useMemo(() => buildPriceForecast(pledge.crop, null), [pledge.crop]);
+  const mandiPrice = forecast.currentPrice;
+  const collateralValue = Math.round(mandiPrice * pledge.quantityQuintals);
+  const loanOffer = Math.round(collateralValue * LOAN_LTV);
+  const enwrNumber = `ENWR-KA-${pledge.crop.slice(0, 3).toUpperCase()}-DEMO001`;
+
+  async function persistLoan(next: CreditLoanState | null) {
+    const res = await api.upsertCreditLoan(next);
+    const loaded = mapLoanFromApi(res.loan as CreditLoanState | null);
+    setLoan(loaded);
+    return loaded;
+  }
+
+  useEffect(() => {
+    if (step !== "approving") return;
+    const timer = window.setTimeout(() => {
+      const active: CreditLoanState = {
+        id: `LN-${Date.now().toString(36).toUpperCase()}`,
+        crop: pledge.crop,
+        quantityQuintals: pledge.quantityQuintals,
+        mandiPricePerQuintal: mandiPrice,
+        loanAmount: loanOffer,
+        ratePercent: LOAN_RATE,
+        enwrNumber,
+        status: "active",
+        disbursedAt: new Date().toISOString(),
+        partnerBank: PARTNER_BANK,
+      };
+      void persistLoan(active).then(() => setStep("active"));
+    }, 2800);
+    return () => window.clearTimeout(timer);
+  }, [step, pledge, mandiPrice, loanOffer, enwrNumber]);
+
+  function startApplication() {
+    setStep("enwr");
+  }
+
+  async function repayLoan() {
+    if (!loan) return;
+    const repaid = { ...loan, status: "repaid" as const };
+    await persistLoan(repaid);
+    setStep("repayment");
+  }
+
+  if (loading) return <Spinner />;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6 animate-fade-up">
+      <PageHeader
+        eyebrow="Finance"
+        title="Warehouse pledge loan"
+        subtitle={`Pledge stored produce via e-NWR and access working capital from ${PARTNER_BANK}.`}
+        meta={<SourceLabel source="demo" />}
+      />
+
+      {step === "select" ? (
+        <Card className="space-y-4 p-5">
+          <h2 className="font-semibold">Select pledged stock</h2>
+          <p className="text-sm text-[var(--prakruti-grey-dark)]">
+            Loan offer is 75% of current mandi value at {LOAN_RATE}% indicative annual rate.
+          </p>
+          <div className="space-y-3">
+            {DEMO_PLEDGES.map((p, idx) => {
+              const fc = buildPriceForecast(p.crop, null);
+              const value = Math.round(fc.currentPrice * p.quantityQuintals);
+              const offer = Math.round(value * LOAN_LTV);
+              return (
+                <button
+                  key={p.crop + p.warehouse}
+                  type="button"
+                  onClick={() => setSelectedIdx(idx)}
+                  className={`w-full rounded-xl border p-4 text-left transition ${
+                    selectedIdx === idx
+                      ? "border-[var(--prakruti-green)] bg-[var(--prakruti-green-light)]/30"
+                      : "border-[var(--prakruti-grey)] hover:border-[var(--prakruti-green)]/40"
+                  }`}
+                >
+                  <div className="flex justify-between gap-2">
+                    <p className="font-semibold capitalize">{p.crop}</p>
+                    <Badge tone="green" className="normal-case tracking-normal">₹{offer.toLocaleString("en-IN")} offer</Badge>
+                  </div>
+                  <p className="mt-1 text-sm text-[var(--prakruti-grey-mid)]">
+                    {p.quantityQuintals} q · {p.warehouse} · {p.grade}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--prakruti-grey-mid)]">
+                    Mandi ₹{fc.currentPrice.toLocaleString("en-IN")}/q · Collateral ₹{value.toLocaleString("en-IN")}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+          <Button className="w-full" onClick={startApplication}>Continue with selected pledge</Button>
+        </Card>
+      ) : null}
+
+      {step === "enwr" ? (
+        <Card className="space-y-4 p-5">
+          <h2 className="font-semibold">Electronic Warehouse Receipt (e-NWR)</h2>
+          <div className="rounded-xl border-2 border-[var(--prakruti-brown)]/30 bg-[var(--prakruti-brown-light)]/30 p-5 font-mono text-sm">
+            <div className="flex justify-between border-b border-[var(--prakruti-brown)]/20 pb-3">
+              <span className="text-xs uppercase tracking-widest text-[var(--prakruti-grey-mid)]">WDRA e-NWR</span>
+              <Badge tone="brown" className="normal-case tracking-normal">Pledged</Badge>
+            </div>
+            <p className="mt-4 text-lg font-bold">{enwrNumber}</p>
+            <dl className="mt-4 grid gap-2 sm:grid-cols-2">
+              <div><dt className="text-xs text-[var(--prakruti-grey-mid)]">Commodity</dt><dd className="capitalize">{pledge.crop}</dd></div>
+              <div><dt className="text-xs text-[var(--prakruti-grey-mid)]">Quantity</dt><dd>{pledge.quantityQuintals} quintals</dd></div>
+              <div><dt className="text-xs text-[var(--prakruti-grey-mid)]">Warehouse</dt><dd>{pledge.warehouse}</dd></div>
+              <div><dt className="text-xs text-[var(--prakruti-grey-mid)]">Grade</dt><dd>{pledge.grade}</dd></div>
+              <div><dt className="text-xs text-[var(--prakruti-grey-mid)]">Mandi reference</dt><dd>₹{mandiPrice.toLocaleString("en-IN")}/q</dd></div>
+              <div><dt className="text-xs text-[var(--prakruti-grey-mid)]">Collateral value</dt><dd>₹{collateralValue.toLocaleString("en-IN")}</dd></div>
+            </dl>
+          </div>
+          <Card className="bg-[var(--prakruti-green-light)]/30 p-4">
+            <p className="text-sm font-semibold">{PARTNER_BANK} loan offer</p>
+            <p className="mt-1 text-3xl font-bold text-[var(--prakruti-green)]">₹{loanOffer.toLocaleString("en-IN")}</p>
+            <p className="mt-1 text-sm text-[var(--prakruti-grey-mid)]">
+              {LOAN_LTV * 100}% of collateral · {LOAN_RATE}% p.a. indicative · Tenure 90 days (demo)
+            </p>
+          </Card>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setStep("select")}>Back</Button>
+            <Button onClick={() => setStep("kyc")}>Proceed to KYC</Button>
+          </div>
+        </Card>
+      ) : null}
+
+      {step === "kyc" ? (
+        <Card className="space-y-4 p-5">
+          <h2 className="font-semibold">KYC verification</h2>
+          <p className="text-sm text-[var(--prakruti-grey-dark)]">Cosmetic fields only — not submitted to any backend.</p>
+          <Input placeholder="PAN (e.g. ABCDE1234F)" value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} />
+          <Input placeholder="Aadhaar last 4 digits" value={aadhaar} onChange={(e) => setAadhaar(e.target.value)} maxLength={4} />
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setStep("enwr")}>Back</Button>
+            <Button disabled={pan.length < 10 || aadhaar.length < 4} onClick={() => setStep("bank")}>
+              Verify & continue
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
+      {step === "bank" ? (
+        <Card className="space-y-4 p-5">
+          <h2 className="font-semibold">Disbursement account</h2>
+          <p className="text-sm text-[var(--prakruti-grey-dark)]">Funds will be credited to your account via {PARTNER_BANK} (simulated).</p>
+          <Input placeholder="Account number" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
+          <Input placeholder="IFSC code" value={ifsc} onChange={(e) => setIfsc(e.target.value.toUpperCase())} />
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setStep("kyc")}>Back</Button>
+            <Button disabled={accountNumber.length < 8} onClick={() => setStep("approving")}>
+              Submit application
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
+      {step === "approving" ? (
+        <Card className="p-10 text-center">
+          <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-[var(--prakruti-grey)] border-t-[var(--prakruti-green)]" />
+          <p className="mt-6 font-semibold">{PARTNER_BANK} is reviewing your pledge</p>
+          <p className="mt-2 text-sm text-[var(--prakruti-grey-mid)]">Verifying e-NWR and mandi reference price…</p>
+        </Card>
+      ) : null}
+
+      {step === "active" && loan ? (
+        <Card className="space-y-4 p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold">Loan disbursed</h2>
+            <Badge tone="green" className="normal-case tracking-normal">Active</Badge>
+          </div>
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div><dt className="text-[var(--prakruti-grey-mid)]">Loan ID</dt><dd className="font-mono">{loan.id}</dd></div>
+            <div><dt className="text-[var(--prakruti-grey-mid)]">Lender</dt><dd>{loan.partnerBank}</dd></div>
+            <div><dt className="text-[var(--prakruti-grey-mid)]">Amount</dt><dd className="text-lg font-bold">₹{loan.loanAmount.toLocaleString("en-IN")}</dd></div>
+            <div><dt className="text-[var(--prakruti-grey-mid)]">Rate</dt><dd>{loan.ratePercent}% p.a.</dd></div>
+            <div><dt className="text-[var(--prakruti-grey-mid)]">e-NWR</dt><dd className="font-mono text-xs">{loan.enwrNumber}</dd></div>
+            <div><dt className="text-[var(--prakruti-grey-mid)]">Disbursed</dt><dd>{loan.disbursedAt ? new Date(loan.disbursedAt).toLocaleDateString("en-IN") : "—"}</dd></div>
+          </dl>
+          <p className="text-sm text-[var(--prakruti-grey-dark)]">
+            Interest due (90 days demo): ₹{Math.round(loan.loanAmount * (loan.ratePercent / 100) * (90 / 365)).toLocaleString("en-IN")}
+          </p>
+          <Button onClick={() => void repayLoan()}>Repay loan (demo)</Button>
+          <SourceLabel source="demo" />
+        </Card>
+      ) : null}
+
+      {step === "repayment" && loan ? (
+        <Card className="space-y-4 p-5 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--prakruti-green-light)] text-2xl">
+            ✓
+          </div>
+          <h2 className="text-xl font-bold text-[var(--prakruti-green)]">Loan repaid</h2>
+          <p className="text-sm text-[var(--prakruti-grey-dark)]">
+            e-NWR {loan.enwrNumber} released from pledge. Your {loan.quantityQuintals} q {loan.crop} stock is free to withdraw.
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              void persistLoan(null).then(() => setStep("select"));
+            }}
+          >
+            Apply for another loan
+          </Button>
+        </Card>
+      ) : null}
+    </div>
+  );
+}

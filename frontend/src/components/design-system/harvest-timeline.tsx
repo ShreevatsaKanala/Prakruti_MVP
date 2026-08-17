@@ -1,22 +1,18 @@
 import { cn } from "@/utils/cn";
 
-type HarvestTimelineProps = {
-  horizonDays: number;
-  harvestWindowStartDays: number;
-  harvestWindowEndDays: number;
-  forecastPrice: number;
-  currentPrice: number;
-  className?: string;
-};
-
 export function HarvestTimeline({
   horizonDays,
   forecastPrice,
   currentPrice,
   className,
-}: Omit<HarvestTimelineProps, "harvestWindowStartDays" | "harvestWindowEndDays">) {
+}: {
+  horizonDays: number;
+  forecastPrice: number;
+  currentPrice?: number;
+  className?: string;
+}) {
   const markers = [
-    { label: "Today", days: 0, price: currentPrice },
+    { label: "Today", days: 0, price: currentPrice ?? null },
     { label: "30d", days: 30, price: null },
     { label: "60d", days: 60, price: null },
     { label: "90d", days: 90, price: null },

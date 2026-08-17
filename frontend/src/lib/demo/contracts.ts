@@ -1,3 +1,5 @@
+import { getListingById, type MarketplaceListing } from "@/lib/marketplace/listings";
+
 export interface ForwardOpportunity {
   id: string;
   crop: string;
@@ -58,8 +60,32 @@ export const DEMO_OPPORTUNITIES: ForwardOpportunity[] = [
   },
 ];
 
+function forwardListingToOpportunity(listing: MarketplaceListing): ForwardOpportunity {
+  const delivery = listing.harvestOrDelivery;
+  const dash = delivery.includes("–") ? "–" : "-";
+  const parts = delivery.split(dash);
+  return {
+    id: listing.id,
+    crop: listing.crop,
+    buyer: listing.seller,
+    quantityQuintals: listing.quantityQuintals,
+    offeredPricePerQuintal: listing.pricePerQuintal,
+    currentMandiPrice: listing.forecastLow ?? Math.round(listing.pricePerQuintal * 0.95),
+    deliveryStart: parts[0]?.trim() ?? delivery,
+    deliveryEnd: parts[1]?.trim() ?? delivery,
+    weatherRisk: "See marketplace listing (demo)",
+    marketTrend: "Listed on marketplace (demo)",
+    status: "open",
+    source: "demo",
+  };
+}
+
 export function getOpportunityById(id: string): ForwardOpportunity | undefined {
-  return DEMO_OPPORTUNITIES.find((o) => o.id === id);
+  const demo = DEMO_OPPORTUNITIES.find((o) => o.id === id);
+  if (demo) return demo;
+  const listing = getListingById(id);
+  if (listing?.listingType === "forward") return forwardListingToOpportunity(listing);
+  return undefined;
 }
 
 export function premiumPercent(offer: number, mandi: number): string {
@@ -70,4 +96,11 @@ export function premiumPercent(offer: number, mandi: number): string {
 
 export function estimatedValue(offer: number, qty: number): number {
   return Math.round(offer * qty);
+}
+
+/** Contracts at or above this quantity enter pending-review before acceptance. */
+export const LARGE_CONTRACT_QUINTAL_THRESHOLD = 20;
+
+export function isLargeContract(quantityQuintals: number): boolean {
+  return quantityQuintals >= LARGE_CONTRACT_QUINTAL_THRESHOLD;
 }

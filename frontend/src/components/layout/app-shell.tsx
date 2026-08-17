@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { AuthGate } from "@/components/auth/auth-gate";
 import { OnboardingGate } from "@/components/auth/onboarding-gate";
 import { EntryShell } from "@/components/entry/entry-shell";
+import { AnkurFab } from "@/components/layout/ankur-fab";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { MobileNav } from "@/components/layout/mobile-nav";
@@ -73,6 +74,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <MobileNav />
+          <AnkurFab />
         </div>
       </OnboardingGate>
     </AuthGate>

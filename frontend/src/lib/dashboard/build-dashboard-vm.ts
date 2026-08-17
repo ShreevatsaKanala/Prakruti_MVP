@@ -8,6 +8,7 @@ import type {
   WeatherIntelligence,
 } from "@/lib/api";
 import { DEMO_CROP_DEFAULTS, demoMarketHistory, demoWeatherForecast } from "@/lib/dashboard/demo-data";
+import { confidenceToPercent } from "@/lib/format-percent";
 import type {
   AlertVM,
   DashboardViewModel,
@@ -264,7 +265,9 @@ function buildProfitability(
   const inputCost = defaults.inputCost * areaAcres;
   const otherCosts = Math.round(inputCost * 0.35);
   const profit = gross - inputCost - otherCosts;
-  const confidence = recommendation ? parseNum(recommendation.confidence.replace("%", "")) ?? 78 : 72;
+  const confidence = recommendation
+    ? confidenceToPercent(recommendation.confidence, 78)
+    : 72;
 
   return {
     source: recommendation?.top_crops[0] ? (source === "live" ? "estimated" : source) : "demo",

@@ -12,6 +12,7 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 RESOURCE_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
+DATA_GOV_IN_HEADERS = {"User-Agent": "curl/8.0"}
 ALIASES = {"paddy": ["Paddy", "Rice"], "maize": ["Maize"], "cotton": ["Cotton"], "groundnut": ["Groundnut"], "millet": ["Jowar", "Bajra", "Ragi"], "pulses": ["Arhar (Tur/Red Gram)", "Moong(Green Gram)", "Urad"], "vegetables": ["Tomato", "Potato", "Onion"]}
 
 
@@ -73,9 +74,9 @@ class DataGovInMarketProvider:
 
     def _get(self, params: dict[str, object]) -> httpx.Response:
         if self.client is not None:
-            return self.client.get(RESOURCE_URL, params=params)
+            return self.client.get(RESOURCE_URL, params=params, headers=DATA_GOV_IN_HEADERS)
         with httpx.Client(timeout=settings.provider_http_timeout_seconds) as client:
-            return client.get(RESOURCE_URL, params=params)
+            return client.get(RESOURCE_URL, params=params, headers=DATA_GOV_IN_HEADERS)
 
     @staticmethod
     def _decimal(value) -> Decimal | None:

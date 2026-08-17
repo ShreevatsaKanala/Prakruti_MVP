@@ -14,3 +14,14 @@ export const MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
   { id: "fibres", name: "Fibres", crops: ["cotton", "jute"] },
   { id: "organic", name: "Organic / Specialty", crops: ["organic tomato", "specialty ragi"] },
 ];
+
+export function getCategoryIdForCrop(crop: string): string {
+  const key = crop.toLowerCase();
+  for (const cat of MARKETPLACE_CATEGORIES) {
+    if (cat.crops.some((c) => c.toLowerCase() === key)) return cat.id;
+  }
+  if (key === "green gram" || key === "black gram") return "pulses";
+  if (key === "sugarcane" || key === "arecanut" || key === "coconut") return "organic";
+  if (key === "castor") return "oilseeds";
+  return "organic";
+}

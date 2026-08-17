@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { MarketContext, Recommendation, WeatherContext } from "@/lib/api";
+import { formatConfidencePercent } from "@/lib/format-percent";
 
 const rankStyles = ["bg-[var(--prakruti-green)]", "bg-[var(--prakruti-orange)]", "bg-[var(--prakruti-grey-mid)]"];
 
@@ -26,7 +27,7 @@ export function RecommendationCard({
             {new Date(recommendation.generated_at).toLocaleString()}
           </p>
         </div>
-        <Badge tone="green">Confidence {recommendation.confidence}</Badge>
+        <Badge tone="green">Confidence {formatConfidencePercent(recommendation.confidence)}</Badge>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         {recommendation.top_crops.map((crop, index) => (
@@ -78,7 +79,7 @@ export function RecommendationDetail({ recommendation }: { recommendation: Recom
               {new Date(recommendation.generated_at).toLocaleString()}
             </p>
           </div>
-          <Badge tone="green">Confidence {recommendation.confidence}</Badge>
+          <Badge tone="green">Confidence {formatConfidencePercent(recommendation.confidence)}</Badge>
         </div>
         <p className="mt-4 text-sm leading-6 text-[var(--prakruti-grey-dark)]">{recommendation.notes}</p>
       </Card>

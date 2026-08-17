@@ -1,0 +1,15 @@
+from __future__ import annotations
+
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    farm_id: UUID | None = None
+
+
+class ChatResponse(BaseModel):
+    text: str
+    source: str = Field(description="llm or template")

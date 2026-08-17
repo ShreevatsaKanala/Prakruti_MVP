@@ -19,9 +19,9 @@ export function MobileNav() {
 
   const links = [
     { href: "/dashboard", label: t("home"), Icon: IconHome },
+    { href: "/chat", label: t("chat"), Icon: IconMessage },
     { href: "/market/intelligence", label: "Intel", Icon: IconTrendingUp },
     { href: "/season", label: t("season"), Icon: IconSprout },
-    { href: "/chat", label: t("chat"), Icon: IconMessage },
     { href: "/profile", label: t("profile"), Icon: IconUser },
   ];
 
@@ -36,9 +36,7 @@ export function MobileNav() {
               href={link.href}
               className={cn(
                 "flex flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[10px] font-semibold transition min-w-[3.5rem]",
-                isActive
-                  ? "text-[var(--prakruti-green)]"
-                  : "text-[var(--prakruti-grey-mid)]",
+                isActive ? "text-[var(--prakruti-green)]" : "text-[var(--prakruti-grey-mid)]",
               )}
             >
               <link.Icon size={20} className={isActive ? "text-[var(--prakruti-green)]" : ""} />

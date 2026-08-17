@@ -1,6 +1,5 @@
-import { DataSourceBadge } from "@/components/dashboard/data-source-badge";
-import type { DataSource } from "@/lib/dashboard/types";
-
-export function SourceLabel({ source }: { source: "live" | "demo" | "estimated" }) {
-  return <DataSourceBadge source={source as DataSource} />;
+/** Source labels removed from product UI (Phase 1) — data contracts preserved. */
+export function SourceLabel(props: { source: "live" | "demo" | "estimated" }) {
+  void props;
+  return null;
 }

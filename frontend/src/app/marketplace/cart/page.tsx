@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 
 import { SourceLabel } from "@/components/farmer/source-label";
+import { ForwardContractTooltip } from "@/components/marketplace/forward-contract-tooltip";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { calcMarketplaceTotals, getMarketplaceCart } from "@/lib/marketplace/state";
@@ -24,7 +25,10 @@ export default function MarketplaceCartPage() {
             <Card key={`${item.listingId}-${i}`} className="p-4 flex justify-between">
               <div>
                 <p className="font-semibold">{item.title}</p>
-                <p className="text-sm">{item.quantityQuintals} q · {item.listingType}</p>
+                <p className="text-sm flex items-center gap-1">
+                  {item.quantityQuintals} q · {item.listingType}
+                  {item.listingType === "forward" ? <ForwardContractTooltip /> : null}
+                </p>
               </div>
               <p className="font-bold">₹{(item.pricePerQuintal * item.quantityQuintals).toLocaleString("en-IN")}</p>
             </Card>

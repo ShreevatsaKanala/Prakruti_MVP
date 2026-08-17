@@ -9,6 +9,16 @@ const KEYS = {
   dealerOffers: "prakruti_dealer_offers",
 } as const;
 
+export type SubscriptionTier = "free" | "pro";
+
+export interface DiagnosisReport {
+  id: string;
+  farmName: string;
+  issue: string;
+  observation: string;
+  createdAt: string;
+}
+
 export interface CartItem {
   productId: string;
   name: string;
@@ -45,10 +55,34 @@ export interface DemoOrder {
   createdAt: string;
 }
 
+export type ContractStatus =
+  | "interest_submitted"
+  | "pending_review"
+  | "accepted"
+  | "pending_confirmation";
+
 export interface ContractInterest {
   opportunityId: string;
-  status: "interest_submitted" | "pending_confirmation";
+  status: ContractStatus;
   submittedAt: string;
+  resolvedAt?: string;
+  agreedPricePerQuintal?: number;
+  advancePaymentPaid?: boolean;
+  advancePaymentAmount?: number;
+  advancePaymentRef?: string;
+}
+
+export interface CreditLoanState {
+  id: string;
+  crop: string;
+  quantityQuintals: number;
+  mandiPricePerQuintal: number;
+  loanAmount: number;
+  ratePercent: number;
+  enwrNumber: string;
+  status: "draft" | "kyc" | "bank" | "approving" | "active" | "repaid";
+  disbursedAt?: string;
+  partnerBank: string;
 }
 
 export interface DealerOffer {
@@ -124,13 +158,36 @@ export function getContractInterests(): ContractInterest[] {
   return readJson<ContractInterest[]>(KEYS.contractInterests, []);
 }
 
-export function addContractInterest(opportunityId: string): void {
+export function getContractInterest(opportunityId: string): ContractInterest | undefined {
+  return getContractInterests().find((i) => i.opportunityId === opportunityId);
+}
+
+export function addContractInterest(
+  opportunityId: string,
+  options?: { large?: boolean; agreedPricePerQuintal?: number },
+): void {
   const existing = getContractInterests();
   if (existing.some((i) => i.opportunityId === opportunityId)) return;
+  const status: ContractStatus = options?.large ? "pending_review" : "interest_submitted";
   writeJson(KEYS.contractInterests, [
     ...existing,
-    { opportunityId, status: "interest_submitted", submittedAt: new Date().toISOString() },
+    {
+      opportunityId,
+      status,
+      submittedAt: new Date().toISOString(),
+      agreedPricePerQuintal: options?.agreedPricePerQuintal,
+    },
   ]);
+}
+
+export function updateContractInterest(
+  opportunityId: string,
+  patch: Partial<ContractInterest>,
+): void {
+  const next = getContractInterests().map((i) =>
+    i.opportunityId === opportunityId ? { ...i, ...patch } : i,
+  );
+  writeJson(KEYS.contractInterests, next);
 }
 
 export function getDealerOffers(): DealerOffer[] {
@@ -139,4 +196,9 @@ export function getDealerOffers(): DealerOffer[] {
 
 export function addDealerOffer(offer: DealerOffer): void {
   writeJson(KEYS.dealerOffers, [...getDealerOffers(), offer]);
+}
+
+export function isUncertainDiagnosis(issue: string): boolean {
+  const lower = issue.toLowerCase();
+  return lower.includes("stress") || lower.includes("inspection") || lower.includes("uncertain");
 }

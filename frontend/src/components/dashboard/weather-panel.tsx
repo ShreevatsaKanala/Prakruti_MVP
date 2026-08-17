@@ -1,11 +1,10 @@
-import { ForecastBars, MiniLineChart } from "@/components/dashboard/charts";
+import { ForecastBars } from "@/components/dashboard/charts";
+import { WeatherWeekChart } from "@/components/dashboard/weather-week-chart";
 import { DataSourceBadge } from "@/components/dashboard/data-source-badge";
 import { Card } from "@/components/ui/card";
 import type { WeatherIntelligenceVM } from "@/lib/dashboard/types";
 
 export function WeatherPanel({ weather }: { weather: WeatherIntelligenceVM }) {
-  const temps = weather.forecast.map((d) => d.high);
-
   return (
     <Card elevated className="p-5" id="weather-intelligence">
       <div className="flex items-start justify-between gap-3">
@@ -40,7 +39,7 @@ export function WeatherPanel({ weather }: { weather: WeatherIntelligenceVM }) {
       <div className="mt-5">
         <p className="text-sm font-semibold text-[var(--foreground)]">7-day forecast</p>
         <div className="mt-3">
-          <MiniLineChart data={temps} accent="var(--prakruti-green)" />
+          <WeatherWeekChart forecast={weather.forecast} />
         </div>
         <div className="mt-3">
           <ForecastBars forecast={weather.forecast} />

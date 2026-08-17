@@ -1,5 +1,6 @@
 import { DataSourceBadge } from "@/components/dashboard/data-source-badge";
 import { Card } from "@/components/ui/card";
+import { formatConfidencePercent } from "@/lib/format-percent";
 import { formatInr } from "@/lib/dashboard/build-dashboard-vm";
 import type { ProfitabilityVM } from "@/lib/dashboard/types";
 
@@ -22,20 +23,11 @@ export function ProfitabilityPanel({ profitability }: { profitability: Profitabi
         <ProfitBlock label="Estimated profit" value={formatInr(profitability.estimatedProfit)} accent />
       </div>
 
-      <div className="border-t border-[var(--prakruti-grey)] px-5 py-4">
-        <p className="text-sm text-[var(--prakruti-grey-dark)]">
-          {profitability.estimatedYield} × {profitability.sellingPrice} = {formatInr(profitability.grossRevenue)}
-        </p>
-        <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">
-          minus {formatInr(profitability.inputCost)} input + {formatInr(profitability.otherCosts)} other costs
-        </p>
-      </div>
-
       <dl className="grid gap-3 border-t border-[var(--prakruti-grey)] p-5 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Profit / acre" value={formatInr(profitability.profitPerAcre)} />
         <Field label="Total farm profit" value={formatInr(profitability.totalFarmProfit)} />
         <Field label="Break-even price" value={`${formatInr(profitability.breakEvenPrice)}/qtl`} />
-        <Field label="Confidence" value={`${profitability.confidence}%`} />
+        <Field label="Confidence" value={formatConfidencePercent(profitability.confidence)} />
         <Field label="Price sensitivity" value={profitability.priceSensitivity} />
         <Field label="Yield sensitivity" value={profitability.yieldSensitivity} />
       </dl>

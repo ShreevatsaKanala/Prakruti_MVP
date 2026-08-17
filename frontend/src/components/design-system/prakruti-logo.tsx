@@ -62,7 +62,11 @@ export function PrakrutiLogo({
       </div>
       {showWordmark ? (
         <div>
-          <p className={cn("font-bold leading-tight text-[var(--foreground)]", text)}>Prakruti</p>
+          <p className={cn("font-bold leading-tight", text)}>
+            <span className="bg-gradient-to-r from-[var(--prakruti-green)] via-[var(--prakruti-green-mid)] to-[var(--prakruti-orange)] bg-clip-text text-transparent">
+              Prakruti
+            </span>
+          </p>
           <p className={cn("text-[10px] font-semibold uppercase tracking-[0.18em]", accent)}>
             {variant === "dealer" ? "Dealer" : variant === "marketplace" ? "Marketplace" : "Intelligence"}
           </p>

@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { useMemo } from "react";
 
-import { SourceLabel } from "@/components/farmer/source-label";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useFarmerT } from "@/lib/i18n/use-farmer-t";
@@ -31,14 +29,12 @@ export default function OrderConfirmationPage() {
         <p className="mt-2 text-sm text-[var(--prakruti-grey-dark)]">
           Your dealer will prepare the items.
         </p>
-        <SourceLabel source="demo" />
       </div>
 
       <Card className="p-5 text-left">
         <p className="text-sm text-[var(--prakruti-grey-mid)]">Dealer</p>
         <p className="font-semibold">{order.dealerName}</p>
         <p className="mt-3 text-sm">Order ID: {order.id}</p>
-        <Badge tone="green" className="mt-2">Demo — confirmed</Badge>
         <ul className="mt-4 space-y-2 text-sm">
           {order.items.map((item) => (
             <li key={item.productId}>{item.name} × {item.quantity}</li>

@@ -2,143 +2,223 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { AdvancePaymentPanel } from "@/components/contracts/advance-payment-panel";
+import {
+  ContractForecastReference,
+  useContractForecast,
+} from "@/components/contracts/contract-forecast-reference";
+import { ContractStatusBadge } from "@/components/contracts/contract-status-badge";
 import { SourceLabel } from "@/components/farmer/source-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
-  getOpportunityById,
   estimatedValue,
+  getOpportunityById,
+  isLargeContract,
   premiumPercent,
 } from "@/lib/demo/contracts";
-import { useFarmerT } from "@/lib/i18n/use-farmer-t";
-import { addContractInterest, getContractInterests } from "@/lib/prototype-state";
+import {
+  getContractInterest,
+  updateContractInterest,
+  type ContractInterest,
+} from "@/lib/prototype-state";
+
+const REVIEW_RESOLVE_MS = 5000;
 
 export default function ContractDetailPage() {
   const params = useParams<{ id: string }>();
-  const t = useFarmerT();
   const opp = getOpportunityById(params.id);
-  const [submitted, setSubmitted] = useState(() =>
-    getContractInterests().some((i) => i.opportunityId === params.id),
+  const [interest, setInterest] = useState<ContractInterest | undefined>(() =>
+    getContractInterest(params.id),
   );
-  const [showFinance, setShowFinance] = useState(false);
-  const [farmerAsk, setFarmerAsk] = useState(opp?.offeredPricePerQuintal ?? 3400);
-  const [buyerBid, setBuyerBid] = useState(3180);
-  const [accepted, setAccepted] = useState(false);
+
+  const forecast = useContractForecast(opp?.crop ?? "tomato");
+  const agreedPrice = interest?.agreedPricePerQuintal ?? opp?.offeredPricePerQuintal ?? forecast.forecastPrice;
+
+  useEffect(() => {
+    if (!interest || interest.status !== "pending_review") return;
+    const timer = window.setTimeout(() => {
+      updateContractInterest(params.id, {
+        status: "accepted",
+        resolvedAt: new Date().toISOString(),
+        agreedPricePerQuintal: agreedPrice,
+      });
+      setInterest(getContractInterest(params.id));
+    }, REVIEW_RESOLVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [interest?.status, params.id, agreedPrice]);
+
+  useEffect(() => {
+    if (!interest || interest.status !== "interest_submitted") return;
+    if (isLargeContract(opp?.quantityQuintals ?? 0)) return;
+    const timer = window.setTimeout(() => {
+      updateContractInterest(params.id, {
+        status: "accepted",
+        resolvedAt: new Date().toISOString(),
+        agreedPricePerQuintal: agreedPrice,
+      });
+      setInterest(getContractInterest(params.id));
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [interest?.status, params.id, agreedPrice, opp?.quantityQuintals]);
 
   if (!opp) {
     return (
       <Card className="p-6">
-        <p>Opportunity not found.</p>
-        <Link href="/contracts"><Button className="mt-4">Back</Button></Link>
+        <p>Contract not found.</p>
+        <Link href="/contracts"><Button className="mt-4">Back to contracts</Button></Link>
       </Card>
     );
   }
 
-  const forecastLow = Math.round(opp.currentMandiPrice * 1.07);
-  const forecastHigh = Math.round(opp.currentMandiPrice * 1.28);
-  const suggestedLow = Math.round((forecastLow + buyerBid) / 2);
-  const suggestedHigh = Math.round((forecastHigh + farmerAsk) / 2 * 0.95);
-
-  function expressInterest() {
-    if (!opp) return;
-    addContractInterest(opp.id);
-    setSubmitted(true);
+  if (!interest) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <Link href="/contracts" className="text-sm text-[var(--prakruti-green)]">← Contracts</Link>
+        <Card className="p-6 text-center">
+          <p className="font-semibold">No tracking record for this contract</p>
+          <p className="mt-2 text-sm text-[var(--prakruti-grey-dark)]">
+            Express interest from the marketplace to track this forward opportunity here.
+          </p>
+          <Link href="/marketplace" className="mt-4 inline-block">
+            <Button>Go to marketplace</Button>
+          </Link>
+        </Card>
+      </div>
+    );
   }
 
-  function acceptOffer() {
-    setAccepted(true);
-    setShowFinance(true);
-  }
+  const large = isLargeContract(opp.quantityQuintals);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6 animate-fade-up">
       <Link href="/contracts" className="text-sm text-[var(--prakruti-green)]">← Contracts</Link>
       <header>
-        <h1 className="text-2xl font-bold capitalize">{opp.crop} forward opportunity</h1>
-        <p className="flex items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-bold capitalize">{opp.crop} forward contract</h1>
+          <ContractStatusBadge status={interest.status} />
+          {large ? <Badge tone="orange" className="normal-case tracking-normal">Large contract</Badge> : null}
+        </div>
+        <p className="mt-1 flex items-center gap-2 text-sm">
           Buyer: {opp.buyer} <SourceLabel source="demo" />
         </p>
       </header>
 
-      <Card className="p-5 space-y-4">
-        <h2 className="font-semibold">Forecast range</h2>
-        <div className="flex items-center justify-between text-sm font-mono">
-          <span>₹{forecastLow}</span>
-          <div className="mx-4 h-2 flex-1 rounded-full bg-gradient-to-r from-[var(--prakruti-green)] to-[var(--prakruti-orange)]" />
-          <span>₹{forecastHigh}</span>
-        </div>
-        <p className="text-xs text-[var(--prakruti-grey-mid)]">LOW — HIGH (estimated harvest-window forecast)</p>
-        <SourceLabel source="estimated" />
-
-        <div className="grid gap-3 sm:grid-cols-2 text-sm">
-          <div className="rounded-xl bg-[var(--prakruti-grey)]/50 p-3">
-            <p className="text-xs text-[var(--prakruti-grey-mid)]">Buyer bid</p>
-            <p className="text-xl font-bold">₹{buyerBid}/q</p>
+      {interest.status === "pending_review" ? (
+        <Card className="border-[var(--prakruti-orange)]/40 bg-[var(--prakruti-orange-light)]/30 p-5">
+          <p className="font-semibold text-[var(--prakruti-orange)]">Under compliance review</p>
+          <p className="mt-2 text-sm text-[var(--prakruti-grey-dark)]">
+            Contracts of {opp.quantityQuintals} quintals or more require a brief review.
+            This will auto-resolve in a few seconds (demo).
+          </p>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/60">
+            <div className="h-full w-full origin-left animate-pulse rounded-full bg-[var(--prakruti-orange)]" />
           </div>
-          <div className="rounded-xl bg-[var(--prakruti-green-light)]/50 p-3">
-            <p className="text-xs text-[var(--prakruti-grey-mid)]">Farmer ask</p>
-            <p className="text-xl font-bold">₹{farmerAsk}/q</p>
-          </div>
-        </div>
+        </Card>
+      ) : null}
 
-        <p className="text-sm">
-          Prakruti suggested range: ₹{suggestedLow}–₹{suggestedHigh}/q
-          <SourceLabel source="estimated" />
-        </p>
+      <ContractForecastReference
+        forecast={forecast}
+        contractPrice={agreedPrice}
+      />
 
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => setBuyerBid((b) => b + 20)}>Adjust bid (demo)</Button>
-          <Button size="sm" variant="secondary" onClick={() => setFarmerAsk((a) => a - 20)}>Adjust ask (demo)</Button>
-          <Button size="sm" onClick={acceptOffer}>Accept negotiated price (demo)</Button>
-        </div>
-      </Card>
-
-      <Card className="p-5 space-y-3 text-sm">
+      <Card className="space-y-3 p-5 text-sm">
+        <h2 className="font-semibold">Contract terms</h2>
         <div className="flex justify-between"><span>Current mandi</span><span>₹{opp.currentMandiPrice}/quintal</span></div>
         <div className="flex justify-between"><span>Listed forward price</span><strong>₹{opp.offeredPricePerQuintal}/quintal</strong></div>
         <div className="flex justify-between"><span>Premium</span><span>{premiumPercent(opp.offeredPricePerQuintal, opp.currentMandiPrice)}</span></div>
         <div className="flex justify-between"><span>Quantity</span><span>{opp.quantityQuintals} quintals</span></div>
         <div className="flex justify-between"><span>Delivery</span><span>{opp.deliveryStart} – {opp.deliveryEnd}</span></div>
-        <div className="flex justify-between"><span>Estimated value</span><strong>₹{estimatedValue(opp.offeredPricePerQuintal, opp.quantityQuintals).toLocaleString("en-IN")}</strong></div>
+        <div className="flex justify-between"><span>Estimated value</span><strong>₹{estimatedValue(agreedPrice, opp.quantityQuintals).toLocaleString("en-IN")}</strong></div>
         <p className="rounded-xl bg-[var(--prakruti-grey)]/50 p-3"><strong>Market:</strong> {opp.marketTrend}</p>
         <p className="rounded-xl bg-[var(--prakruti-orange-light)]/50 p-3"><strong>Weather risk:</strong> {opp.weatherRisk}</p>
       </Card>
 
-      {accepted ? (
-        <Card className="p-5 text-center">
-          <Badge tone="green">Offer accepted — pending confirmation</Badge>
-          <p className="mt-2 text-sm">Prototype negotiation — not exchange order matching.</p>
-        </Card>
+      <Card className="p-5">
+        <h2 className="font-semibold">Status timeline</h2>
+        <ol className="mt-4 space-y-3 text-sm">
+          <TimelineItem done label="Interest submitted" date={interest.submittedAt} />
+          {large ? (
+            <TimelineItem
+              done={interest.status !== "pending_review"}
+              active={interest.status === "pending_review"}
+              label="Compliance review"
+              detail="Large-volume contract check"
+            />
+          ) : null}
+          <TimelineItem
+            done={interest.status === "accepted"}
+            active={interest.status === "interest_submitted"}
+            label="Buyer confirmation"
+            detail={interest.status === "accepted" ? "Accepted" : "Awaiting buyer (demo)"}
+          />
+          <TimelineItem
+            done={interest.advancePaymentPaid === true}
+            active={interest.status === "accepted" && !interest.advancePaymentPaid}
+            label="Advance payment"
+            detail={interest.advancePaymentPaid ? "IMPS received" : "Available after acceptance"}
+          />
+        </ol>
+      </Card>
+
+      {interest.status === "accepted" ? (
+        <AdvancePaymentPanel
+          opportunityId={opp.id}
+          crop={opp.crop}
+          buyer={opp.buyer}
+          quantityQuintals={opp.quantityQuintals}
+          agreedPricePerQuintal={agreedPrice}
+          alreadyPaid={interest.advancePaymentPaid}
+          paidAmount={interest.advancePaymentAmount}
+          paymentRef={interest.advancePaymentRef}
+        />
       ) : null}
 
-      {submitted && !accepted ? (
-        <Card className="p-5 text-center">
-          <Badge tone="green">{t("interestSubmitted")}</Badge>
-          <p className="mt-2 text-sm">Status: Interest submitted — dealer may accept (demo workflow)</p>
-        </Card>
-      ) : !submitted ? (
-        <Button onClick={expressInterest}>{t("expressInterest")}</Button>
-      ) : null}
-
-      {showFinance ? (
-        <Card className="p-5 space-y-3 text-sm border-2 border-dashed border-[var(--prakruti-orange)]">
-          <h2 className="font-semibold">Financing connection — prototype</h2>
-          <p className="text-xs text-[var(--prakruti-grey-mid)]">Indicative only — not approved credit.</p>
-          <div className="grid gap-2">
-            <p>Transaction value: ₹{estimatedValue(farmerAsk, opp.quantityQuintals).toLocaleString("en-IN")}</p>
-            <p>Buyer: {opp.buyer}</p>
-            <p>Agreed price: ₹{farmerAsk}/q · Qty: {opp.quantityQuintals} q</p>
-            <p>Delivery: {opp.deliveryStart} – {opp.deliveryEnd}</p>
-            <p>Financing requirement: Working capital for harvest logistics (demo)</p>
-            <p>Indicative eligibility: Medium (demo)</p>
-            <p>Partner: NBFC placeholder — Prakruti finance bridge (prototype)</p>
-          </div>
-          <SourceLabel source="demo" />
+      {interest.status === "interest_submitted" && !large ? (
+        <Card className="p-5 text-center text-sm text-[var(--prakruti-grey-dark)]">
+          Waiting for buyer to confirm. You will be notified when the contract is accepted (demo).
         </Card>
       ) : null}
     </div>
+  );
+}
+
+function TimelineItem({
+  label,
+  detail,
+  date,
+  done,
+  active,
+}: {
+  label: string;
+  detail?: string;
+  date?: string;
+  done?: boolean;
+  active?: boolean;
+}) {
+  return (
+    <li className="flex gap-3">
+      <span
+        className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${
+          done
+            ? "bg-[var(--prakruti-green)]"
+            : active
+              ? "bg-[var(--prakruti-orange)] animate-pulse"
+              : "bg-[var(--prakruti-grey)]"
+        }`}
+      />
+      <div>
+        <p className="font-medium">{label}</p>
+        {detail ? <p className="text-[var(--prakruti-grey-mid)]">{detail}</p> : null}
+        {date ? (
+          <p className="text-xs text-[var(--prakruti-grey-mid)]">
+            {new Date(date).toLocaleString("en-IN")}
+          </p>
+        ) : null}
+      </div>
+    </li>
   );
 }

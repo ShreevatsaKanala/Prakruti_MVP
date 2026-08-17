@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
-import { IconBell, IconMapPin, IconSearch } from "@/components/icons/prakruti-icons";
+import { IconBell, IconMapPin } from "@/components/icons/prakruti-icons";
 import { Button } from "@/components/ui/button";
 import { clearSelectedRole } from "@/lib/entry-state";
 
@@ -21,7 +21,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--prakruti-grey)] bg-white/95 backdrop-blur-md">
       <div className="flex items-center justify-between gap-4 px-4 py-2.5 md:px-6">
-        <div className="flex min-w-0 items-center gap-3 md:hidden">
+        <div className="flex min-w-0 items-center gap-3">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[var(--foreground)]">
               {user?.full_name || "Farmer"}
@@ -31,25 +31,6 @@ export function Header() {
               Karnataka
             </p>
           </div>
-        </div>
-
-        <div className="hidden md:flex md:items-center md:gap-4 md:flex-1">
-          <div className="relative max-w-md flex-1">
-            <IconSearch
-              size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--prakruti-grey-mid)]"
-            />
-            <input
-              type="search"
-              placeholder="Search crops, markets, inputs…"
-              className="w-full rounded-xl border border-[var(--prakruti-grey)] bg-[var(--background)] py-2 pl-9 pr-3 text-sm outline-none transition focus:border-[var(--prakruti-green)]/40 focus:ring-2 focus:ring-[var(--prakruti-green)]/10"
-              readOnly
-              aria-label="Search"
-            />
-          </div>
-          <p className="hidden shrink-0 text-xs text-[var(--prakruti-grey-mid)] lg:block">
-            Market updated recently
-          </p>
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">

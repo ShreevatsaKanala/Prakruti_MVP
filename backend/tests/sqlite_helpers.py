@@ -26,7 +26,8 @@ def create_farmer_profiles_table_sqlite(connection: Connection) -> None:
             season_phase TEXT,
             has_sown_this_season BOOLEAN,
             previous_season_crop TEXT,
-            season_before_crop TEXT
+            season_before_crop TEXT,
+            subscription_tier TEXT NOT NULL DEFAULT 'free'
         )
         """
     )

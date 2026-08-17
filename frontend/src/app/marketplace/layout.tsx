@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { MarketplaceRoleGuard } from "@/components/marketplace/marketplace-role-guard";
 import { MarketplaceShell } from "@/components/marketplace/marketplace-shell";
 
 export const metadata: Metadata = {
@@ -13,5 +14,9 @@ export const metadata: Metadata = {
 };
 
 export default function MarketplaceLayout({ children }: { children: React.ReactNode }) {
-  return <MarketplaceShell>{children}</MarketplaceShell>;
+  return (
+    <MarketplaceRoleGuard>
+      <MarketplaceShell>{children}</MarketplaceShell>
+    </MarketplaceRoleGuard>
+  );
 }

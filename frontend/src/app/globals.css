@@ -74,9 +74,10 @@ body {
 
 .prakruti-gradient-hero {
   background:
-    radial-gradient(circle at top right, rgba(45, 122, 79, 0.12), transparent 45%),
-    radial-gradient(circle at bottom left, rgba(232, 130, 12, 0.08), transparent 40%),
-    linear-gradient(180deg, #fafaf7 0%, #f5f7f2 100%);
+    radial-gradient(circle at 85% 10%, rgba(232, 130, 12, 0.18), transparent 42%),
+    radial-gradient(circle at 10% 90%, rgba(45, 122, 79, 0.16), transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(107, 76, 154, 0.06), transparent 55%),
+    linear-gradient(165deg, #fafaf7 0%, #f0f5ee 45%, #f8f4ec 100%);
 }
 
 @keyframes fade-up {
@@ -86,6 +87,15 @@ body {
 
 .animate-fade-up {
   animation: fade-up 0.35s ease-out both;
+}
+
+@keyframes message-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.animate-message-in {
+  animation: message-in 0.3s ease-out both;
 }
 
 .ds-card-hover {

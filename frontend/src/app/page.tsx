@@ -59,6 +59,10 @@ export default function EntryPage() {
     <>
       <EntryBrand />
 
+      <p className="mb-6 text-center text-base font-medium text-[var(--prakruti-grey-dark)]">
+        Intelligence for cultivation, markets, and supply chains
+      </p>
+
       <div
         className={`space-y-4 transition-all duration-700 ${showRoles ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"}`}
       >

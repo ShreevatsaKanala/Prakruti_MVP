@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
-import { ChartCard } from "@/components/design-system/chart-card";
 import { MetricCard } from "@/components/design-system/metric-card";
 import { PageHeader } from "@/components/design-system/page-header";
 import { SectionHeader } from "@/components/design-system/section-header";
@@ -12,15 +11,7 @@ import { MarketRow, MarketRowHeader } from "@/components/design-system/market-ro
 import { ForecastCard } from "@/components/intelligence/forecast-card";
 import { PriceTicker } from "@/components/intelligence/price-ticker";
 import { ProUpgradeBanner } from "@/components/intelligence/pro-upgrade-banner";
-import { SourceLabel } from "@/components/farmer/source-label";
-import {
-  IconCloud,
-  IconDroplets,
-  IconLeaf,
-  IconPackage,
-  IconSprout,
-  IconTrendingUp,
-} from "@/components/icons/prakruti-icons";
+import { IconLeaf, IconPackage, IconSprout, IconTrendingUp } from "@/components/icons/prakruti-icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
@@ -29,20 +20,12 @@ import { TICKER_CROPS } from "@/lib/forecast/crop-metadata";
 import { buildPriceForecast, rankForecasts } from "@/lib/forecast/engine";
 import type { PriceForecast } from "@/lib/forecast/types";
 
-const FACTOR_ICONS: Record<string, React.ReactNode> = {
-  Historical: <IconTrendingUp size={16} />,
-  Recent: <IconTrendingUp size={16} />,
-  Expected: <IconSprout size={16} />,
-  Weather: <IconCloud size={16} />,
-};
-
 export default function MarketIntelligencePage() {
   const { api } = useAuth();
   const [loading, setLoading] = useState(true);
   const [forecasts, setForecasts] = useState<PriceForecast[]>([]);
   const [selectedCrop, setSelectedCrop] = useState("tomato");
   const [onboarding, setOnboarding] = useState<Awaited<ReturnType<typeof api.getOnboardingStatus>> | null>(null);
-  const [weatherNote, setWeatherNote] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -57,11 +40,8 @@ export default function MarketIntelligencePage() {
         const ageBand = onboardingStatus.season_crop?.crop_age_band;
         const district = onboardingStatus.farm?.district;
         const acres = Number.parseFloat(onboardingStatus.farm?.area ?? "1") || 1;
-
-        if (farmId) {
-          const weather = await api.getWeatherIntelligence(farmId).catch(() => null);
-          if (weather?.interpretation) setWeatherNote(weather.interpretation);
-        }
+        const soil = onboardingStatus.farm?.soil_type;
+        const irrigation = onboardingStatus.farm?.irrigation;
 
         const intelList = await Promise.all(
           TICKER_CROPS.map((crop) =>
@@ -76,6 +56,8 @@ export default function MarketIntelligencePage() {
             cropAgeBand: ageBand,
             district,
             acres,
+            soil,
+            irrigation,
           }),
         );
 
@@ -120,8 +102,8 @@ export default function MarketIntelligencePage() {
     <div className="mx-auto max-w-6xl space-y-5 pb-8 animate-fade-up">
       <PageHeader
         eyebrow="Price Intelligence"
-        title="Know today's market. See tomorrow's opportunity."
-        subtitle="Live mandi data combined with estimated harvest-window forecasts."
+        title="Harvest-window price forecasts"
+        subtitle="Forecast prices, confidence bands, and timing — ask Ankur why a crop looks attractive."
         meta={
           <>
             <span className="flex items-center gap-1.5 rounded-lg bg-[var(--prakruti-grey)] px-2.5 py-1 text-xs font-medium text-[var(--prakruti-grey-dark)]">
@@ -135,40 +117,34 @@ export default function MarketIntelligencePage() {
           </>
         }
         actions={
-          <>
-            <Link href="/market"><Button variant="secondary" size="sm">Market overview</Button></Link>
-            <Link href="/marketplace"><Button size="sm">Marketplace</Button></Link>
-          </>
+          <Link href="#crop-watchlist">
+            <Button variant="secondary" size="sm">Crop watchlist</Button>
+          </Link>
         }
       />
 
       {snapshot ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <MetricCard label="Crops tracked" value={String(forecasts.length)} icon={<IconTrendingUp size={16} />} />
           <MetricCard
-            label="Crops tracked"
-            value={String(forecasts.length)}
-            hint="Live ticker crops"
-            icon={<IconTrendingUp size={16} />}
-          />
-          <MetricCard
-            label="Avg movement"
+            label="Avg forecast move"
             value={`${snapshot.avgChange >= 0 ? "+" : ""}${snapshot.avgChange.toFixed(1)}%`}
             trend={snapshot.avgChange >= 0 ? "up" : "down"}
             accent="amber"
           />
           <MetricCard
-            label="Top opportunity"
+            label="Top margin/acre"
             value={snapshot.topOpp?.crop ?? "—"}
-            hint={snapshot.topOpp ? `+${snapshot.topOpp.changePercent.toFixed(1)}% forecast` : undefined}
+            hint={snapshot.topOpp?.marginPerAcre ? `₹${snapshot.topOpp.marginPerAcre.toLocaleString("en-IN")}/acre` : undefined}
             accent="green"
             icon={<IconSprout size={16} />}
           />
           <MetricCard
-            label="Most volatile"
+            label="Widest band"
             value={snapshot.mostVolatile?.crop ?? "—"}
             hint={
               snapshot.mostVolatile
-                ? `Range ₹${snapshot.mostVolatile.lowerBound}–₹${snapshot.mostVolatile.upperBound}`
+                ? `₹${snapshot.mostVolatile.lowerBound}–₹${snapshot.mostVolatile.upperBound}`
                 : undefined
             }
             accent="brown"
@@ -178,11 +154,11 @@ export default function MarketIntelligencePage() {
 
       {forecasts.length > 0 ? <PriceTicker forecasts={forecasts} /> : null}
 
-      <Card className="overflow-hidden p-0">
+      <Card id="crop-watchlist" className="overflow-hidden p-0">
         <div className="border-b border-[var(--prakruti-grey)] px-4 py-3">
           <SectionHeader
             title="Crop watchlist"
-            description="Financial-style market rows — click to inspect"
+            description="Harvest-window forecast, confidence, and timing — select a crop for detail"
             icon={<IconTrendingUp size={16} />}
           />
         </div>
@@ -201,7 +177,6 @@ export default function MarketIntelligencePage() {
               harvestLabel={f.horizonLabel}
               selected={selectedCrop === f.crop}
               onClick={() => setSelectedCrop(f.crop)}
-              source={f.forecastSource}
             />
           ))}
         </div>
@@ -210,60 +185,25 @@ export default function MarketIntelligencePage() {
       {selected ? (
         <section className="space-y-4">
           <SectionHeader
-            title={`Selected crop: ${selected.crop}`}
-            description={`${selected.mandi} · ${selected.location}`}
+            title={`Forecast: ${selected.crop}`}
+            description={`${selected.location} · ${selected.horizonLabel}`}
             icon={<IconLeaf size={16} />}
           />
-          <ForecastCard forecast={selected} />
+          <ForecastCard forecast={selected} forecastOnly />
         </section>
-      ) : null}
-
-      {weatherNote ? (
-        <ChartCard title="Weather impact" subtitle="Agricultural interpretation">
-          <p className="text-sm leading-relaxed text-[var(--prakruti-grey-dark)]">{weatherNote}</p>
-          <div className="mt-2">
-            <SourceLabel source="live" />
-          </div>
-        </ChartCard>
-      ) : null}
-
-      {selected ? (
-        <Card className="p-5">
-          <SectionHeader title="Why this forecast?" icon={<IconCloud size={16} />} />
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {selected.factors.map((f) => {
-              const iconKey = f.label.split(" ")[0];
-              return (
-                <div
-                  key={f.label}
-                  className="rounded-xl border border-[var(--prakruti-grey)] bg-[var(--background)] p-3.5 transition hover:border-[var(--prakruti-green)]/25"
-                >
-                  <div className="flex items-center gap-2 text-[var(--prakruti-green)]">
-                    {FACTOR_ICONS[iconKey] ?? <IconDroplets size={16} />}
-                    <p className="text-sm font-semibold text-[var(--foreground)]">{f.label}</p>
-                  </div>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--prakruti-grey-dark)]">{f.detail}</p>
-                  <div className="mt-2">
-                    <SourceLabel source={f.source} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
       ) : null}
 
       <Card className="p-5">
         <SectionHeader
           title="Best opportunities for your farm"
-          description="Ranked by estimated harvest-window upside"
+          description="Ranked by estimated margin per acre at harvest price"
           icon={<IconSprout size={16} />}
         />
         <div className="mt-4 space-y-2">
           {ranked.slice(0, 5).map((f, i) => (
             <div
               key={f.crop}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--prakruti-grey)] bg-white p-3.5 transition hover:border-[var(--prakruti-green)]/30 ds-card-hover"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--prakruti-grey)] bg-white p-3.5 ds-card-hover"
             >
               <div className="flex items-center gap-3">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--prakruti-green-light)] text-sm font-bold text-[var(--prakruti-green)]">
@@ -272,12 +212,11 @@ export default function MarketIntelligencePage() {
                 <div>
                   <p className="font-semibold capitalize">{f.crop}</p>
                   <p className="text-sm text-[var(--prakruti-grey-mid)]">
-                    Expected margin{" "}
+                    Margin{" "}
                     <strong className="text-[var(--prakruti-green)]">
-                      {f.estimatedMargin
-                        ? `₹${f.estimatedMargin.toLocaleString("en-IN")}`
-                        : `+${f.changePercent.toFixed(1)}%`}
+                      ₹{(f.marginPerAcre ?? 0).toLocaleString("en-IN")}/acre
                     </strong>
+                    · {f.changePercent >= 0 ? "+" : ""}{f.changePercent.toFixed(1)}% forecast
                   </p>
                 </div>
               </div>
@@ -298,17 +237,17 @@ export default function MarketIntelligencePage() {
               </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 <div>
-                  <p className="text-xs text-[var(--prakruti-grey-mid)]">Expected harvest price</p>
+                  <p className="text-xs text-[var(--prakruti-grey-mid)]">Forecast harvest price</p>
                   <p className="text-xl font-bold">₹{selected.forecastPrice.toLocaleString("en-IN")}/q</p>
                 </div>
                 <div>
-                  <p className="text-xs text-[var(--prakruti-grey-mid)]">Estimated upside</p>
+                  <p className="text-xs text-[var(--prakruti-grey-mid)]">Forecast move</p>
                   <p className="text-xl font-bold text-[var(--prakruti-green)]">
-                    +{selected.changePercent.toFixed(1)}%
+                    {selected.changePercent >= 0 ? "+" : ""}{selected.changePercent.toFixed(1)}%
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-[var(--prakruti-grey-mid)]">Expected harvest</p>
+                  <p className="text-xs text-[var(--prakruti-grey-mid)]">Harvest window</p>
                   <p className="text-xl font-bold">{selected.horizonLabel}</p>
                 </div>
               </div>
@@ -339,12 +278,9 @@ export default function MarketIntelligencePage() {
                 </span>
               </div>
               <p className="mt-1 text-sm text-[var(--prakruti-grey-mid)]">{inp.crops.join(" · ")}</p>
-              <div className="mt-2 flex items-center justify-between">
-                <SourceLabel source="demo" />
-                <Link href="/dealers" className="text-sm font-semibold text-[var(--prakruti-green)]">
-                  Find dealer →
-                </Link>
-              </div>
+              <Link href="/dealers" className="mt-2 inline-block text-sm font-semibold text-[var(--prakruti-green)]">
+                Find dealer →
+              </Link>
             </div>
           ))}
         </div>

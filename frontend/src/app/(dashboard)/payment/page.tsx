@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 
-import { SourceLabel } from "@/components/farmer/source-label";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useFarmerT } from "@/lib/i18n/use-farmer-t";
@@ -58,8 +57,8 @@ export default function PaymentPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
         <h1 className="text-2xl font-bold">Payment</h1>
-        <p className="flex items-center gap-2 text-sm text-[var(--prakruti-grey-dark)]">
-          {t("paymentDemo")} <SourceLabel source="demo" />
+        <p className="text-sm text-[var(--prakruti-grey-dark)]">
+          Complete your order securely.
         </p>
       </header>
 

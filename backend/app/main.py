@@ -1,7 +1,16 @@
+try:
+    import truststore
+
+    truststore.inject_into_ssl()
+except ImportError:
+    pass
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.admin.router import router as admin_router
+from app.api.v1.dealer.router import router as dealer_router
+from app.api.v1.farmer.router import router as farmer_router
 from app.api.v1.auth.router import router as auth_router
 from app.api.v1.chat.router import router as chat_router
 from app.api.v1.farms.router import router as farms_router
@@ -42,5 +51,7 @@ app.include_router(weather_router, prefix="/api/v1/weather", tags=["weather"])
 app.include_router(market_router, prefix="/api/v1/market", tags=["market"])
 app.include_router(onboarding_router, prefix="/api/v1/onboarding", tags=["onboarding"])
 app.include_router(chat_router, prefix="/api/v1/chat", tags=["chat"])
+app.include_router(dealer_router, prefix="/api/v1/dealer", tags=["dealer"])
+app.include_router(farmer_router, prefix="/api/v1/farmer", tags=["farmer"])
 app.include_router(forward_contract_router, prefix="/api/v1/forward-interest", tags=["forward-contract"])
 app.include_router(admin_router, prefix="/api/v1/admin", tags=["admin"])

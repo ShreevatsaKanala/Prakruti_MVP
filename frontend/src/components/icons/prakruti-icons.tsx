@@ -268,10 +268,28 @@ export function IconUsers({ className, size }: IconProps) {
   );
 }
 
+export function IconX({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </IconBase>
+  );
+}
+
 export function IconFeedback({ className, size }: IconProps) {
   return (
     <IconBase className={className} size={size}>
       <path d="M21 15a4 4 0 0 1-4 4H8l-4 4V7a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4z" />
+    </IconBase>
+  );
+}
+
+export function IconInfo({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 16v-4" />
+      <path d="M12 8h.01" />
     </IconBase>
   );
 }

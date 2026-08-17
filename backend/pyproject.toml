@@ -5,7 +5,8 @@ description = "Prakruti backend scaffold"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115.0",
-  "uvicorn[standard]>=0.30.0"
+  "uvicorn[standard]>=0.30.0",
+  "truststore>=0.10.0",
 ]
 
 [tool.pytest.ini_options]

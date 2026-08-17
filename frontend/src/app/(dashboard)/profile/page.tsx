@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ApiError, type OnboardingStatus } from "@/lib/api";
 import { clearSelectedRole } from "@/lib/entry-state";
 import { useFarmerT } from "@/lib/i18n/use-farmer-t";
+import { ProfileActivitySection } from "@/components/profile/profile-activity";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -79,6 +80,8 @@ export default function ProfilePage() {
           </div>
         </dl>
       </Card>
+
+      <ProfileActivitySection />
     </div>
   );
 }

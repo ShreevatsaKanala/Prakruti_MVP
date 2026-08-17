@@ -14,20 +14,10 @@ class MarketRepository:
         self.db = db
 
     def latest_for_crop(self, *, crop: str, district: str | None) -> MarketPrice | None:
+        query = select(MarketPrice).where(MarketPrice.crop == crop)
         if district is not None:
-            district_match = self.db.scalar(
-                select(MarketPrice)
-                .where(MarketPrice.crop == crop, MarketPrice.district == district)
-                .order_by(MarketPrice.updated_at.desc())
-            )
-            if district_match is not None:
-                return district_match
-
-        return self.db.scalar(
-            select(MarketPrice)
-            .where(MarketPrice.crop == crop)
-            .order_by(MarketPrice.updated_at.desc())
-        )
+            query = query.where(MarketPrice.district == district)
+        return self.db.scalar(query.order_by(MarketPrice.updated_at.desc()))
 
     def insert_price(
         self,

@@ -41,3 +41,23 @@ def get_current_user(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
     return UUID(user_id), str(user.phone or "")
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> tuple[UUID, str] | None:
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        return None
+    try:
+        payload = decode_token(credentials.credentials)
+    except InvalidTokenError:
+        return None
+    user_id = payload.get("sub")
+    if not user_id:
+        return None
+    repo = AuthRepository(db)
+    user = repo.get_user_by_id(UUID(user_id))
+    if user is None:
+        return None
+    return UUID(user_id), str(user.phone or "")

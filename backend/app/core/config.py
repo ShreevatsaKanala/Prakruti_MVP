@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     weather_cache_ttl_seconds: int = 3600
     market_cache_ttl_seconds: int = 86400
     provider_http_timeout_seconds: float = 10.0
+    openrouter_api_key: str | None = None
+    openrouter_model: str = "google/gemma-4-26b-a4b-it:free"
+    openrouter_fallback_model: str = "google/gemma-4-31b-it:free"
 
 
 settings = Settings()

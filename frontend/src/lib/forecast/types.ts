@@ -37,6 +37,7 @@ export interface PriceForecast {
   estimatedGrossRevenue?: number;
   estimatedCosts?: number;
   estimatedMargin?: number;
+  marginPerAcre?: number;
 }
 
 export interface ForecastFactor {

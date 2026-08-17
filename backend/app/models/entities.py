@@ -93,6 +93,7 @@ class FarmerProfile(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     has_sown_this_season: Mapped[bool | None] = mapped_column(nullable=True)
     previous_season_crop: Mapped[str | None] = mapped_column(String(100), nullable=True)
     season_before_crop: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    subscription_tier: Mapped[str] = mapped_column(String(20), nullable=False, default="free", server_default="free")
 
     user: Mapped[User] = relationship(back_populates="farmer_profile")
 
@@ -230,6 +231,47 @@ class ChatMessage(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     references: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
+
+
+class DealerProfile(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "dealer_profiles"
+
+    phone: Mapped[str] = mapped_column(String(20), nullable=False, unique=True, index=True)
+    tier: Mapped[str] = mapped_column(String(20), nullable=False, default="bronze", server_default="bronze")
+    pro_subscribed: Mapped[bool] = mapped_column(nullable=False, default=False, server_default=text("false"))
+
+
+class CropDiagnosisReport(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "crop_diagnosis_reports"
+
+    user_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    farm_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("farms.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    farm_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    issue: Mapped[str] = mapped_column(String(500), nullable=False)
+    observation: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class CreditLoanApplication(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "credit_loan_applications"
+
+    user_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    state: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
 
 
 class FarmPlot(Base, UUIDPrimaryKeyMixin, TimestampMixin):

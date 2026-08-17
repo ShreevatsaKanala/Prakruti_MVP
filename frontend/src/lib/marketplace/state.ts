@@ -3,6 +3,7 @@ import {
   MARKETPLACE_CURRENT_FEE_RATE,
   MARKETPLACE_FORWARD_FEE_RATE,
 } from "@/lib/constants";
+import type { MarketplaceListing } from "@/lib/marketplace/listings";
 
 const KEYS = {
   cart: "prakruti_marketplace_cart",
@@ -101,4 +102,12 @@ export function getPriceWatchlist(): string[] {
 
 export function setPriceWatchlist(crops: string[]): void {
   writeJson(KEYS.watchlist, crops);
+}
+
+export function getFarmerListings(): MarketplaceListing[] {
+  return readJson<MarketplaceListing[]>(KEYS.farmerListings, []);
+}
+
+export function setFarmerListings(listings: MarketplaceListing[]): void {
+  writeJson(KEYS.farmerListings, listings);
 }

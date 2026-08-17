@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { DealerTierCard } from "@/components/dealer/dealer-tier-card";
 import { MetricCard } from "@/components/design-system/metric-card";
 import { PageHeader } from "@/components/design-system/page-header";
 import { SectionHeader } from "@/components/design-system/section-header";
@@ -25,7 +26,7 @@ export default function DealerDashboardPage() {
         eyebrow="Dealer intelligence"
         title="Procurement command center"
         subtitle="Revenue, inventory, farmer demand, and market movement in your service area."
-        meta={<SourceLabel source="demo" />}
+        meta={<DealerTierCard compact />}
       />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

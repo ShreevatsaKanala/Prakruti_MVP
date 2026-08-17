@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
 import { SourceLabel } from "@/components/farmer/source-label";
+import { ForwardContractTooltip } from "@/components/marketplace/forward-contract-tooltip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getListingById } from "@/lib/marketplace/listings";
+import { isLargeContract } from "@/lib/demo/contracts";
+import { addContractInterest } from "@/lib/prototype-state";
 import { getMarketplaceCart, setMarketplaceCart, type MarketplaceCartItem } from "@/lib/marketplace/state";
 
 export default function MarketplaceProductPage() {
@@ -35,13 +38,24 @@ export default function MarketplaceProductPage() {
     router.push("/marketplace/cart");
   }
 
+  function requestForwardPurchase() {
+    addContractInterest(activeListing.id, {
+      large: isLargeContract(activeListing.quantityQuintals),
+      agreedPricePerQuintal: activeListing.pricePerQuintal,
+    });
+    router.push(`/contracts/${activeListing.id}`);
+  }
+
   return (
     <div className="space-y-6">
       <Link href="/marketplace" className="text-sm text-[var(--prakruti-green)]">← Marketplace</Link>
       <Card elevated className="p-6">
-        <div className="flex flex-wrap justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold">{listing.title}</h1>
-          <Badge tone={listing.listingType === "forward" ? "orange" : "green"}>{listing.listingType}</Badge>
+          <div className="flex items-center gap-1">
+            <Badge tone={listing.listingType === "forward" ? "orange" : "green"}>{listing.listingType}</Badge>
+            {listing.listingType === "forward" ? <ForwardContractTooltip /> : null}
+          </div>
         </div>
         <p className="mt-2 text-sm">{listing.seller} · {listing.location}</p>
         <p className="mt-4 text-3xl font-bold">₹{listing.pricePerQuintal.toLocaleString("en-IN")}/q</p>
@@ -52,7 +66,13 @@ export default function MarketplaceProductPage() {
         ) : null}
         <SourceLabel source="demo" />
         <div className="mt-6 flex flex-wrap gap-2">
-          <Button onClick={addToCart}>{listing.listingType === "forward" ? "Request forward purchase" : "Buy now"}</Button>
+          <Button
+            onClick={
+              listing.listingType === "forward" ? requestForwardPurchase : addToCart
+            }
+          >
+            {listing.listingType === "forward" ? "Request forward purchase" : "Buy now"}
+          </Button>
           <Link href="/contracts"><Button variant="secondary">Forward contracts</Button></Link>
         </div>
       </Card>

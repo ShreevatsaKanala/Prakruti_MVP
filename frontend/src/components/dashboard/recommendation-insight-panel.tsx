@@ -3,14 +3,23 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { DataSourceBadge } from "@/components/dashboard/data-source-badge";
+import { IconInfo } from "@/components/icons/prakruti-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import type { RecommendationInsightVM } from "@/lib/dashboard/types";
+import { formatInr } from "@/lib/dashboard/build-dashboard-vm";
+import { formatConfidencePercent } from "@/lib/format-percent";
+import type { ProfitabilityVM, RecommendationInsightVM } from "@/lib/dashboard/types";
 
-export function RecommendationInsightPanel({ insight }: { insight: RecommendationInsightVM }) {
+export function RecommendationInsightPanel({
+  insight,
+  profitability,
+}: {
+  insight: RecommendationInsightVM;
+  profitability?: ProfitabilityVM;
+}) {
   const [expanded, setExpanded] = useState(false);
+  const [showMath, setShowMath] = useState(false);
 
   return (
     <Card elevated className="p-5">
@@ -23,13 +32,40 @@ export function RecommendationInsightPanel({ insight }: { insight: Recommendatio
           <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">Why Prakruti recommends this crop</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <DataSourceBadge source={insight.source} />
-          <Badge tone="green">Confidence {insight.confidence}</Badge>
+          <Badge tone="green">Confidence {formatConfidencePercent(insight.confidence)}</Badge>
         </div>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <FitCard label="Expected profitability" value={insight.profitBand} />
+        <div className="rounded-xl bg-[var(--prakruti-grey)]/70 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-[var(--prakruti-grey-mid)]">Expected profitability</p>
+            {profitability ? (
+              <button
+                type="button"
+                className="rounded-md p-0.5 text-[var(--prakruti-grey-mid)] hover:bg-white hover:text-[var(--prakruti-green)]"
+                aria-label="Show profitability math"
+                onClick={() => setShowMath((open) => !open)}
+              >
+                <IconInfo size={16} />
+              </button>
+            ) : null}
+          </div>
+          <p className="mt-1 text-sm font-semibold capitalize text-[var(--foreground)]">{insight.profitBand}</p>
+          {showMath && profitability ? (
+            <div className="mt-2 rounded-lg border border-[var(--prakruti-grey)] bg-white p-2.5 text-xs leading-5 text-[var(--prakruti-grey-dark)]">
+              <p>
+                {profitability.estimatedYield} × {profitability.sellingPrice} = {formatInr(profitability.grossRevenue)}
+              </p>
+              <p className="mt-1">
+                minus {formatInr(profitability.inputCost)} input + {formatInr(profitability.otherCosts)} other costs
+              </p>
+              <p className="mt-1 font-semibold text-[var(--prakruti-green)]">
+                ≈ {formatInr(profitability.profitPerAcre)}/acre · {formatInr(profitability.totalFarmProfit)} total
+              </p>
+            </div>
+          ) : null}
+        </div>
         <FitCard label="Weather suitability" value={insight.weatherRisk} />
         <FitCard label="Market suitability" value={insight.marketRisk} />
         <FitCard label="Soil suitability" value={insight.soilFit} />

@@ -98,7 +98,6 @@ export default function DashboardPage() {
       <PageHeader
         title={`Good morning${user?.full_name ? `, ${user.full_name.split(" ")[0]}` : ""}`}
         subtitle="What should you know or do today?"
-        eyebrow="Farmer dashboard"
         actions={
           <>
             <Link href="/market/intelligence"><Button variant="secondary" size="sm">Price Intel</Button></Link>
@@ -117,7 +116,10 @@ export default function DashboardPage() {
           <MarketPanel market={viewModel.market} />
           <ProfitabilityPanel profitability={viewModel.profitability} />
           {viewModel.recommendation ? (
-            <RecommendationInsightPanel insight={viewModel.recommendation} />
+            <RecommendationInsightPanel
+              insight={viewModel.recommendation}
+              profitability={viewModel.profitability}
+            />
           ) : (
             <EmptyRecommendationCard />
           )}

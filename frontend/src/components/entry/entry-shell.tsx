@@ -2,10 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 
 import { PrakrutiLogo } from "@/components/design-system/prakruti-logo";
 import { getSelectedRole } from "@/lib/entry-state";
 import { cn } from "@/utils/cn";
+
+function subscribe() {
+  return () => {};
+}
+
+function accentClassForRole(visualRole: "platform" | "farmer" | "dealer" | "marketplace") {
+  return visualRole === "dealer"
+    ? "bg-[radial-gradient(circle_at_top_right,rgba(139,94,60,0.12),transparent_42%),radial-gradient(circle_at_bottom_left,rgba(232,130,12,0.08),transparent_40%),linear-gradient(180deg,#fafaf7_0%,#f3f2ef_100%)]"
+    : "bg-[radial-gradient(circle_at_top_right,rgba(45,122,79,0.14),transparent_42%),radial-gradient(circle_at_bottom_left,rgba(232,130,12,0.1),transparent_40%),linear-gradient(180deg,#fafaf7_0%,#f3f6f2_100%)]";
+}
 
 export function EntryBrand({
   compact = false,
@@ -22,7 +33,10 @@ export function EntryBrand({
       <div className="mx-auto flex justify-center">
         <PrakrutiLogo size={compact ? "sm" : "lg"} variant={variant} />
       </div>
-      <p className="mt-3 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--prakruti-green-mid)]">
+      <p className="mt-3 text-sm font-medium text-[var(--prakruti-grey-dark)]">
+        Intelligence for cultivation, markets, and supply chains
+      </p>
+      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--prakruti-green-mid)]">
         Agricultural Intelligence Platform
       </p>
       {role === "farmer" ? (
@@ -77,16 +91,22 @@ export function EntryShell({
   showBack?: boolean;
 }) {
   const pathname = usePathname();
-  const storedRole = getSelectedRole();
-  let visualRole = roleProp;
-  if (pathname.startsWith("/dealer")) visualRole = "dealer";
-  else if (pathname.startsWith("/marketplace") || pathname.startsWith("/my-marketplace")) visualRole = "marketplace";
-  else if (storedRole === "farmer" || storedRole === "dealer" || storedRole === "marketplace") visualRole = storedRole;
+  const storedRole = useSyncExternalStore(subscribe, getSelectedRole, () => null);
 
-  const accentClass =
-    visualRole === "dealer"
-      ? "bg-[radial-gradient(circle_at_top_right,rgba(139,94,60,0.12),transparent_42%),radial-gradient(circle_at_bottom_left,rgba(232,130,12,0.08),transparent_40%),linear-gradient(180deg,#fafaf7_0%,#f3f2ef_100%)]"
-      : "bg-[radial-gradient(circle_at_top_right,rgba(45,122,79,0.14),transparent_42%),radial-gradient(circle_at_bottom_left,rgba(232,130,12,0.1),transparent_40%),linear-gradient(180deg,#fafaf7_0%,#f3f6f2_100%)]";
+  let visualRole = roleProp;
+  if (pathname.startsWith("/dealer")) {
+    visualRole = "dealer";
+  } else if (pathname.startsWith("/marketplace") || pathname.startsWith("/my-marketplace")) {
+    visualRole = "marketplace";
+  } else if (
+    storedRole === "farmer" ||
+    storedRole === "dealer" ||
+    storedRole === "marketplace"
+  ) {
+    visualRole = storedRole;
+  }
+
+  const accentClass = accentClassForRole(visualRole);
 
   return (
     <div className="relative min-h-screen overflow-hidden">
@@ -109,7 +129,7 @@ export function EntryShell({
           <div className="w-full max-w-3xl">{children}</div>
         </div>
 
-        <footer className="mt-10 text-center text-xs text-[var(--prakruti-grey-mid)]">
+        <footer className="mt-10 text-center text-sm font-medium text-[var(--prakruti-grey-dark)]">
           Intelligence for cultivation, markets, and supply chains
         </footer>
       </div>

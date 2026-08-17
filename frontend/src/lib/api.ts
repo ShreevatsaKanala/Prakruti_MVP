@@ -290,6 +290,49 @@ export interface MarketIntelligence {
   last_updated: string | null;
 }
 
+export interface ChatAssistantRequest {
+  message: string;
+  farm_id?: string | null;
+}
+
+export interface ChatAssistantResponse {
+  text: string;
+  source: "llm" | "template";
+}
+
+export interface DiagnosisReportApi {
+  id: string;
+  farm_name: string;
+  issue: string;
+  observation: string;
+  created_at: string;
+  farm_id?: string | null;
+}
+
+export interface DiagnosisReportCreateRequest {
+  farm_name: string;
+  issue: string;
+  observation: string;
+  farm_id?: string | null;
+}
+
+export interface CreditLoanApi {
+  id: string;
+  crop: string;
+  quantityQuintals: number;
+  mandiPricePerQuintal: number;
+  loanAmount: number;
+  ratePercent: number;
+  enwrNumber: string;
+  status: string;
+  disbursedAt?: string;
+  partnerBank: string;
+}
+
+export interface FarmerSubscriptionApi {
+  tier: "free" | "pro";
+}
+
 export interface CropRecommendationItem {
   rank: number;
   crop_name: string;
@@ -473,6 +516,38 @@ export class PrakrutiApiClient {
     const params = new URLSearchParams({ crop });
     if (farmId) params.set("farm_id", farmId);
     return this.request(`/api/v1/market/intelligence?${params.toString()}`, { requiresAuth: true });
+  }
+
+  async chatAssistant(payload: ChatAssistantRequest): Promise<ChatAssistantResponse> {
+    return this.request("/api/v1/chat/assistant", {
+      method: "POST",
+      body: payload,
+      requiresAuth: payload.farm_id !== undefined && payload.farm_id !== null,
+    });
+  }
+
+  async listDiagnosisReports(): Promise<DiagnosisReportApi[]> {
+    return this.request("/api/v1/farmer/diagnosis", { requiresAuth: true });
+  }
+
+  async createDiagnosisReport(payload: DiagnosisReportCreateRequest): Promise<DiagnosisReportApi> {
+    return this.request("/api/v1/farmer/diagnosis", { method: "POST", body: payload, requiresAuth: true });
+  }
+
+  async getCreditLoan(): Promise<{ loan: CreditLoanApi | null }> {
+    return this.request("/api/v1/farmer/credit-loan", { requiresAuth: true });
+  }
+
+  async upsertCreditLoan(loan: CreditLoanApi | null): Promise<{ loan: CreditLoanApi | null }> {
+    return this.request("/api/v1/farmer/credit-loan", {
+      method: "PUT",
+      body: { loan },
+      requiresAuth: true,
+    });
+  }
+
+  async getFarmerSubscription(): Promise<FarmerSubscriptionApi> {
+    return this.request("/api/v1/farmer/subscription", { requiresAuth: true });
   }
 
   private async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
