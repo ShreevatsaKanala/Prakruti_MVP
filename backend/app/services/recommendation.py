@@ -96,15 +96,19 @@ class RecommendationService:
         return self._record_to_response(record)
 
     def list_recommendations(self, *, user_id: UUID, limit: int = 10) -> list[RecommendationResponse]:
-        records = self.repo.list_for_user(user_id=user_id, limit=limit)
+        records = self.repo.list_for_user(user_id=user_id, limit=max(limit * 8, 40))
         seen: set[str] = set()
         unique: list[RecommendationResponse] = []
         for record in records:
-            key = str(record.id)
+            response = self._record_to_response(record)
+            crops = tuple(item.crop_name.lower() for item in response.top_crops)
+            key = f"{response.farm.id}|{'|'.join(crops)}"
             if key in seen:
                 continue
             seen.add(key)
-            unique.append(self._record_to_response(record))
+            unique.append(response)
+            if len(unique) >= limit:
+                break
         return unique
 
     def get_recommendation(self, *, user_id: UUID, recommendation_id: UUID) -> RecommendationResponse:

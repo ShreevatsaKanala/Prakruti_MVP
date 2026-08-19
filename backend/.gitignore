@@ -11,6 +11,10 @@ venv/
 .mypy_cache/
 .coverage
 htmlcov/
+.vercel
+tmp-test*.db
+cors-test.db
+*.db
 .idea/
 .vscode/
 .DS_Store

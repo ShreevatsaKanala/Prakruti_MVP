@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError, type Farm, type Recommendation } from "@/lib/api";
+import { uniqueRecommendations } from "@/lib/recommendations/unique";
 
 export default function RecommendationsPageContent() {
   const router = useRouter();
@@ -38,7 +39,7 @@ export default function RecommendationsPageContent() {
         ]);
         if (!cancelled) {
           setFarms(farmList);
-          setRecommendations(recommendationList);
+          setRecommendations(uniqueRecommendations(recommendationList));
           setSelectedFarmId((current) => current || preselectedFarmId || farmList[0]?.id || "");
         }
       } catch (err) {
@@ -62,7 +63,7 @@ export default function RecommendationsPageContent() {
       const result = await api.createRecommendation({ farm_id: selectedFarmId });
       setLatestResult(result);
       const history = await api.listRecommendations(20);
-      setRecommendations(history);
+      setRecommendations(uniqueRecommendations(history));
       router.push(`/recommendations/${result.recommendation_id}`);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to generate recommendation.");
@@ -147,9 +148,7 @@ export default function RecommendationsPageContent() {
           </Card>
         ) : (
           <div className="stagger-children space-y-4">
-          {recommendations
-            .filter((item, index, list) => list.findIndex((row) => row.recommendation_id === item.recommendation_id) === index)
-            .map((recommendation) => (
+          {recommendations.map((recommendation) => (
             <RecommendationCard
               key={recommendation.recommendation_id}
               recommendation={recommendation}

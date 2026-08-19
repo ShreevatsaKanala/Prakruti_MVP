@@ -6,9 +6,18 @@ import {
 } from "@/lib/auth-storage";
 import { formatApiErrorMessage } from "@/lib/api-errors";
 
-const configuredApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
+function resolveApiBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (configured !== undefined) {
+    return configured.replace(/\/$/, "");
+  }
+  if (process.env.NODE_ENV === "production") {
+    return "";
+  }
+  return "http://localhost:8000";
+}
 
-export const apiBaseUrl = (configuredApiBaseUrl ?? "http://localhost:8000").replace(/\/$/, "");
+export const apiBaseUrl = resolveApiBaseUrl();
 
 export function apiUrl(path: string): string {
   return `${apiBaseUrl}${path.startsWith("/") ? path : `/${path}`}`;
@@ -591,7 +600,7 @@ export class PrakrutiApiClient {
 
   async getWeatherIntelligence(farmId?: string): Promise<WeatherIntelligence> {
     const query = farmId ? `?farm_id=${encodeURIComponent(farmId)}` : "";
-    return this.request(`/api/v1/weather/intelligence${query}`, { requiresAuth: true });
+    return this.request(`/api/v1/weather/intelligence${query}`, { requiresAuth: true, timeoutMs: 18000 });
   }
 
   async geocode(query: string): Promise<{ query: string; places: GeoPlace[] }> {
@@ -669,7 +678,7 @@ export class PrakrutiApiClient {
     const params = new URLSearchParams();
     if (farmId) params.set("farm_id", farmId);
     const query = params.toString();
-    return this.request(`/api/v1/market/overview${query ? `?${query}` : ""}`, { requiresAuth: true });
+    return this.request(`/api/v1/market/overview${query ? `?${query}` : ""}`, { requiresAuth: true, timeoutMs: 20000 });
   }
 
   async getMarketIntelligence(crop: string, farmId?: string): Promise<MarketIntelligence> {

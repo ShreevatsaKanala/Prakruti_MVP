@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 import { farmerStrings, type FarmerKey } from "./farmer";
 import { getStoredLocale, subscribeLocale, type Locale } from "./locale";
@@ -11,8 +11,11 @@ export function useLocale(): Locale {
 
 export function useFarmerT() {
   const locale = useLocale();
-  return (key: FarmerKey) => {
-    const table = farmerStrings[locale] as Record<FarmerKey, string>;
-    return table[key] ?? farmerStrings.en[key];
-  };
+  return useCallback(
+    (key: FarmerKey) => {
+      const table = farmerStrings[locale] as Record<FarmerKey, string>;
+      return table[key] ?? farmerStrings.en[key];
+    },
+    [locale],
+  );
 }

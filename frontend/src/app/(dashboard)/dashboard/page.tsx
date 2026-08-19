@@ -25,6 +25,7 @@ import { IconSparkles } from "@/components/icons/prakruti-icons";
 import { ApiError } from "@/lib/api";
 import { buildDashboardViewModel } from "@/lib/dashboard/build-dashboard-vm";
 import type { DashboardViewModel } from "@/lib/dashboard/types";
+import { uniqueRecommendations } from "@/lib/recommendations/unique";
 import { formatAsOf, readFarmCache, writeFarmCache } from "@/lib/offline-cache";
 import { useFarmerT, useLocale } from "@/lib/i18n/use-farmer-t";
 
@@ -42,7 +43,11 @@ export default function DashboardPage() {
   const [cacheNote, setCacheNote] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isLoading || !isAuthenticated) return;
+    if (isLoading) return;
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
 
     let cancelled = false;
 
@@ -55,6 +60,12 @@ export default function DashboardPage() {
           api.getOnboardingStatus(),
           api.listRecommendations(5),
         ]);
+        if (cancelled) return;
+        setFarms(farmList);
+        setOnboarding(onboardingStatus);
+        setRecommendations(uniqueRecommendations(recommendationList));
+        setLoading(false);
+
         const primaryFarmId = farmList[0]?.id ?? onboardingStatus.farm?.id;
         const defaultCrop =
           onboardingStatus.season_crop?.crop ??
@@ -68,6 +79,7 @@ export default function DashboardPage() {
             ? api.getMarketIntelligence(defaultCrop, primaryFarmId).catch(() => null)
             : Promise.resolve(null),
         ]);
+        if (cancelled) return;
 
         let weather = weatherLive;
         let market = marketLive;
@@ -92,25 +104,19 @@ export default function DashboardPage() {
         else {
           const cached = readFarmCache<typeof recommendationList>("recommendation", primaryFarmId);
           if (cached?.data?.length) {
-            if (!cancelled) setRecommendations(cached.data);
+            setRecommendations(uniqueRecommendations(cached.data));
             notes.push(`Recommendation as of ${formatAsOf(cached.fetchedAt)}`);
           }
         }
 
-        if (!cancelled) {
-          setFarms(farmList);
-          setOnboarding(onboardingStatus);
-          if (recommendationList.length) setRecommendations(recommendationList);
-          setWeatherIntel(weather);
-          setMarketIntel(market);
-          setCacheNote(notes.length ? notes.join(" · ") : null);
-        }
+        setWeatherIntel(weather);
+        setMarketIntel(market);
+        setCacheNote(notes.length ? notes.join(" · ") : null);
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof ApiError ? err.message : t("loadDashboardError"));
+          setLoading(false);
         }
-      } finally {
-        if (!cancelled) setLoading(false);
       }
     }
 

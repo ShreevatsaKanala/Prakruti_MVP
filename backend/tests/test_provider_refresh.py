@@ -144,6 +144,7 @@ def test_market_overview_returns_last_known_for_watchlist(db_session):
     by_crop = {q.crop: q for q in overview.quotes}
     assert by_crop["ragi"].available and by_crop["ragi"].current_price == Decimal("2500")
     assert by_crop["tomato"].available and by_crop["tomato"].current_price == Decimal("2500")
-    assert not by_crop["cotton"].available
-    assert overview.live_count + overview.last_known_count == 2
+    assert by_crop["cotton"].available and by_crop["cotton"].current_price == Decimal("5920")
+    assert overview.live_count + overview.last_known_count == 3
+    assert overview.no_report_count == 0
     assert provider.calls == 1
