@@ -29,6 +29,8 @@ export interface FarmStatusVM {
   irrigation: string;
   currentCrop: string | null;
   seasonPhase: string;
+  latitude?: string | null;
+  longitude?: string | null;
 }
 
 export interface WeatherDayVM {
@@ -37,6 +39,7 @@ export interface WeatherDayVM {
   low: number;
   rainProbability: number;
   condition: string;
+  et0?: number | null;
 }
 
 export interface WeatherIntelligenceVM {
@@ -46,7 +49,11 @@ export interface WeatherIntelligenceVM {
   humidity: number | null;
   rainfall: number | null;
   rainProbability: number | null;
+  rainfallConfidence: number | null;
   windSpeed: number | null;
+  et0: number | null;
+  soilMoisture: number | null;
+  vpd: number | null;
   trend: string;
   implication: string;
   sprayingWindow: string | null;
@@ -68,6 +75,8 @@ export interface MarketIntelligenceVM {
   lastUpdated: string | null;
   history7d: number[];
   history30d: number[];
+  distanceKm: number | null;
+  reportedAt: string | null;
 }
 
 export interface ProfitabilityVM {

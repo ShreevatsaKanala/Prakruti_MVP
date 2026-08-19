@@ -28,6 +28,14 @@ def test_market_adapter_normalizes_without_network():
     assert len(result) == 1 and result[0].price == Decimal("2500") and result[0].msp is None
 
 
+def test_market_adapter_matches_ragi_alias_without_network():
+    payload = {"records": [{"modal_price": "3000", "market": "Mysuru Mandi", "district": "Mysuru", "commodity": "Ragi(Finger Millet)", "arrival_date": "17/08/2026"}]}
+    provider = DataGovInMarketProvider(api_key="test", client=httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, json=payload))))
+    result = provider.get_prices(district="Mysuru", crops=["ragi"])
+    assert len(result) == 1 and result[0].price == Decimal("3000")
+
+
 def test_market_adapter_handles_malformed_response_without_network():
     provider = DataGovInMarketProvider(api_key="test", client=httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"records": ["bad"]}))))
     assert provider.get_prices(district="Mysuru", crops=["paddy"]) == []
+

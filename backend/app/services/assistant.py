@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import dataclass
-from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -12,43 +10,21 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.repositories.farms import FarmRepository
-from app.schemas.chat import ChatResponse
-from app.services.market import MarketService
-from app.services.recommendation import CROP_PROFILES, RecommendationService
-from app.services.weather import WeatherService
+from app.schemas.chat import ChatResponse, ChatTurn
+from app.services.assistant_tools import (
+    OPENAI_TOOLS,
+    AnkurToolbelt,
+    gemini_function_declarations,
+)
 
 logger = logging.getLogger(__name__)
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-
-
-@dataclass(frozen=True)
-class AssistantPromptContext:
-    farmer_name: str | None
-    crop: str | None
-    district: str | None
-    taluk: str | None
-    soil: str | None
-    irrigation: str | None
-    weather_summary: str | None
-    rainfall_mm: str | None
-    temperature: str | None
-    market_crop: str | None
-    market_price: str | None
-    market_summary: str | None
-    recommendation_crop: str | None
-    recommendation_confidence: str | None
-    recommendation_notes: str | None
-    has_farm: bool
+MAX_AGENT_ROUNDS = 5
 
 
 class AssistantService:
     def __init__(self, db: Session) -> None:
         self.db = db
-        self.farm_repo = FarmRepository(db)
-        self.weather_service = WeatherService(db)
-        self.market_service = MarketService(db)
-        self.recommendation_service = RecommendationService(db)
 
     def chat(
         self,
@@ -56,213 +32,359 @@ class AssistantService:
         message: str,
         farm_id: UUID | None,
         user_id: UUID | None,
+        language: str = "en",
+        history: list[ChatTurn] | None = None,
     ) -> ChatResponse:
         if farm_id is not None and user_id is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required for farm context")
 
-        ctx = self._build_prompt_context(farm_id=farm_id, user_id=user_id)
-        template_text = self._deterministic_reply(message, ctx)
-        llm_text = self._call_openrouter(message=message, ctx=ctx)
+        tools = AnkurToolbelt(self.db, user_id=user_id, farm_id=farm_id)
+        messages = self._seed_messages(
+            message=message,
+            language=language,
+            history=history or [],
+            signed_in=user_id is not None,
+        )
+        llm_text = self._run_agent(messages=messages, tools=tools)
         if llm_text:
             return ChatResponse(text=llm_text, source="llm")
-        return ChatResponse(text=template_text, source="template")
+        fallback = self._offline_reply(message, language, signed_in=user_id is not None)
+        return ChatResponse(text=fallback, source="template")
 
-    def _build_prompt_context(self, *, farm_id: UUID | None, user_id: UUID | None) -> AssistantPromptContext:
-        if farm_id is None or user_id is None:
-            return AssistantPromptContext(
-                farmer_name=None,
-                crop=None,
-                district=None,
-                taluk=None,
-                soil=None,
-                irrigation=None,
-                weather_summary=None,
-                rainfall_mm=None,
-                temperature=None,
-                market_crop=None,
-                market_price=None,
-                market_summary=None,
-                recommendation_crop=None,
-                recommendation_confidence=None,
-                recommendation_notes=None,
-                has_farm=False,
-            )
+    def _seed_messages(
+        self,
+        *,
+        message: str,
+        language: str,
+        history: list[ChatTurn],
+        signed_in: bool,
+    ) -> list[dict[str, Any]]:
+        messages: list[dict[str, Any]] = [{"role": "system", "content": self._system_prompt(language, signed_in)}]
+        current = message.strip()[:2000]
+        for turn in history[-12:]:
+            role = turn.role if turn.role in {"user", "assistant"} else "user"
+            content = (turn.content or "").strip()[:1500]
+            if content:
+                messages.append({"role": role, "content": content})
+        if len(messages) > 1:
+            last = messages[-1]
+            if last.get("role") == "user" and last.get("content") == current:
+                messages.pop()
+        messages.append({"role": "user", "content": current})
+        return messages
 
-        farm = self.farm_repo.get_by_id(farm_id=farm_id, user_id=user_id)
-        if farm is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Farm not found")
-
-        weather = self.weather_service.build_context(
-            district=farm.district,
-            taluk=farm.taluk,
-            latitude=farm.latitude,
-            longitude=farm.longitude,
+    def _system_prompt(self, language: str, signed_in: bool) -> str:
+        language_rule = (
+            "Reply entirely in Kannada script (ಕನ್ನಡ). Do not answer in English except crop names farmers already use."
+            if language == "kn"
+            else "Reply in clear English."
         )
-        crop_names = [profile.name for profile in CROP_PROFILES]
-        market = self.market_service.build_context(district=farm.district, crop_names=crop_names)
-        recommendation = self.recommendation_service.generate_recommendation(user_id=user_id, farm_id=farm_id)
-
-        snapshot = weather.snapshot or {}
-        top_crop = recommendation.top_crops[0] if recommendation.top_crops else None
-        market_crop = None
-        market_price = None
-        if market.available and market.snapshot:
-            records = market.snapshot.get("records") if isinstance(market.snapshot, dict) else None
-            if isinstance(records, dict) and records:
-                first_key = next(iter(records))
-                row = records[first_key]
-                if isinstance(row, dict):
-                    market_crop = str(row.get("crop") or first_key)
-                    price = row.get("price")
-                    market_price = str(price) if price is not None else None
-
-        return AssistantPromptContext(
-            farmer_name=None,
-            crop=top_crop.crop_name if top_crop else None,
-            district=farm.district,
-            taluk=farm.taluk,
-            soil=farm.soil_type,
-            irrigation=farm.irrigation,
-            weather_summary=weather.summary if weather.available else weather.summary,
-            rainfall_mm=str(snapshot.get("rainfall")) if snapshot.get("rainfall") is not None else None,
-            temperature=str(snapshot.get("temperature")) if snapshot.get("temperature") is not None else None,
-            market_crop=market_crop,
-            market_price=market_price,
-            market_summary=market.summary,
-            recommendation_crop=top_crop.crop_name if top_crop else None,
-            recommendation_confidence=str(recommendation.confidence) if recommendation.confidence is not None else None,
-            recommendation_notes=recommendation.notes,
-            has_farm=True,
+        identity = (
+            "The farmer is signed in."
+            if signed_in
+            else "The farmer is not signed in — you can still answer general questions and explain Prakruti, but live farm tools need login."
         )
-
-    def _structured_payload(self, ctx: AssistantPromptContext) -> dict[str, Any]:
-        return {
-            "has_farm_context": ctx.has_farm,
-            "district": ctx.district,
-            "taluk": ctx.taluk,
-            "soil": ctx.soil,
-            "irrigation": ctx.irrigation,
-            "weather": {
-                "summary": ctx.weather_summary,
-                "temperature_c": ctx.temperature,
-                "rainfall_mm": ctx.rainfall_mm,
-            },
-            "market": {
-                "summary": ctx.market_summary,
-                "crop": ctx.market_crop,
-                "modal_price_per_quintal": ctx.market_price,
-            },
-            "recommendation": {
-                "top_crop": ctx.recommendation_crop,
-                "confidence": ctx.recommendation_confidence,
-                "notes": ctx.recommendation_notes,
-            },
-        }
-
-    def _system_prompt(self, ctx: AssistantPromptContext) -> str:
-        data_json = json.dumps(self._structured_payload(ctx), ensure_ascii=False)
         return (
-            "You are Ankur, a farm intelligence assistant for Prakruti (Indian agriculture). "
-            "Answer in clear, practical language for farmers. "
-            "Use ONLY the structured farm data JSON provided below for weather, market prices, "
-            "crop recommendations, and risk — do not invent mandi prices, temperatures, or crop scores. "
-            "If the user asks for data not in the JSON or has_farm_context is false, say "
-            "you do not have that information and suggest opening the farmer dashboard or selecting a farm. "
-            "Keep replies concise (under 120 words unless listing forecast days).\n\n"
-            f"STRUCTURED_DATA:\n{data_json}"
+            "You are Ankur, Prakruti's farm agent. You help with any farming, weather, market, crop, input, "
+            "credit, contract, diagnosis, or in-app question.\n"
+            f"{language_rule}\n"
+            f"{identity}\n"
+            "You have tools that read LIVE data from this farmer's Prakruti account. "
+            "For weather, mandi prices, recommendations, AQI, flood, NDVI, diagnosis, credit, dealers, "
+            "contracts, or farm profile — CALL THE TOOL before answering. You may call several tools.\n"
+            "Never invent a mandi price, temperature, NDVI, or recommendation score. "
+            "If a tool returns available=false or missing fields, say the live figure is not on file and suggest "
+            "the matching Prakruti screen.\n"
+            "You MAY use general agronomy knowledge (how to grow a crop, pest symptoms, irrigation practice) "
+            "when tools are not needed. Be practical and concise (usually under 160 words). "
+            "When explaining the product, use explain_prakruti.\n"
+            "Do not mention being a demo, prototype, or placeholder. Speak as a production farm advisor."
         )
 
-    def _call_openrouter(self, *, message: str, ctx: AssistantPromptContext) -> str | None:
+    def _run_agent(self, *, messages: list[dict[str, Any]], tools: AnkurToolbelt) -> str | None:
+        provider = (settings.assistant_provider or "openrouter").strip().lower()
+        order = {
+            "groq": [self._groq_round, self._openrouter_round, self._gemini_round],
+            "gemini": [self._gemini_round, self._openrouter_round, self._groq_round],
+        }.get(provider, [self._openrouter_round, self._groq_round, self._gemini_round])
+
+        for runner in order:
+            try:
+                text = runner(messages=list(messages), tools=tools)
+            except Exception:
+                logger.exception("Ankur provider %s failed", runner.__name__)
+                continue
+            if text:
+                return text
+        return None
+
+    def _groq_round(self, *, messages: list[dict[str, Any]], tools: AnkurToolbelt) -> str | None:
+        api_key = settings.groq_api_key
+        if not api_key:
+            return None
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+        timeout = max(settings.provider_http_timeout_seconds, 30.0)
+        for _ in range(MAX_AGENT_ROUNDS):
+            try:
+                response = httpx.post(
+                    url,
+                    headers=headers,
+                    json={
+                        "model": settings.groq_model,
+                        "messages": messages,
+                        "tools": OPENAI_TOOLS,
+                        "tool_choice": "auto",
+                        "temperature": 0.3,
+                    },
+                    timeout=timeout,
+                )
+            except httpx.HTTPError as exc:
+                logger.warning("Groq request failed: %s", exc)
+                return None
+            if response.status_code != 200:
+                logger.warning("Groq agent failed: %s %s", response.status_code, response.text[:240])
+                return None
+            message = _openai_message(response.json())
+            if message is None:
+                return None
+            calls = message.get("tool_calls") if isinstance(message.get("tool_calls"), list) else []
+            if calls:
+                messages.append(_assistant_tool_message(message))
+                messages.extend(_tool_followups(tools, calls))
+                continue
+            return _text_content(message.get("content"))
+        return None
+
+    def _openrouter_round(self, *, messages: list[dict[str, Any]], tools: AnkurToolbelt) -> str | None:
         api_key = settings.openrouter_api_key
         if not api_key:
             return None
-
-        models = [settings.openrouter_model, settings.openrouter_fallback_model]
-        body = {
-            "messages": [
-                {"role": "system", "content": self._system_prompt(ctx)},
-                {"role": "user", "content": message},
-            ],
-        }
-
-        # Free tier: 20 req/min, 50/day (1,000/day with $10 credit) — demo/pitch only, not production scale.
-        for model in models:
-            try:
-                response = httpx.post(
-                    OPENROUTER_URL,
-                    headers={
-                        "Authorization": f"Bearer {api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json={**body, "model": model},
-                    timeout=settings.provider_http_timeout_seconds,
-                )
+        timeout = max(settings.provider_http_timeout_seconds, 35.0)
+        headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+        working = list(messages)
+        for model in (settings.openrouter_model, settings.openrouter_fallback_model):
+            round_messages = list(working)
+            for _ in range(MAX_AGENT_ROUNDS):
+                try:
+                    response = httpx.post(
+                        OPENROUTER_URL,
+                        headers=headers,
+                        json={
+                            "model": model,
+                            "messages": round_messages,
+                            "tools": OPENAI_TOOLS,
+                            "tool_choice": "auto",
+                            "temperature": 0.3,
+                        },
+                        timeout=timeout,
+                    )
+                except httpx.HTTPError as exc:
+                    logger.warning("OpenRouter request failed for %s: %s", model, exc)
+                    break
                 if response.status_code != 200:
-                    logger.warning("OpenRouter model %s failed: %s %s", model, response.status_code, response.text[:200])
+                    logger.warning(
+                        "OpenRouter model %s failed: %s %s",
+                        model,
+                        response.status_code,
+                        response.text[:200],
+                    )
+                    break
+                message = _openai_message(response.json())
+                if message is None:
+                    break
+                calls = message.get("tool_calls") if isinstance(message.get("tool_calls"), list) else []
+                if calls:
+                    round_messages.append(_assistant_tool_message(message))
+                    round_messages.extend(_tool_followups(tools, calls))
                     continue
-                payload = response.json()
-                choices = payload.get("choices")
-                if not isinstance(choices, list) or not choices:
-                    continue
-                message_obj = choices[0].get("message") if isinstance(choices[0], dict) else None
-                content = message_obj.get("content") if isinstance(message_obj, dict) else None
-                if isinstance(content, str) and content.strip():
-                    return content.strip()
-            except httpx.HTTPError as exc:
-                logger.warning("OpenRouter request failed for %s: %s", model, exc)
+                text = _text_content(message.get("content"))
+                if text:
+                    return text
+                break
         return None
 
-    def _deterministic_reply(self, prompt: str, ctx: AssistantPromptContext) -> str:
-        q = prompt.lower()
-        crop = ctx.crop or ctx.recommendation_crop or "your crop"
-        district = ctx.district or "your farm"
-        rain = _decimal_or_zero(ctx.rainfall_mm)
-
-        if not ctx.has_farm:
-            return (
-                "I can help with weather, market prices, recommendations, inputs, dealers, and contracts "
-                "when you are signed in with a farm profile. Open the farmer dashboard or log in to link your farm."
-            )
-
-        if "irrigate" in q:
-            if rain > Decimal("5"):
-                return (
-                    f"Rain is expected ({ctx.rainfall_mm} mm in forecast). "
-                    "Consider delaying irrigation unless soil is very dry."
+    def _gemini_round(self, *, messages: list[dict[str, Any]], tools: AnkurToolbelt) -> str | None:
+        api_key = settings.gemini_api_key
+        if not api_key:
+            return None
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"gemini-2.0-flash:generateContent?key={api_key}"
+        )
+        system = next((m["content"] for m in messages if m.get("role") == "system"), "")
+        contents = _to_gemini_contents([m for m in messages if m.get("role") != "system"])
+        timeout = max(settings.provider_http_timeout_seconds, 30.0)
+        body_tools = {"functionDeclarations": gemini_function_declarations()}
+        for _ in range(MAX_AGENT_ROUNDS):
+            try:
+                response = httpx.post(
+                    url,
+                    json={
+                        "system_instruction": {"parts": [{"text": system}]},
+                        "contents": contents,
+                        "tools": [body_tools],
+                    },
+                    timeout=timeout,
                 )
-            return "Conditions look manageable. Light irrigation may help if soil moisture is low — check field moisture first."
+            except httpx.HTTPError as exc:
+                logger.warning("Gemini request failed: %s", exc)
+                return None
+            if response.status_code != 200:
+                logger.warning("Gemini failed: %s %s", response.status_code, response.text[:200])
+                return None
+            payload = response.json()
+            candidates = payload.get("candidates") if isinstance(payload, dict) else None
+            if not isinstance(candidates, list) or not candidates:
+                return None
+            content = candidates[0].get("content") if isinstance(candidates[0], dict) else None
+            parts = content.get("parts") if isinstance(content, dict) else None
+            if not isinstance(parts, list) or not parts:
+                return None
+            function_calls = [p.get("functionCall") for p in parts if isinstance(p, dict) and p.get("functionCall")]
+            if function_calls:
+                contents.append({"role": "model", "parts": parts})
+                tool_parts = []
+                for call in function_calls:
+                    name = str(call.get("name") or "")
+                    args = call.get("args") if isinstance(call.get("args"), dict) else {}
+                    result_text = tools.execute(name, args)
+                    try:
+                        result_obj = json.loads(result_text)
+                    except json.JSONDecodeError:
+                        result_obj = {"result": result_text}
+                    payload_obj = result_obj if isinstance(result_obj, dict) else {"result": result_obj}
+                    tool_parts.append({"functionResponse": {"name": name, "response": payload_obj}})
+                contents.append({"role": "user", "parts": tool_parts})
+                continue
+            text = parts[0].get("text") if isinstance(parts[0], dict) else None
+            return text.strip() if isinstance(text, str) and text.strip() else None
+        return None
 
-        if "rain" in q or "weather" in q:
-            return f"Here is your weather context for {district}: {ctx.weather_summary or 'Weather data unavailable.'}"
-
-        if "price" in q or "sell" in q or "market" in q:
-            if ctx.market_price and ctx.market_crop:
-                return f"Current market signal for {ctx.market_crop}: ₹{ctx.market_price}/quintal ({ctx.market_summary or 'live mandi'})."
-            return ctx.market_summary or "Market data was unavailable for this farm location."
-
-        if "recommend" in q or "why" in q:
-            conf = ctx.recommendation_confidence or "—"
+    def _offline_reply(self, prompt: str, language: str, *, signed_in: bool) -> str:
+        kn = language == "kn"
+        if not signed_in:
             return (
-                f"Ankur ranked {ctx.recommendation_crop or crop} with confidence {conf} "
-                f"based on soil ({ctx.soil or '—'}), weather, and market signals."
+                "ನಾನು ಅಂಕುರ. ಹವಾಮಾನ, ಮಂಡಿ ಬೆಲೆ ಮತ್ತು ಶಿಫಾರಸುಗೆ ಸಹಾಯ ಮಾಡುತ್ತೇನೆ — ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ."
+                if kn
+                else "I'm Ankur. Sign in so I can read your farm weather, mandi prices, and recommendations."
             )
-
-        if "today" in q or "do" in q:
-            return f"Today: check weather, review market prices, and verify input timing for {crop}."
-
-        if "risk" in q:
-            return f"Primary risks for {crop} include weather volatility. Monitor field conditions in {district}."
-
+        q = prompt.lower()
+        if "price" in q or "ಬೆಲೆ" in prompt:
+            return (
+                "ಮಂಡಿ ಬೆಲೆಗೆ ಮಾರುಕಟ್ಟೆ ಪುಟ ತೆರೆಯಿರಿ. ನಾನು ಈಗ ಲೈವ್ ಸಂಪರ್ಕವಿಲ್ಲ."
+                if kn
+                else "Open Market for the latest Agmarknet print. I couldn't reach the live assistant just now."
+            )
+        if "weather" in q or "ಹವಾಮಾನ" in prompt or "rain" in q:
+            return (
+                "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನ ಹವಾಮಾನ ವಿಭಾಗ ನೋಡಿ."
+                if kn
+                else "Check the Weather panel on your dashboard. I'll use live station data again in a moment."
+            )
         return (
-            "I can help with weather, market, recommendations, inputs, dealers, and contracts. "
-            "Try a suggested question below."
+            "ಹವಾಮಾನ, ಮಾರುಕಟ್ಟೆ, ಶಿಫಾರಸು, ಡಯಾಗ್ನೋಸ್, ಕಾಂಟ್ರಾಕ್ಟ್ ಮತ್ತು ಕ್ರೆಡಿಟ್ ಬಗ್ಗೆ ಕೇಳಿ."
+            if kn
+            else "Ask me about your weather, mandi prices, crop recommendation, diagnosis, contracts, credit, or any Prakruti screen."
         )
 
 
-def _decimal_or_zero(value: str | None) -> Decimal:
-    if value is None:
-        return Decimal("0")
-    try:
-        return Decimal(value)
-    except Exception:
-        return Decimal("0")
+def _openai_message(payload: object) -> dict[str, Any] | None:
+    if not isinstance(payload, dict):
+        return None
+    choices = payload.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return None
+    message = choices[0].get("message") if isinstance(choices[0], dict) else None
+    return message if isinstance(message, dict) else None
+
+
+def _text_content(content: object) -> str | None:
+    if isinstance(content, str) and content.strip():
+        return content.strip()
+    if isinstance(content, list):
+        chunks: list[str] = []
+        for part in content:
+            if isinstance(part, str):
+                chunks.append(part)
+            elif isinstance(part, dict) and isinstance(part.get("text"), str):
+                chunks.append(part["text"])
+        joined = "".join(chunks).strip()
+        return joined or None
+    return None
+
+
+def _assistant_tool_message(message: dict[str, Any]) -> dict[str, Any]:
+    """Keep only OpenAI-compatible fields so Groq/OpenRouter accept the follow-up round."""
+    content = message.get("content")
+    out: dict[str, Any] = {
+        "role": "assistant",
+        "content": content if isinstance(content, str) else None,
+    }
+    raw_calls = message.get("tool_calls")
+    if not isinstance(raw_calls, list):
+        return out
+    cleaned: list[dict[str, Any]] = []
+    for call in raw_calls:
+        if not isinstance(call, dict):
+            continue
+        fn = call.get("function") if isinstance(call.get("function"), dict) else {}
+        args = fn.get("arguments", "{}")
+        if isinstance(args, dict):
+            args = json.dumps(args)
+        cleaned.append(
+            {
+                "id": str(call.get("id") or ""),
+                "type": "function",
+                "function": {
+                    "name": str(fn.get("name") or ""),
+                    "arguments": args if isinstance(args, str) else "{}",
+                },
+            }
+        )
+    if cleaned:
+        out["tool_calls"] = cleaned
+    return out
+
+
+def _tool_followups(tools: AnkurToolbelt, calls: list[Any]) -> list[dict[str, Any]]:
+    followups: list[dict[str, Any]] = []
+    for call in calls:
+        if not isinstance(call, dict):
+            continue
+        fn = call.get("function") if isinstance(call.get("function"), dict) else {}
+        name = str(fn.get("name") or "")
+        raw_args = fn.get("arguments") or "{}"
+        if isinstance(raw_args, dict):
+            args = raw_args
+        else:
+            try:
+                parsed = json.loads(raw_args) if isinstance(raw_args, str) else {}
+                args = parsed if isinstance(parsed, dict) else {}
+            except json.JSONDecodeError:
+                args = {}
+        result = tools.execute(name, args)
+        followups.append(
+            {
+                "role": "tool",
+                "tool_call_id": str(call.get("id") or name),
+                "content": result,
+            }
+        )
+    return followups
+
+
+def _to_gemini_contents(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    contents: list[dict[str, Any]] = []
+    for message in messages:
+        role = message.get("role")
+        if role == "assistant":
+            gemini_role = "model"
+        elif role in {"user", "tool"}:
+            gemini_role = "user"
+        else:
+            continue
+        text = _text_content(message.get("content")) or ""
+        if text:
+            contents.append({"role": gemini_role, "parts": [{"text": text}]})
+    return contents

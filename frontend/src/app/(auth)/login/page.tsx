@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { authErrorMessage, normalizePhone } from "@/lib/auth-phone";
-import { getSelectedRole } from "@/lib/entry-state";
+import { getSelectedRole, setSelectedRole } from "@/lib/entry-state";
 
 type Step = "phone" | "otp";
 
@@ -30,10 +30,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!role) {
-      router.replace("/");
-      return;
-    }
     if (role === "dealer") {
       router.replace("/dealer/login");
     }
@@ -45,7 +41,7 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, user, router]);
 
-  if (!role || role === "dealer" || isAuthenticated) {
+  if (role === "dealer" || (isAuthenticated && user)) {
     return (
       <div className="flex justify-center py-16">
         <Spinner />
@@ -58,6 +54,9 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
     try {
+      if (!getSelectedRole()) {
+        setSelectedRole("farmer");
+      }
       const normalized = normalizePhone(phone);
       if (!normalized || normalized.length < 7) {
         setError("Enter a valid mobile number.");
@@ -67,16 +66,23 @@ export default function LoginPage() {
       const verifiedPhone = response.phone || normalized;
       setAuthPhone(verifiedPhone);
       setPhone(verifiedPhone);
-      setDebugOtp(response.debug_otp);
-      if (response.debug_otp) {
-        setOtp(response.debug_otp);
+      const code = response.debug_otp?.replace(/\D/g, "").slice(0, 6) || "";
+      setDebugOtp(code || null);
+      setOtp(code);
+      if (code.length === 6) {
+        try {
+          const tokens = await verifyOtp(verifiedPhone, code);
+          router.replace(tokens.user.onboarding_completed ? "/dashboard" : "/onboarding");
+          return;
+        } catch (verifyErr) {
+          setStep("otp");
+          setError(authErrorMessage(verifyErr));
+          return;
+        }
       }
       setStep("otp");
     } catch (err) {
       setError(authErrorMessage(err));
-      if (process.env.NODE_ENV === "development") {
-        console.error("OTP request failed:", err);
-      }
     } finally {
       setLoading(false);
     }
@@ -90,16 +96,13 @@ export default function LoginPage() {
       const normalizedPhone = normalizePhone(authPhone || phone);
       const normalizedOtp = otp.replace(/\D/g, "").slice(0, 6);
       if (normalizedOtp.length !== 6) {
-        setError("Enter the 6-digit OTP.");
+        setError("Enter the 6-digit sign-in code shown on this screen.");
         return;
       }
       const tokens = await verifyOtp(normalizedPhone, normalizedOtp);
       router.replace(tokens.user.onboarding_completed ? "/dashboard" : "/onboarding");
     } catch (err) {
       setError(authErrorMessage(err));
-      if (process.env.NODE_ENV === "development") {
-        console.error("OTP verification failed:", err);
-      }
     } finally {
       setLoading(false);
     }
@@ -109,11 +112,11 @@ export default function LoginPage() {
     <>
       <EntryBrand compact role="farmer" />
       <EntryPanel
-        title={step === "phone" ? "Farmer sign in" : "Verify OTP"}
+        title={step === "phone" ? "Farmer sign in" : "Enter sign-in code"}
         subtitle={
           step === "phone"
-            ? "Secure phone authentication for your farm intelligence workspace."
-            : `Enter the OTP sent to ${authPhone || phone}.`
+            ? "Enter your mobile number. A sign-in code will appear on this screen — SMS is not used."
+            : `Use the code for ${authPhone || phone}. It is shown below; no text message is sent.`
         }
       >
         {step === "phone" ? (
@@ -126,23 +129,27 @@ export default function LoginPage() {
               required
             />
             <Button className="w-full" size="lg" disabled={loading} type="submit">
-              {loading ? "Sending..." : "Continue"}
+              {loading ? "Signing in..." : "Continue"}
             </Button>
           </form>
         ) : (
           <form className="mt-6 space-y-4" onSubmit={(event) => void handleVerifyOtp(event)}>
             <Input
               inputMode="numeric"
-              placeholder="Enter OTP"
+              placeholder="6-digit code"
               value={otp}
               onChange={(event) => setOtp(event.target.value)}
               required
             />
             {debugOtp ? (
               <p className="rounded-xl bg-[var(--prakruti-orange-light)] px-4 py-3 text-sm text-[var(--prakruti-orange)]">
-                Development OTP: <strong>{debugOtp}</strong>
+                Your sign-in code: <strong className="text-lg tracking-widest">{debugOtp}</strong>
               </p>
-            ) : null}
+            ) : (
+              <p className="rounded-xl bg-[var(--prakruti-grey)] px-4 py-3 text-sm text-[var(--prakruti-grey-dark)]">
+                No SMS is sent. Go back and tap Continue again so the code can be shown here.
+              </p>
+            )}
             <Button className="w-full" size="lg" disabled={loading} type="submit">
               {loading ? "Verifying..." : "Verify and continue"}
             </Button>
@@ -155,6 +162,7 @@ export default function LoginPage() {
                 setOtp("");
                 setDebugOtp(null);
                 setAuthPhone("");
+                setError(null);
               }}
             >
               Change number

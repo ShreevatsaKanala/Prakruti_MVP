@@ -20,7 +20,7 @@ export function MobileNav() {
   const links = [
     { href: "/dashboard", label: t("home"), Icon: IconHome },
     { href: "/chat", label: t("chat"), Icon: IconMessage },
-    { href: "/market/intelligence", label: "Intel", Icon: IconTrendingUp },
+    { href: "/market/intelligence", label: t("intel"), Icon: IconTrendingUp },
     { href: "/season", label: t("season"), Icon: IconSprout },
     { href: "/profile", label: t("profile"), Icon: IconUser },
   ];

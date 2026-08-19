@@ -26,4 +26,10 @@ def assistant_chat(
 ) -> ChatResponse:
     service = AssistantService(db)
     user_id = user[0] if user is not None else None
-    return service.chat(message=payload.message, farm_id=payload.farm_id, user_id=user_id)
+    return service.chat(
+        message=payload.message,
+        farm_id=payload.farm_id,
+        user_id=user_id,
+        language=payload.language,
+        history=payload.history,
+    )

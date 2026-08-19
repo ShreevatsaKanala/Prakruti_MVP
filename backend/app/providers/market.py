@@ -13,7 +13,41 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 RESOURCE_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
 DATA_GOV_IN_HEADERS = {"User-Agent": "curl/8.0"}
-ALIASES = {"paddy": ["Paddy", "Rice"], "maize": ["Maize"], "cotton": ["Cotton"], "groundnut": ["Groundnut"], "millet": ["Jowar", "Bajra", "Ragi"], "pulses": ["Arhar (Tur/Red Gram)", "Moong(Green Gram)", "Urad"], "vegetables": ["Tomato", "Potato", "Onion"]}
+ALIASES = {
+    "paddy": ["Paddy(Common)", "Paddy", "Rice"],
+    "rice": ["Rice", "Paddy(Common)", "Paddy"],
+    "maize": ["Maize"],
+    "cotton": ["Cotton"],
+    "groundnut": ["Groundnut"],
+    "millet": ["Ragi(Finger Millet)", "Ragi"],
+    "ragi": ["Ragi(Finger Millet)", "Ragi"],
+    "jowar": ["Jowar", "Jowar(Sorghum)"],
+    "bajra": ["Bajra"],
+    "sunflower": ["Sunflower"],
+    "tomato": ["Tomato"],
+    "onion": ["Onion"],
+    "potato": ["Potato"],
+    "chilli": ["Green Chilli", "Chilly Capsicum", "Chilli"],
+    "pulses": ["Arhar (Tur/Red Gram)", "Moong(Green Gram)", "Urad"],
+    "tur": ["Arhar (Tur/Red Gram)", "Tur"],
+    "vegetables": ["Tomato", "Potato", "Onion"],
+}
+
+# Cache / intelligence lookups: recommendation engine stores "millet", Market tab asks "ragi".
+CROP_EQUIVALENTS: dict[str, tuple[str, ...]] = {
+    "ragi": ("ragi", "millet"),
+    "millet": ("millet", "ragi"),
+    "paddy": ("paddy", "rice"),
+    "rice": ("rice", "paddy"),
+    "tomato": ("tomato", "vegetables"),
+    "onion": ("onion", "vegetables"),
+    "potato": ("potato", "vegetables"),
+}
+
+
+def crop_lookup_names(crop: str) -> list[str]:
+    key = crop.strip().lower()
+    return list(CROP_EQUIVALENTS.get(key, (key,)))
 
 
 @dataclass(frozen=True)
@@ -57,25 +91,89 @@ class DataGovInMarketProvider:
         return results
 
     def _fetch_crop(self, district: str, crop: str) -> NormalizedMarketPrice | None:
-        for commodity in ALIASES.get(crop.lower(), [crop]):
-            response = self._get({"api-key": self.api_key, "format": "json", "limit": 1, "filters[district]": district, "filters[commodity]": commodity})
+        key = crop.lower()
+        candidates = list(ALIASES.get(key, []))
+        titled = crop.strip().title()
+        if key not in {c.lower() for c in candidates}:
+            candidates.append(titled)
+            candidates.append(crop)
+        seen: set[str] = set()
+        for commodity in candidates:
+            if not commodity or commodity.lower() in seen:
+                continue
+            seen.add(commodity.lower())
+            response = self._get(
+                    {
+                        "api-key": self.api_key,
+                        "format": "json",
+                        "limit": 1,
+                        "filters[district]": district,
+                        "filters[commodity]": commodity,
+                    }
+                )
             response.raise_for_status()
-            payload = response.json()
-            rows = payload.get("records") if isinstance(payload, dict) else None
-            if not isinstance(rows, list) or not rows or not isinstance(rows[0], dict):
+            parsed = self._parse_price_row(
+                response.json(),
+                crop=crop,
+                district=district,
+            )
+            if parsed is not None:
+                return parsed
+        scan = self._get(
+            {"api-key": self.api_key, "format": "json", "limit": 200, "filters[district]": district}
+        )
+        scan.raise_for_status()
+        payload = scan.json()
+        rows = payload.get("records") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            return None
+        needles = {key, *(c.lower() for c in ALIASES.get(key, []))}
+        for row in rows:
+            if not isinstance(row, dict):
                 continue
-            row = rows[0]
-            price = self._decimal(row.get("modal_price"))
-            if price is None:
-                continue
-            return NormalizedMarketPrice(crop=crop, mandi=self._text(row.get("market")), district=self._text(row.get("district")) or district,
-                price=price, arrival=None, msp=None, source="data_gov_in", price_date=self._date(row.get("arrival_date")))
+            commodity = str(row.get("commodity") or "").lower()
+            if any(n and (n in commodity or commodity in n) for n in needles):
+                price = self._decimal(row.get("modal_price"))
+                if price is None:
+                    continue
+                return NormalizedMarketPrice(
+                    crop=crop,
+                    mandi=self._text(row.get("market")),
+                    district=self._text(row.get("district")) or district,
+                    price=price,
+                    arrival=None,
+                    msp=None,
+                    source="data_gov_in",
+                    price_date=self._date(row.get("arrival_date")),
+                )
         return None
+
+    def _parse_price_row(self, payload: object, *, crop: str, district: str) -> NormalizedMarketPrice | None:
+        rows = payload.get("records") if isinstance(payload, dict) else None
+        if not isinstance(rows, list) or not rows or not isinstance(rows[0], dict):
+            return None
+        row = rows[0]
+        price = self._decimal(row.get("modal_price"))
+        if price is None:
+            return None
+        return NormalizedMarketPrice(
+            crop=crop,
+            mandi=self._text(row.get("market")),
+            district=self._text(row.get("district")) or district,
+            price=price,
+            arrival=None,
+            msp=None,
+            source="data_gov_in",
+            price_date=self._date(row.get("arrival_date")),
+        )
+
+    def _timeout(self) -> float:
+        return max(settings.provider_http_timeout_seconds, 25.0)
 
     def _get(self, params: dict[str, object]) -> httpx.Response:
         if self.client is not None:
             return self.client.get(RESOURCE_URL, params=params, headers=DATA_GOV_IN_HEADERS)
-        with httpx.Client(timeout=settings.provider_http_timeout_seconds) as client:
+        with httpx.Client(timeout=self._timeout()) as client:
             return client.get(RESOURCE_URL, params=params, headers=DATA_GOV_IN_HEADERS)
 
     @staticmethod

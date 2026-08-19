@@ -52,7 +52,7 @@ export default function InputPlanContent() {
       </div>
 
       <Card elevated className="p-5">
-        <p className="text-sm">Estimated input cost / acre (demo)</p>
+        <p className="text-sm">Estimated input cost / acre</p>
         <p className="text-2xl font-bold">₹{estCost.toLocaleString("en-IN")}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href="/dealers"><Button>{t("findDealer")}</Button></Link>

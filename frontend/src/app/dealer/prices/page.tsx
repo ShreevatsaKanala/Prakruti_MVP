@@ -70,8 +70,8 @@ export default function DealerPricesPage() {
               </div>
               <p className="mt-3 rounded-xl bg-[var(--prakruti-brown-light)]/50 p-3 text-sm">{item.recommendation}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href="/dealer/contracts"><Button size="sm">Create forward offer</Button></Link>
-                <Link href={`/dealer/procurement`}><Button size="sm" variant="secondary">Stock this</Button></Link>
+                <Link href="/dealer/procurement"><Button size="sm">Stock this</Button></Link>
+                <Link href="/dealer/inventory"><Button size="sm" variant="secondary">Open inventory</Button></Link>
               </div>
             </Card>
           );

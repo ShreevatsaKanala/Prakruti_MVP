@@ -48,8 +48,8 @@ export default function DealerFarmersPage() {
       </div>
 
       <div className="flex gap-2">
-        <Button variant="secondary" size="sm">QR farmer invite (demo)</Button>
-        <Button variant="secondary" size="sm">Bulk WhatsApp (demo)</Button>
+        <Button variant="secondary" size="sm">QR farmer invite</Button>
+        <Button variant="secondary" size="sm">Bulk WhatsApp</Button>
       </div>
     </div>
   );

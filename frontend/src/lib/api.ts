@@ -246,6 +246,7 @@ export interface WeatherForecastDayApi {
   rain_probability: string | null;
   rainfall_mm: string | null;
   condition: string;
+  et0_mm?: string | null;
 }
 
 export interface WeatherIntelligence {
@@ -260,13 +261,65 @@ export interface WeatherIntelligence {
   humidity: string | null;
   rainfall_mm: string | null;
   rain_probability: string | null;
+  rainfall_confidence?: string | null;
   wind_speed: string | null;
+  et0_mm?: string | null;
+  soil_moisture?: string | null;
+  vpd?: string | null;
   trend: string;
   interpretation: string;
   spraying_window: string | null;
   summary: string;
   forecast: WeatherForecastDayApi[];
   last_updated: string | null;
+}
+
+export interface GeoPlace {
+  name: string;
+  latitude: number;
+  longitude: number;
+  district: string | null;
+  taluk: string | null;
+  state: string | null;
+  country: string | null;
+  source: string;
+}
+
+export interface PincodeOffice {
+  pincode: string;
+  office: string;
+  district: string | null;
+  taluk: string | null;
+  state: string | null;
+  block: string | null;
+}
+
+export interface WeatherHistorical {
+  available?: boolean;
+  source: string;
+  rainfall_total_mm?: number | null;
+  temp_max_avg?: number | null;
+  temp_min_avg?: number | null;
+  start?: string;
+  end?: string;
+}
+
+export interface WeatherEnsemble {
+  available?: boolean;
+  source: string;
+  member_count?: number;
+  rainfall_confidence?: number | null;
+  rainfall_mean_mm?: number | null;
+  rainfall_spread_mm?: number | null;
+}
+
+export interface NasaPowerSummary {
+  available?: boolean;
+  source: string;
+  rainfall_total_mm?: number | null;
+  temp_max_avg?: number | null;
+  solar_avg?: number | null;
+  humidity_avg?: number | null;
 }
 
 export interface MarketIntelligence {
@@ -288,11 +341,29 @@ export interface MarketIntelligence {
   history_7d: string[];
   history_30d: string[];
   last_updated: string | null;
+  quote_status?: "live" | "last_known" | "last_known_other_mandi" | "no_report";
+  change_percent?: string | null;
+  high_7d?: string | null;
+  low_7d?: string | null;
+  last_sale_at?: string | null;
+  reporting_note?: string;
+  distance_km?: string | null;
+}
+
+export interface MarketOverview {
+  district: string | null;
+  as_of: string;
+  live_count: number;
+  last_known_count: number;
+  no_report_count: number;
+  quotes: MarketIntelligence[];
 }
 
 export interface ChatAssistantRequest {
   message: string;
   farm_id?: string | null;
+  language?: "en" | "kn";
+  history?: Array<{ role: "user" | "assistant"; content: string }>;
 }
 
 export interface ChatAssistantResponse {
@@ -388,6 +459,7 @@ interface RequestOptions extends Omit<RequestInit, "body" | "headers"> {
   headers?: HeadersInit;
   requiresAuth?: boolean;
   _retried?: boolean;
+  timeoutMs?: number;
 }
 
 export class PrakrutiApiClient {
@@ -431,6 +503,16 @@ export class PrakrutiApiClient {
   }
 
   async getCurrentUser(): Promise<User> {
+    this.hydrateAccessTokenFromStorage();
+    if (!this.accessToken) {
+      const refreshToken = getStoredRefreshToken();
+      if (refreshToken) {
+        const tokens = await this.refresh({ refresh_token: refreshToken });
+        storeTokens(tokens.access_token, tokens.refresh_token);
+        return tokens.user;
+      }
+      throw new ApiError("Authentication is required.", 401, null);
+    }
     return this.request("/api/v1/auth/me", { requiresAuth: true });
   }
 
@@ -512,6 +594,84 @@ export class PrakrutiApiClient {
     return this.request(`/api/v1/weather/intelligence${query}`, { requiresAuth: true });
   }
 
+  async geocode(query: string): Promise<{ query: string; places: GeoPlace[] }> {
+    return this.request(`/api/v1/location/geocode?q=${encodeURIComponent(query)}`, { requiresAuth: true });
+  }
+
+  async lookupPincode(pin: string): Promise<{ pincode: string; offices: PincodeOffice[] }> {
+    return this.request(`/api/v1/location/pincode/${encodeURIComponent(pin)}`, { requiresAuth: true });
+  }
+
+  async getWeatherHistorical(farmId?: string, days = 30): Promise<WeatherHistorical> {
+    const params = new URLSearchParams({ days: String(days) });
+    if (farmId) params.set("farm_id", farmId);
+    return this.request(`/api/v1/weather/historical?${params.toString()}`, { requiresAuth: true });
+  }
+
+  async getWeatherHistoricalForecast(farmId?: string): Promise<Record<string, unknown>> {
+    const query = farmId ? `?farm_id=${encodeURIComponent(farmId)}` : "";
+    return this.request(`/api/v1/weather/historical-forecast${query}`, { requiresAuth: true });
+  }
+
+  async getWeatherEnsemble(farmId?: string): Promise<WeatherEnsemble> {
+    const query = farmId ? `?farm_id=${encodeURIComponent(farmId)}` : "";
+    return this.request(`/api/v1/weather/ensemble${query}`, { requiresAuth: true });
+  }
+
+  async getNasaPower(farmId?: string): Promise<NasaPowerSummary> {
+    const query = farmId ? `?farm_id=${encodeURIComponent(farmId)}` : "";
+    return this.request(`/api/v1/weather/nasa-power${query}`, { requiresAuth: true });
+  }
+
+  async getAirQuality(farmId?: string): Promise<{ available?: boolean; pm25?: number | null; label?: string; source?: string }> {
+    const query = farmId ? `?farm_id=${encodeURIComponent(farmId)}` : "";
+    return this.request(`/api/v1/weather/air-quality${query}`, { requiresAuth: true });
+  }
+
+  async getFloodRisk(farmId?: string): Promise<{ available?: boolean; risk?: string; source?: string }> {
+    const query = farmId ? `?farm_id=${encodeURIComponent(farmId)}` : "";
+    return this.request(`/api/v1/weather/flood${query}`, { requiresAuth: true });
+  }
+
+  async getNdvi(farmId?: string): Promise<{ available?: boolean; ndvi?: number | null; label?: string; disclaimer?: string; source?: string }> {
+    const query = farmId ? `?farm_id=${encodeURIComponent(farmId)}` : "";
+    return this.request(`/api/v1/weather/ndvi${query}`, { requiresAuth: true, timeoutMs: 25000 });
+  }
+
+  async identifyPlantPhoto(file: File): Promise<{
+    available?: boolean;
+    scientific_name?: string;
+    common_name?: string;
+    score?: number | null;
+    source?: string;
+  }> {
+    const form = new FormData();
+    form.append("file", file);
+    return this.request("/api/v1/farmer/diagnosis/identify", {
+      method: "POST",
+      body: form,
+      requiresAuth: true,
+      timeoutMs: 45000,
+    });
+  }
+
+  async getMapStatic(lat: number, lon: number): Promise<Blob> {
+    const path = `/api/v1/location/map-static?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lon))}`;
+    this.hydrateAccessTokenFromStorage();
+    const headers = new Headers();
+    if (this.accessToken) headers.set("Authorization", `Bearer ${this.accessToken}`);
+    const response = await fetch(apiUrl(path), { headers, signal: AbortSignal.timeout(20000) });
+    if (!response.ok) throw new ApiError("Map image unavailable.", response.status, null);
+    return response.blob();
+  }
+
+  async getMarketOverview(farmId?: string): Promise<MarketOverview> {
+    const params = new URLSearchParams();
+    if (farmId) params.set("farm_id", farmId);
+    const query = params.toString();
+    return this.request(`/api/v1/market/overview${query ? `?${query}` : ""}`, { requiresAuth: true });
+  }
+
   async getMarketIntelligence(crop: string, farmId?: string): Promise<MarketIntelligence> {
     const params = new URLSearchParams({ crop });
     if (farmId) params.set("farm_id", farmId);
@@ -519,10 +679,39 @@ export class PrakrutiApiClient {
   }
 
   async chatAssistant(payload: ChatAssistantRequest): Promise<ChatAssistantResponse> {
+    this.hydrateAccessTokenFromStorage();
     return this.request("/api/v1/chat/assistant", {
       method: "POST",
       body: payload,
-      requiresAuth: payload.farm_id !== undefined && payload.farm_id !== null,
+      requiresAuth: Boolean(this.accessToken),
+      timeoutMs: 45000,
+    });
+  }
+
+  async transcribeSpeech(
+    file: Blob,
+    language: "en" | "kn",
+    mimeType?: string,
+  ): Promise<{ transcript: string; language_code: string | null }> {
+    const form = new FormData();
+    const type = mimeType || file.type || "audio/webm";
+    const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
+    form.append("file", new File([file], `speech.${ext}`, { type: type.split(";")[0] }));
+    form.append("language", language);
+    return this.request("/api/v1/speech/transcribe", {
+      method: "POST",
+      body: form,
+      requiresAuth: true,
+      timeoutMs: 45000,
+    });
+  }
+
+  async speakText(text: string, language: "en" | "kn"): Promise<{ audio_base64: string; mime_type: string }> {
+    return this.request("/api/v1/speech/speak", {
+      method: "POST",
+      body: { text: text.slice(0, 2400), language },
+      requiresAuth: true,
+      timeoutMs: 45000,
     });
   }
 
@@ -551,10 +740,10 @@ export class PrakrutiApiClient {
   }
 
   private async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-    const { body, headers, requiresAuth = false, _retried = false, ...init } = options;
+    const { body, headers, requiresAuth = false, _retried = false, timeoutMs = 12000, ...init } = options;
     const requestHeaders = new Headers(headers);
 
-    if (body !== undefined) {
+    if (body !== undefined && !(body instanceof FormData)) {
       requestHeaders.set("Content-Type", "application/json");
     }
     if (requiresAuth) {
@@ -571,11 +760,19 @@ export class PrakrutiApiClient {
     try {
       response = await fetch(apiUrl(path), {
         ...init,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: init.signal ?? AbortSignal.timeout(timeoutMs),
+        body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
         headers: requestHeaders,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Network request failed.";
+      const timedOut =
+        (error instanceof DOMException && error.name === "TimeoutError")
+        || message.toLowerCase().includes("abort")
+        || message.toLowerCase().includes("timeout");
+      if (timedOut) {
+        throw new ApiError("Cannot reach Prakruti backend. Start the API on port 8000 and try again.", 0, null);
+      }
       if (error instanceof TypeError && message.toLowerCase().includes("fetch")) {
         throw new ApiError("Cannot reach Prakruti backend. Check API URL and network connection.", 0, null);
       }

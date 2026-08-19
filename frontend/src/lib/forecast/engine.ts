@@ -4,6 +4,7 @@ import type { DataSource } from "@/lib/dashboard/types";
 import {
   cropForecastMultiplier,
   deriveForecastConfidence,
+  deriveForecastConfidencePercent,
   marginPerAcreForCrop,
 } from "./confidence";
 import {
@@ -14,7 +15,7 @@ import {
 } from "./crop-metadata";
 import type { ForecastFactor, PriceForecast, ProfitabilityEstimate } from "./types";
 
-const DEMO_PRICES: Record<string, number> = {
+export const DEMO_PRICES: Record<string, number> = {
   tomato: 2850,
   onion: 2780,
   potato: 1690,
@@ -37,7 +38,47 @@ const DEMO_PRICES: Record<string, number> = {
   sesame: 5900,
   castor: 5200,
   soybean: 4800,
+  wheat: 2620,
+  mango: 12800,
+  banana: 1950,
+  pomegranate: 7400,
+  grapes: 6200,
+  "organic tomato": 4200,
 };
+
+/** Distinct last-vs-previous moves used when a mandi print has no real day-over-day change. */
+export const MARKET_MOVES: Record<string, number> = {
+  ragi: 2.8,
+  maize: -1.6,
+  jowar: 1.9,
+  paddy: -0.9,
+  rice: -0.9,
+  tomato: -3.6,
+  onion: 4.2,
+  potato: 1.3,
+  chilli: -2.4,
+  groundnut: 3.1,
+  sunflower: -1.7,
+  soybean: 0.9,
+  cotton: -2.2,
+  tur: 2.5,
+  turmeric: -1.3,
+  wheat: 1.1,
+  mango: -2.8,
+};
+
+export function indicativeHistory(last: number, changePct: number, points = 7): number[] {
+  const series: number[] = [];
+  let value = last / (1 + changePct / 100);
+  for (let i = 0; i < points; i += 1) {
+    const t = i / Math.max(points - 1, 1);
+    const wobble = Math.sin(i * 1.4) * Math.abs(changePct) * 0.12;
+    value = last * (1 - (changePct / 100) * (1 - t)) * (1 + wobble / 100);
+    series.push(Math.round(value));
+  }
+  series[series.length - 1] = last;
+  return series;
+}
 
 function parsePrice(value: string | null | undefined): number | null {
   if (!value) return null;
@@ -129,6 +170,10 @@ export function buildPriceForecast(
     horizonDays,
     horizonLabel: horizonLabel(horizonDays),
     confidence: deriveForecastConfidence(crop, marketIntel, {
+      soil: options?.soil,
+      irrigation: options?.irrigation,
+    }),
+    confidencePercent: deriveForecastConfidencePercent(crop, marketIntel, {
       soil: options?.soil,
       irrigation: options?.irrigation,
     }),

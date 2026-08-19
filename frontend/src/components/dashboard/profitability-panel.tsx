@@ -1,4 +1,5 @@
 import { DataSourceBadge } from "@/components/dashboard/data-source-badge";
+import { IconRupee } from "@/components/icons/prakruti-icons";
 import { Card } from "@/components/ui/card";
 import { formatConfidencePercent } from "@/lib/format-percent";
 import { formatInr } from "@/lib/dashboard/build-dashboard-vm";
@@ -13,7 +14,12 @@ export function ProfitabilityPanel({ profitability }: { profitability: Profitabi
             <p className="text-xs font-semibold uppercase tracking-[0.2em] opacity-90">Profitability intelligence</p>
             <h2 className="mt-1 text-xl font-bold">Expected season outcome</h2>
           </div>
-          <DataSourceBadge source={profitability.source} />
+          <div className="flex items-center gap-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15">
+              <IconRupee size={18} />
+            </span>
+            <DataSourceBadge source={profitability.source} />
+          </div>
         </div>
       </div>
 

@@ -29,7 +29,7 @@ export function WhatsAppShareModal({
         <p><strong className="text-[var(--foreground)]">Crop:</strong> {crop}</p>
         {income ? <p><strong className="text-[var(--foreground)]">Expected income:</strong> {income}</p> : null}
         <p className="rounded-xl bg-[var(--prakruti-green-light)]/50 p-3">
-          Demo share — opens WhatsApp with a pre-filled message. No automated API integration.
+          Opens WhatsApp with a pre-filled message.
         </p>
         <div className="flex gap-2">
           <a

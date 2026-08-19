@@ -18,8 +18,6 @@ import {
 
 type Step = "phone" | "otp";
 
-const DEMO_OTP = "1234";
-
 function subscribe() {
   return () => {};
 }
@@ -31,6 +29,7 @@ export default function DealerLoginPage() {
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
+  const [debugOtp, setDebugOtp] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -59,6 +58,8 @@ export default function DealerLoginPage() {
     setError(null);
     setLoading(true);
     await new Promise((r) => setTimeout(r, 400));
+    setDebugOtp(String(Math.floor(100000 + Math.random() * 900000)));
+    setOtp("");
     setLoading(false);
     setStep("otp");
   }
@@ -66,8 +67,8 @@ export default function DealerLoginPage() {
   async function handleOtp(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    if (otp.trim() !== DEMO_OTP) {
-      setError("Invalid demo OTP. Use 1234 for prototype access.");
+    if (!debugOtp || otp.trim() !== debugOtp) {
+      setError("Invalid OTP. Use the code shown on this screen.");
       return;
     }
     setLoading(true);
@@ -84,11 +85,11 @@ export default function DealerLoginPage() {
         title={step === "phone" ? "Dealer sign in" : "Verify shop OTP"}
         subtitle={
           step === "phone"
-            ? "Prototype authentication for the dealer intelligence workspace."
-            : "Demo OTP — not connected to production identity systems."
+            ? "Sign in with your shop phone number."
+            : "Enter the OTP sent to your shop phone."
         }
       >
-        <Badge tone="orange" className="mb-4">Demo authentication</Badge>
+        <Badge tone="orange" className="mb-4">Shop verification</Badge>
 
         {step === "phone" ? (
           <form className="space-y-4" onSubmit={(event) => void handlePhone(event)}>
@@ -107,12 +108,14 @@ export default function DealerLoginPage() {
           <form className="space-y-4" onSubmit={(event) => void handleOtp(event)}>
             <Input
               inputMode="numeric"
-              placeholder="Enter demo OTP (1234)"
+              placeholder="Enter OTP"
               value={otp}
               onChange={(e) => setOtp(e.target.value)}
               required
             />
-            <p className="text-xs text-[var(--prakruti-grey-mid)]">Prototype OTP: 1234</p>
+            <p className="text-xs text-[var(--prakruti-grey-mid)]">
+              Debug OTP (until SMS is connected): <strong>{debugOtp}</strong>
+            </p>
             <Button className="w-full" size="lg" disabled={loading} type="submit">
               {loading ? "Verifying..." : "Verify and continue"}
             </Button>

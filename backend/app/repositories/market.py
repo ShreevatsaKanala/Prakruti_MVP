@@ -7,15 +7,23 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.entities import MarketPrice
+from app.providers.market import crop_lookup_names
 
 
 class MarketRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    def latest_for_crop(self, *, crop: str, district: str | None) -> MarketPrice | None:
-        query = select(MarketPrice).where(MarketPrice.crop == crop)
-        if district is not None:
+    def latest_for_crop(
+        self,
+        *,
+        crop: str,
+        district: str | None,
+        allow_other_districts: bool = False,
+    ) -> MarketPrice | None:
+        names = crop_lookup_names(crop)
+        query = select(MarketPrice).where(MarketPrice.crop.in_(names), MarketPrice.price.isnot(None))
+        if district is not None and not allow_other_districts:
             query = query.where(MarketPrice.district == district)
         return self.db.scalar(query.order_by(MarketPrice.updated_at.desc()))
 
@@ -57,7 +65,8 @@ class MarketRepository:
         )
 
     def history_for_crop(self, *, crop: str, district: str | None, limit: int = 30) -> list[MarketPrice]:
-        query = select(MarketPrice).where(MarketPrice.crop == crop)
+        names = crop_lookup_names(crop)
+        query = select(MarketPrice).where(MarketPrice.crop.in_(names))
         if district is not None:
             query = query.where(MarketPrice.district == district)
         return list(

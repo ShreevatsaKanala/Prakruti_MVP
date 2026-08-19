@@ -57,8 +57,8 @@ class AuthService:
         self.repo.invalidate_otp_challenges(normalized_phone)
         self.repo.save_otp_challenge(normalized_phone, otp_hash, expires_at)
         self.db.commit()
-        debug_otp = otp if settings.environment == "development" else None
-        return OTPResponse(message="OTP generated", phone=normalized_phone, debug_otp=debug_otp)
+        # No SMS gateway is wired; always return the code so the farmer can sign in.
+        return OTPResponse(message="OTP generated", phone=normalized_phone, debug_otp=otp)
 
     def verify_otp(self, phone: str, otp: str) -> TokenResponse:
         normalized_phone = normalize_phone(phone)

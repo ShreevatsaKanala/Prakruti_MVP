@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { PaymentCheckout } from "@/components/payments/payment-checkout";
 import { SourceLabel } from "@/components/farmer/source-label";
 import { PageHeader } from "@/components/design-system/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { calcFee, CREDIT_FEE_RATE } from "@/lib/constants";
 import { buildPriceForecast } from "@/lib/forecast/engine";
+import { getEnwrCertificate } from "@/lib/profile/enwr";
 import { type CreditLoanState } from "@/lib/prototype-state";
 
 const PARTNER_BANK = "Partner Bank";
@@ -46,6 +50,8 @@ export default function CreditPage() {
   const [aadhaar, setAadhaar] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [ifsc, setIfsc] = useState("HDFC0001234");
+  const [payMode, setPayMode] = useState<"none" | "disburse" | "repay">("none");
+  const [enwrOnFile] = useState(() => getEnwrCertificate());
 
   useEffect(() => {
     let cancelled = false;
@@ -68,14 +74,16 @@ export default function CreditPage() {
   const mandiPrice = forecast.currentPrice;
   const collateralValue = Math.round(mandiPrice * pledge.quantityQuintals);
   const loanOffer = Math.round(collateralValue * LOAN_LTV);
-  const enwrNumber = `ENWR-KA-${pledge.crop.slice(0, 3).toUpperCase()}-DEMO001`;
+  const creditFee = calcFee(loanOffer, CREDIT_FEE_RATE);
+  const netCredit = loanOffer - creditFee;
+  const enwrNumber = enwrOnFile.filename.replace(/\.pdf$/i, "") || `ENWR-KA-${pledge.crop.slice(0, 3).toUpperCase()}-001`;
 
-  async function persistLoan(next: CreditLoanState | null) {
+  const persistLoan = useCallback(async (next: CreditLoanState | null) => {
     const res = await api.upsertCreditLoan(next);
     const loaded = mapLoanFromApi(res.loan as CreditLoanState | null);
     setLoan(loaded);
     return loaded;
-  }
+  }, [api]);
 
   useEffect(() => {
     if (step !== "approving") return;
@@ -95,7 +103,7 @@ export default function CreditPage() {
       void persistLoan(active).then(() => setStep("active"));
     }, 2800);
     return () => window.clearTimeout(timer);
-  }, [step, pledge, mandiPrice, loanOffer, enwrNumber]);
+  }, [step, pledge, mandiPrice, loanOffer, enwrNumber, persistLoan]);
 
   function startApplication() {
     setStep("enwr");
@@ -123,7 +131,7 @@ export default function CreditPage() {
         <Card className="space-y-4 p-5">
           <h2 className="font-semibold">Select pledged stock</h2>
           <p className="text-sm text-[var(--prakruti-grey-dark)]">
-            Loan offer is 75% of current mandi value at {LOAN_RATE}% indicative annual rate.
+            Loan offer is 75% of current mandi value at {LOAN_RATE}% annual rate.
           </p>
           <div className="space-y-3">
             {DEMO_PLEDGES.map((p, idx) => {
@@ -155,7 +163,23 @@ export default function CreditPage() {
               );
             })}
           </div>
-          <Button className="w-full" onClick={startApplication}>Continue with selected pledge</Button>
+          <div className="rounded-xl border border-[var(--prakruti-green)]/30 bg-[var(--prakruti-green-light)]/40 p-4 text-sm">
+            {enwrOnFile.uploaded ? (
+              <p>
+                e-NWR certificate on file ✓, from your Profile
+                {" "}
+                (<span className="font-mono">{enwrOnFile.filename}</span>)
+              </p>
+            ) : (
+              <p>
+                Upload an e-NWR on your Profile before applying.{" "}
+                <Link href="/profile" className="font-semibold text-[var(--prakruti-green)]">Open Profile</Link>
+              </p>
+            )}
+          </div>
+          <Button className="w-full" disabled={!enwrOnFile.uploaded} onClick={startApplication}>
+            Continue with selected pledge
+          </Button>
         </Card>
       ) : null}
 
@@ -181,7 +205,8 @@ export default function CreditPage() {
             <p className="text-sm font-semibold">{PARTNER_BANK} loan offer</p>
             <p className="mt-1 text-3xl font-bold text-[var(--prakruti-green)]">₹{loanOffer.toLocaleString("en-IN")}</p>
             <p className="mt-1 text-sm text-[var(--prakruti-grey-mid)]">
-              {LOAN_LTV * 100}% of collateral · {LOAN_RATE}% p.a. indicative · Tenure 90 days (demo)
+              {LOAN_LTV * 100}% of collateral · {LOAN_RATE}% p.a. · Tenure 90 days
+              · Platform fee {CREDIT_FEE_RATE * 100}%
             </p>
           </Card>
           <div className="flex gap-2">
@@ -207,18 +232,34 @@ export default function CreditPage() {
       ) : null}
 
       {step === "bank" ? (
+        payMode === "disburse" ? (
+          <PaymentCheckout
+            payee={`${PARTNER_BANK} warehouse pledge`}
+            amount={netCredit}
+            feeRate={CREDIT_FEE_RATE}
+            feeAmount={creditFee}
+            lines={[{ label: "Loan offer", amount: loanOffer }]}
+            totalLabel="Net credit"
+            confirmLabel="Confirm disbursement"
+            onConfirm={async () => setStep("approving")}
+          />
+        ) : (
         <Card className="space-y-4 p-5">
           <h2 className="font-semibold">Disbursement account</h2>
           <p className="text-sm text-[var(--prakruti-grey-dark)]">Funds will be credited to your account via {PARTNER_BANK} (simulated).</p>
           <Input placeholder="Account number" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
           <Input placeholder="IFSC code" value={ifsc} onChange={(e) => setIfsc(e.target.value.toUpperCase())} />
+          <p className="text-sm text-[var(--prakruti-grey-dark)]">
+            Platform fee ({CREDIT_FEE_RATE * 100}%): ₹{creditFee.toLocaleString("en-IN")} · Net ₹{netCredit.toLocaleString("en-IN")}
+          </p>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => setStep("kyc")}>Back</Button>
-            <Button disabled={accountNumber.length < 8} onClick={() => setStep("approving")}>
-              Submit application
+            <Button disabled={accountNumber.length < 8} onClick={() => setPayMode("disburse")}>
+              Continue to Prakruti Pay
             </Button>
           </div>
         </Card>
+        )
       ) : null}
 
       {step === "approving" ? (
@@ -244,9 +285,28 @@ export default function CreditPage() {
             <div><dt className="text-[var(--prakruti-grey-mid)]">Disbursed</dt><dd>{loan.disbursedAt ? new Date(loan.disbursedAt).toLocaleDateString("en-IN") : "—"}</dd></div>
           </dl>
           <p className="text-sm text-[var(--prakruti-grey-dark)]">
-            Interest due (90 days demo): ₹{Math.round(loan.loanAmount * (loan.ratePercent / 100) * (90 / 365)).toLocaleString("en-IN")}
+            Interest due (90 days): ₹{Math.round(loan.loanAmount * (loan.ratePercent / 100) * (90 / 365)).toLocaleString("en-IN")}
           </p>
-          <Button onClick={() => void repayLoan()}>Repay loan (demo)</Button>
+          {payMode === "repay" ? (
+            <PaymentCheckout
+              payee={`${PARTNER_BANK} loan repayment`}
+              amount={
+                loan.loanAmount
+                + Math.round(loan.loanAmount * (loan.ratePercent / 100) * (90 / 365))
+                + calcFee(loan.loanAmount, CREDIT_FEE_RATE)
+              }
+              feeRate={CREDIT_FEE_RATE}
+              feeAmount={calcFee(loan.loanAmount, CREDIT_FEE_RATE)}
+              lines={[
+                { label: "Principal", amount: loan.loanAmount },
+                { label: "Interest (90 days)", amount: Math.round(loan.loanAmount * (loan.ratePercent / 100) * (90 / 365)) },
+              ]}
+              onConfirm={repayLoan}
+              confirmLabel="Repay now"
+            />
+          ) : (
+            <Button onClick={() => setPayMode("repay")}>Repay loan</Button>
+          )}
           <SourceLabel source="demo" />
         </Card>
       ) : null}

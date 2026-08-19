@@ -8,7 +8,7 @@ function isMarketplacePath(pathname: string): boolean {
   );
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (!isMarketplacePath(pathname)) {
     return NextResponse.next();
@@ -17,15 +17,13 @@ export function middleware(request: NextRequest) {
   const role = request.cookies.get("prakruti_product_role")?.value;
   const dealerAuth = request.cookies.get("prakruti_dealer_demo_auth")?.value === "true";
 
-  if (role === "dealer" || dealerAuth) {
-    return NextResponse.redirect(new URL("/dealer/dashboard", request.url));
+  // Farmer, business buyer, and dealer may all use marketplace (browse / sell / procure).
+  // Missing role cookie is the only bounce to role selection — not a missing route.
+  if (role === "farmer" || role === "marketplace" || role === "dealer" || dealerAuth) {
+    return NextResponse.next();
   }
 
-  if (role !== "farmer" && role !== "marketplace") {
-    return NextResponse.redirect(new URL("/", request.url));
-  }
-
-  return NextResponse.next();
+  return NextResponse.redirect(new URL("/", request.url));
 }
 
 export const config = {

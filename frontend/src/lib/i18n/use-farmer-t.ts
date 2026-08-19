@@ -3,13 +3,16 @@
 import { useSyncExternalStore } from "react";
 
 import { farmerStrings, type FarmerKey } from "./farmer";
-import { getStoredLocale, type Locale } from "./locale";
+import { getStoredLocale, subscribeLocale, type Locale } from "./locale";
 
-function subscribe() {
-  return () => {};
+export function useLocale(): Locale {
+  return useSyncExternalStore(subscribeLocale, getStoredLocale, (): Locale => "en");
 }
 
 export function useFarmerT() {
-  const locale = useSyncExternalStore(subscribe, getStoredLocale, (): Locale => "en");
-  return (key: FarmerKey) => farmerStrings[locale][key] ?? farmerStrings.en[key];
+  const locale = useLocale();
+  return (key: FarmerKey) => {
+    const table = farmerStrings[locale] as Record<FarmerKey, string>;
+    return table[key] ?? farmerStrings.en[key];
+  };
 }

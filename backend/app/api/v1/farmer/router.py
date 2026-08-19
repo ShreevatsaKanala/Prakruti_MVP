@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, File, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -34,6 +34,19 @@ def create_diagnosis_report(
     db: Session = Depends(get_db),
 ) -> DiagnosisReportResponse:
     return DiagnosisService(db).create_report(user[0], payload)
+
+
+@router.post("/diagnosis/identify", status_code=status.HTTP_200_OK)
+async def identify_diagnosis_photo(
+    file: UploadFile = File(...),
+    _user: tuple[UUID, str] = Depends(get_current_user),
+) -> dict[str, object]:
+    from app.providers.plantnet import identify_plant
+
+    data = await file.read()
+    if len(data) < 200:
+        return {"available": False, "source": "plantnet", "error": "empty-image"}
+    return identify_plant(data, filename=file.filename or "leaf.jpg", content_type=file.content_type or "image/jpeg")
 
 
 @router.get("/credit-loan", status_code=status.HTTP_200_OK, response_model=CreditLoanResponse)

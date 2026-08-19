@@ -36,7 +36,12 @@ class WeatherService:
         except Exception:
             refreshed = None
         if refreshed is not None:
-            extended = {"feels_like": str(refreshed.feels_like) if refreshed.feels_like is not None else None}
+            extended = {
+                "feels_like": str(refreshed.feels_like) if refreshed.feels_like is not None else None,
+                "et0": str(refreshed.et0) if refreshed.et0 is not None else None,
+                "soil_moisture": str(refreshed.soil_moisture) if refreshed.soil_moisture is not None else None,
+                "vpd": str(refreshed.vpd) if refreshed.vpd is not None else None,
+            }
             record = self.repo.upsert(
                 district=refreshed.district,
                 taluk=refreshed.taluk,
@@ -94,7 +99,7 @@ class WeatherService:
         if not forecast_models:
             try:
                 normalized = self.provider.get_forecast(
-                    district=district, taluk=taluk, latitude=latitude, longitude=longitude, days=7
+                    district=district, taluk=taluk, latitude=latitude, longitude=longitude, days=16
                 )
             except Exception:
                 normalized = []
@@ -104,6 +109,9 @@ class WeatherService:
                     payload = {
                         "forecast": [self._forecast_to_dict(day) for day in normalized],
                         "feels_like": str(feels_like) if feels_like is not None else None,
+                        "et0": extended.get("et0"),
+                        "soil_moisture": extended.get("soil_moisture"),
+                        "vpd": extended.get("vpd"),
                     }
                     self.repo.upsert(
                         district=cached.district,
@@ -143,13 +151,18 @@ class WeatherService:
             humidity=self._decimal(snapshot.get("humidity")),
             rainfall_mm=self._decimal(snapshot.get("rainfall")),
             rain_probability=rain_probability,
+            rainfall_confidence=self._decimal(extended.get("rainfall_confidence")),
             wind_speed=self._decimal(snapshot.get("wind_speed")),
+            et0_mm=self._decimal(extended.get("et0") or snapshot.get("et0")),
+            soil_moisture=self._decimal(extended.get("soil_moisture") or snapshot.get("soil_moisture")),
+            vpd=self._decimal(extended.get("vpd") or snapshot.get("vpd")),
             trend=trend,
             interpretation=interpretation,
             spraying_window=spraying,
             summary=context.summary,
             forecast=forecast_models,
             last_updated=cached.updated_at if cached is not None else None,
+            climate=None,
         )
 
     def _forecast_from_normalized(self, day: NormalizedForecastDay) -> WeatherForecastDay:
@@ -160,6 +173,7 @@ class WeatherService:
             rain_probability=day.rain_probability,
             rainfall_mm=day.rainfall_mm,
             condition=day.condition,
+            et0_mm=day.et0,
         )
 
     def _forecast_to_dict(self, day: NormalizedForecastDay) -> dict[str, object]:
@@ -170,6 +184,7 @@ class WeatherService:
             "rain_probability": str(day.rain_probability) if day.rain_probability is not None else None,
             "rainfall_mm": str(day.rainfall_mm) if day.rainfall_mm is not None else None,
             "condition": day.condition,
+            "et0_mm": str(day.et0) if day.et0 is not None else None,
         }
 
     def _forecast_from_dict(self, payload: dict[str, object]) -> WeatherForecastDay:
@@ -180,6 +195,7 @@ class WeatherService:
             rain_probability=self._decimal(payload.get("rain_probability")),
             rainfall_mm=self._decimal(payload.get("rainfall_mm")),
             condition=str(payload.get("condition") or "unknown"),
+            et0_mm=self._decimal(payload.get("et0_mm")),
         )
 
     def _agricultural_interpretation(
@@ -229,9 +245,54 @@ class WeatherService:
             "humidity": str(record.humidity) if record.humidity is not None else None,
             "wind_speed": str(record.wind_speed) if record.wind_speed is not None else None,
             "source": record.source, "cache_status": "stale" if stale else "fresh"})
-        if isinstance(record.extended_data, dict) and record.extended_data.get("feels_like") is not None:
-            snapshot["feels_like"] = record.extended_data.get("feels_like")
+        if isinstance(record.extended_data, dict):
+            for key in ("feels_like", "et0", "soil_moisture", "vpd"):
+                if record.extended_data.get(key) is not None:
+                    snapshot[key] = record.extended_data.get(key)
         return snapshot
+
+    def climate_bundle(self, *, latitude, longitude) -> dict[str, object]:
+        return self._enrich_climate(latitude=latitude, longitude=longitude, extended={})
+
+    def _enrich_climate(self, *, latitude, longitude, extended: dict[str, object]) -> dict[str, object]:
+        if settings.weather_provider.lower() in {"mock", "noop", "off"}:
+            return {}
+        try:
+            lat = float(latitude) if latitude is not None else None
+            lon = float(longitude) if longitude is not None else None
+        except (TypeError, ValueError):
+            lat = lon = None
+        if lat is None or lon is None:
+            return {}
+        from datetime import date, timedelta
+
+        from app.providers.nasa_power import NasaPowerProvider
+        from app.providers.openmeteo import OpenMeteoWeatherProvider
+
+        meteo = self.provider if hasattr(self.provider, "get_ensemble") else OpenMeteoWeatherProvider()
+        nasa = NasaPowerProvider()
+        end = date.today() - timedelta(days=2)
+        start = end - timedelta(days=29)
+        bundle: dict[str, object] = {}
+        try:
+            ensemble = meteo.get_ensemble(latitude=lat, longitude=lon, days=7)  # type: ignore[attr-defined]
+            bundle["ensemble"] = ensemble
+            bundle["rainfall_confidence"] = ensemble.get("rainfall_confidence")
+        except Exception:
+            bundle["ensemble"] = None
+        try:
+            bundle["historical"] = meteo.get_historical(latitude=lat, longitude=lon, start=start, end=end)  # type: ignore[attr-defined]
+        except Exception:
+            bundle["historical"] = None
+        try:
+            bundle["historical_forecast"] = meteo.get_historical_forecast(latitude=lat, longitude=lon)  # type: ignore[attr-defined]
+        except Exception:
+            bundle["historical_forecast"] = None
+        try:
+            bundle["nasa_power"] = nasa.get_daily(latitude=lat, longitude=lon, start=start, end=end)
+        except Exception:
+            bundle["nasa_power"] = None
+        return bundle
 
     def _evaluate(self, snapshot: dict[str, object]) -> WeatherEvaluation:
         temperature, rainfall, humidity = (self._decimal(snapshot.get(key)) for key in ("temperature", "rainfall", "humidity"))

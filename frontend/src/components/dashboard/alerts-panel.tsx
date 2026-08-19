@@ -1,4 +1,6 @@
 import { DataSourceBadge } from "@/components/dashboard/data-source-badge";
+import { IconMark } from "@/components/design-system/icon-mark";
+import { IconBell } from "@/components/icons/prakruti-icons";
 import { Card } from "@/components/ui/card";
 import type { AlertSeverity, AlertVM } from "@/lib/dashboard/types";
 
@@ -19,7 +21,10 @@ const severityLabel: Record<AlertSeverity, string> = {
 export function AlertsPanel({ alerts }: { alerts: AlertVM[] }) {
   return (
     <Card elevated className="p-5">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--prakruti-orange)]">Intelligence alerts</p>
+      <div className="flex items-center gap-2">
+        <IconMark tone="amber" size="sm"><IconBell size={14} /></IconMark>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--prakruti-orange)]">Intelligence alerts</p>
+      </div>
       <h2 className="mt-2 text-lg font-bold text-[var(--foreground)]">Active signals</h2>
       <ul className="mt-4 space-y-3">
         {alerts.map((alert) => (

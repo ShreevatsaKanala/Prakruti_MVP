@@ -174,6 +174,7 @@ export default function MarketIntelligencePage() {
               forecast={f.forecastPrice}
               changePercent={f.changePercent}
               confidence={f.confidence}
+              confidencePercent={f.confidencePercent}
               harvestLabel={f.horizonLabel}
               selected={selectedCrop === f.crop}
               onClick={() => setSelectedCrop(f.crop)}

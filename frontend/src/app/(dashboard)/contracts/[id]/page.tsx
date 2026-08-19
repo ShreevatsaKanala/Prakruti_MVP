@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useAuth } from "@/components/auth/auth-provider";
 import { AdvancePaymentPanel } from "@/components/contracts/advance-payment-panel";
+import { ContractCertificate } from "@/components/contracts/contract-certificate";
+import {
+  ContractPriceNegotiation,
+} from "@/components/contracts/contract-price-negotiation";
 import {
   ContractForecastReference,
   useContractForecast,
@@ -29,6 +34,7 @@ import {
 const REVIEW_RESOLVE_MS = 5000;
 
 export default function ContractDetailPage() {
+  const { user } = useAuth();
   const params = useParams<{ id: string }>();
   const opp = getOpportunityById(params.id);
   const [interest, setInterest] = useState<ContractInterest | undefined>(() =>
@@ -38,8 +44,12 @@ export default function ContractDetailPage() {
   const forecast = useContractForecast(opp?.crop ?? "tomato");
   const agreedPrice = interest?.agreedPricePerQuintal ?? opp?.offeredPricePerQuintal ?? forecast.forecastPrice;
 
+  const reviewStatus = interest?.status;
+  const priceProposed = interest?.priceProposed;
+
   useEffect(() => {
-    if (!interest || interest.status !== "pending_review") return;
+    if (reviewStatus !== "pending_review") return;
+    if (!priceProposed) return;
     const timer = window.setTimeout(() => {
       updateContractInterest(params.id, {
         status: "accepted",
@@ -49,11 +59,12 @@ export default function ContractDetailPage() {
       setInterest(getContractInterest(params.id));
     }, REVIEW_RESOLVE_MS);
     return () => window.clearTimeout(timer);
-  }, [interest?.status, params.id, agreedPrice]);
+  }, [reviewStatus, priceProposed, params.id, agreedPrice]);
 
   useEffect(() => {
-    if (!interest || interest.status !== "interest_submitted") return;
+    if (reviewStatus !== "interest_submitted") return;
     if (isLargeContract(opp?.quantityQuintals ?? 0)) return;
+    if (!priceProposed) return;
     const timer = window.setTimeout(() => {
       updateContractInterest(params.id, {
         status: "accepted",
@@ -63,7 +74,7 @@ export default function ContractDetailPage() {
       setInterest(getContractInterest(params.id));
     }, 3000);
     return () => window.clearTimeout(timer);
-  }, [interest?.status, params.id, agreedPrice, opp?.quantityQuintals]);
+  }, [reviewStatus, priceProposed, params.id, agreedPrice, opp?.quantityQuintals]);
 
   if (!opp) {
     return (
@@ -112,11 +123,15 @@ export default function ContractDetailPage() {
           <p className="font-semibold text-[var(--prakruti-orange)]">Under compliance review</p>
           <p className="mt-2 text-sm text-[var(--prakruti-grey-dark)]">
             Contracts of {opp.quantityQuintals} quintals or more require a brief review.
-            This will auto-resolve in a few seconds (demo).
+            {interest.priceProposed
+              ? " This will auto-resolve in a few seconds at the proposed price."
+              : " Propose a price within ±10% of the forecast to continue."}
           </p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/60">
-            <div className="h-full w-full origin-left animate-pulse rounded-full bg-[var(--prakruti-orange)]" />
-          </div>
+          {interest.priceProposed ? (
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/60">
+              <div className="h-full w-full origin-left animate-pulse rounded-full bg-[var(--prakruti-orange)]" />
+            </div>
+          ) : null}
         </Card>
       ) : null}
 
@@ -124,6 +139,34 @@ export default function ContractDetailPage() {
         forecast={forecast}
         contractPrice={agreedPrice}
       />
+
+      {interest.status === "interest_submitted" || interest.status === "pending_review" ? (
+        <ContractPriceNegotiation
+          reference={forecast.forecastPrice}
+          listedPrice={opp.offeredPricePerQuintal}
+          proposed={agreedPrice}
+          disabled={interest.priceProposed === true}
+          onPropose={(price) => {
+            updateContractInterest(params.id, {
+              agreedPricePerQuintal: price,
+              priceProposed: true,
+            });
+            setInterest(getContractInterest(params.id));
+          }}
+        />
+      ) : null}
+
+      {interest.status === "accepted" ? (
+        <ContractCertificate
+          contractId={opp.id}
+          crop={opp.crop}
+          farmer={user?.full_name ?? "Farmer"}
+          buyer={opp.buyer}
+          quantityQuintals={opp.quantityQuintals}
+          pricePerQuintal={agreedPrice}
+          dates={`${opp.deliveryStart} – ${opp.deliveryEnd}`}
+        />
+      ) : null}
 
       <Card className="space-y-3 p-5 text-sm">
         <h2 className="font-semibold">Contract terms</h2>
@@ -153,7 +196,7 @@ export default function ContractDetailPage() {
             done={interest.status === "accepted"}
             active={interest.status === "interest_submitted"}
             label="Buyer confirmation"
-            detail={interest.status === "accepted" ? "Accepted" : "Awaiting buyer (demo)"}
+            detail={interest.status === "accepted" ? "Accepted" : "Awaiting buyer"}
           />
           <TimelineItem
             done={interest.advancePaymentPaid === true}
@@ -179,7 +222,9 @@ export default function ContractDetailPage() {
 
       {interest.status === "interest_submitted" && !large ? (
         <Card className="p-5 text-center text-sm text-[var(--prakruti-grey-dark)]">
-          Waiting for buyer to confirm. You will be notified when the contract is accepted (demo).
+          {interest.priceProposed
+            ? "Waiting for buyer to confirm at the proposed price."
+            : "Propose a price within ±10% of the forecast to continue."}
         </Card>
       ) : null}
     </div>

@@ -4,7 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
+import { AmbientField } from "@/components/design-system/ambient-field";
+import { IconMark } from "@/components/design-system/icon-mark";
 import { PrakrutiLogo } from "@/components/design-system/prakruti-logo";
+import { IconShoppingCart, IconSprout, IconStore } from "@/components/icons/prakruti-icons";
 import { getSelectedRole } from "@/lib/entry-state";
 import { cn } from "@/utils/cn";
 
@@ -25,20 +28,11 @@ export function EntryBrand({
   compact?: boolean;
   role?: "platform" | "farmer" | "dealer" | "marketplace";
 }) {
-  const variant =
-    role === "dealer" ? "dealer" : role === "marketplace" ? "marketplace" : "default";
-
   return (
     <div className={cn("text-center", compact ? "mb-6" : "mb-10")}>
       <div className="mx-auto flex justify-center">
-        <PrakrutiLogo size={compact ? "sm" : "lg"} variant={variant} />
+        <PrakrutiLogo size={compact ? "sm" : "lg"} />
       </div>
-      <p className="mt-3 text-sm font-medium text-[var(--prakruti-grey-dark)]">
-        Intelligence for cultivation, markets, and supply chains
-      </p>
-      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--prakruti-green-mid)]">
-        Agricultural Intelligence Platform
-      </p>
       {role === "farmer" ? (
         <p className="mt-2 text-sm text-[var(--prakruti-grey-dark)]">Farmer intelligence</p>
       ) : null}
@@ -111,7 +105,8 @@ export function EntryShell({
   return (
     <div className="relative min-h-screen overflow-hidden">
       <div className={cn("pointer-events-none absolute inset-0", accentClass)} />
-      <div className="pointer-events-none absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(45,122,79,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(45,122,79,0.04)_1px,transparent_1px)] [background-size:48px_48px]" />
+      <AmbientField tone={visualRole === "dealer" ? "dealer" : visualRole === "marketplace" ? "marketplace" : "farmer"} />
+      <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(31,107,69,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(31,107,69,0.05)_1px,transparent_1px)] [background-size:48px_48px]" />
 
       <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-4 py-8 sm:px-6 sm:py-12">
         <header className="mb-6 flex items-center justify-between">
@@ -179,6 +174,13 @@ export function RoleCard({
         )}
       />
       <div className="relative">
+        <IconMark
+          tone={isFarmer ? "green" : isMarketplace ? "amber" : "brown"}
+          size="lg"
+          className="mb-4"
+        >
+          {isFarmer ? <IconSprout size={22} /> : isMarketplace ? <IconShoppingCart size={22} /> : <IconStore size={22} />}
+        </IconMark>
         <p
           className={cn(
             "text-xs font-bold uppercase tracking-[0.24em]",

@@ -62,6 +62,58 @@ export function setMarketplaceCart(items: MarketplaceCartItem[]): void {
   writeJson(KEYS.cart, items);
 }
 
+export function listingAvailability(availableQuintals: number, quantityQuintals?: number): number {
+  const raw = availableQuintals > 0 ? availableQuintals : quantityQuintals ?? 0;
+  return Math.max(1, Math.floor(raw));
+}
+
+export function clampCartQuantity(quantity: number, max: number, min = 1): number {
+  const rounded = Number.isFinite(quantity) ? Math.round(quantity) : min;
+  return Math.min(Math.max(rounded, min), Math.max(min, max));
+}
+
+export function addListingToCart(
+  item: Omit<MarketplaceCartItem, "quantityQuintals"> & { quantityQuintals: number },
+  maxQuintals: number,
+): MarketplaceCartItem[] {
+  const max = listingAvailability(maxQuintals);
+  const addQty = clampCartQuantity(item.quantityQuintals, max);
+  const cart = getMarketplaceCart();
+  const index = cart.findIndex((row) => row.listingId === item.listingId);
+  if (index >= 0) {
+    const next = cart.map((row, i) =>
+      i === index
+        ? { ...row, quantityQuintals: clampCartQuantity(row.quantityQuintals + addQty, max) }
+        : row,
+    );
+    setMarketplaceCart(next);
+    return next;
+  }
+  const next = [...cart, { ...item, quantityQuintals: addQty }];
+  setMarketplaceCart(next);
+  return next;
+}
+
+export function updateCartQuantity(listingId: string, quantityQuintals: number, maxQuintals: number): MarketplaceCartItem[] {
+  const max = listingAvailability(maxQuintals);
+  const cart = getMarketplaceCart();
+  const next = cart
+    .map((row) =>
+      row.listingId === listingId
+        ? { ...row, quantityQuintals: clampCartQuantity(quantityQuintals, max) }
+        : row,
+    )
+    .filter((row) => row.quantityQuintals >= 1);
+  setMarketplaceCart(next);
+  return next;
+}
+
+export function removeCartItem(listingId: string): MarketplaceCartItem[] {
+  const next = getMarketplaceCart().filter((row) => row.listingId !== listingId);
+  setMarketplaceCart(next);
+  return next;
+}
+
 export function clearMarketplaceCart(): void {
   if (typeof window !== "undefined") window.localStorage.removeItem(KEYS.cart);
 }

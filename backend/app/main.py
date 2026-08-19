@@ -13,6 +13,8 @@ from app.api.v1.dealer.router import router as dealer_router
 from app.api.v1.farmer.router import router as farmer_router
 from app.api.v1.auth.router import router as auth_router
 from app.api.v1.chat.router import router as chat_router
+from app.api.v1.speech.router import router as speech_router
+from app.api.v1.location.router import router as location_router
 from app.api.v1.farms.router import router as farms_router
 from app.api.v1.forward_contract.router import router as forward_contract_router
 from app.api.v1.market.router import router as market_router
@@ -28,13 +30,17 @@ cors_kwargs: dict[str, object] = {
     "allow_methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     "allow_headers": ["Authorization", "Content-Type"],
 }
-if settings.environment == "development":
+configured_origins = [item.strip() for item in settings.cors_origins.split(",") if item.strip()]
+if settings.environment == "development" and not configured_origins:
     cors_kwargs["allow_origin_regex"] = r"https?://(localhost|127\.0\.0\.1)(:\d+)?"
 else:
-    cors_kwargs["allow_origins"] = [
+    cors_kwargs["allow_origins"] = configured_origins or [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     ]
+    cors_kwargs["allow_origin_regex"] = (
+        r"https://([a-z0-9-]+\.)*(vercel\.app|onrender\.com|railway\.app|fly\.dev)"
+    )
 
 app.add_middleware(CORSMiddleware, **cors_kwargs)
 
@@ -51,6 +57,8 @@ app.include_router(weather_router, prefix="/api/v1/weather", tags=["weather"])
 app.include_router(market_router, prefix="/api/v1/market", tags=["market"])
 app.include_router(onboarding_router, prefix="/api/v1/onboarding", tags=["onboarding"])
 app.include_router(chat_router, prefix="/api/v1/chat", tags=["chat"])
+app.include_router(speech_router, prefix="/api/v1/speech", tags=["speech"])
+app.include_router(location_router, prefix="/api/v1/location", tags=["location"])
 app.include_router(dealer_router, prefix="/api/v1/dealer", tags=["dealer"])
 app.include_router(farmer_router, prefix="/api/v1/farmer", tags=["farmer"])
 app.include_router(forward_contract_router, prefix="/api/v1/forward-interest", tags=["forward-contract"])

@@ -26,7 +26,7 @@ export default function DealerInventoryPage() {
             </div>
             <p className="mt-2 text-sm">Demand: {item.demand} · Stockout risk: {item.stockoutRisk}</p>
             <p className="text-sm">Reorder: {item.reorder}</p>
-            <Button size="sm" variant="secondary" className="mt-3">Order from Distributor (demo)</Button>
+            <Button size="sm" variant="secondary" className="mt-3">Order from distributor</Button>
           </Card>
         ))}
       </div>

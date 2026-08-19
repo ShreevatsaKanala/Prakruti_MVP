@@ -88,7 +88,7 @@ export function DealerTierCard({ compact = false }: { compact?: boolean }) {
       {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
       {!pro ? (
         <Button className="mt-4" onClick={() => void upgrade()} disabled={loading}>
-          {loading ? "Upgrading…" : "Upgrade to Pro — ₹799/mo (demo)"}
+          {loading ? "Upgrading…" : "Upgrade to Pro — ₹799/mo"}
         </Button>
       ) : null}
     </Card>

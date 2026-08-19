@@ -25,6 +25,7 @@ export interface PriceForecast {
   horizonDays: number;
   horizonLabel: string;
   confidence: "low" | "medium" | "high";
+  confidencePercent: number;
   direction: "up" | "down" | "flat";
   changePercent: number;
   factors: ForecastFactor[];

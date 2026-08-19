@@ -121,3 +121,29 @@ def test_market_stale_failure_is_returned_safely(db_session):
     market_record(db_session, updated_at=datetime.now(timezone.utc) - timedelta(days=2))
     context = MarketService(db_session, provider=MarketStub(raises=True), cache_ttl_seconds=60).build_context(district="Mysuru", crop_names=["paddy"])
     assert context.available and context.stale and context.snapshot["records"]["paddy"]["cache_status"] == "stale"
+
+
+def test_market_ragi_intelligence_uses_millet_cache(db_session):
+    market_record(db_session, updated_at=datetime.now(timezone.utc), crop="millet")
+    provider = MarketStub()
+    intel = MarketService(db_session, provider=provider, cache_ttl_seconds=3600).get_intelligence(
+        district="Mysuru", crop="ragi"
+    )
+    assert intel.available
+    assert intel.current_price == Decimal("2500")
+    assert provider.calls == 0
+
+
+def test_market_overview_returns_last_known_for_watchlist(db_session):
+    market_record(db_session, updated_at=datetime.now(timezone.utc), crop="millet")
+    market_record(db_session, updated_at=datetime.now(timezone.utc), crop="vegetables")
+    provider = MarketStub()
+    overview = MarketService(db_session, provider=provider, cache_ttl_seconds=3600).get_overview(
+        district="Mysuru", crops=["ragi", "tomato", "cotton"]
+    )
+    by_crop = {q.crop: q for q in overview.quotes}
+    assert by_crop["ragi"].available and by_crop["ragi"].current_price == Decimal("2500")
+    assert by_crop["tomato"].available and by_crop["tomato"].current_price == Decimal("2500")
+    assert not by_crop["cotton"].available
+    assert overview.live_count + overview.last_known_count == 2
+    assert provider.calls == 1

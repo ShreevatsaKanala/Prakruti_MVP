@@ -66,7 +66,12 @@ export function ForecastCard({
           <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--prakruti-grey-mid)]">
             Confidence
           </p>
-          <p className="mt-1 text-xl font-bold text-[var(--foreground)]">{confidenceLabel}</p>
+          <p className="mt-1 text-xl font-bold text-[var(--foreground)]">
+            {forecast.confidencePercent}%
+          </p>
+          <p className="mt-1 text-xs uppercase tracking-wide text-[var(--prakruti-grey-mid)]">
+            {confidenceLabel}
+          </p>
           <p className="mt-1 text-xs text-[var(--prakruti-grey-mid)]">{forecast.horizonLabel}</p>
           <p className="mt-1 text-xs text-[var(--prakruti-grey-mid)]">{forecast.harvestWindowLabel}</p>
         </div>

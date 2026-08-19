@@ -141,15 +141,22 @@ export default function RecommendationsPageContent() {
             <p className="text-sm text-[var(--prakruti-grey-dark)]">
               No recommendations yet. Generate your first crop plan above.
             </p>
+            <Button className="mt-3 min-h-11" onClick={() => void handleGenerate()} disabled={!selectedFarmId || generating}>
+              Generate recommendation
+            </Button>
           </Card>
         ) : (
-          recommendations.map((recommendation) => (
+          <div className="stagger-children space-y-4">
+          {recommendations
+            .filter((item, index, list) => list.findIndex((row) => row.recommendation_id === item.recommendation_id) === index)
+            .map((recommendation) => (
             <RecommendationCard
               key={recommendation.recommendation_id}
               recommendation={recommendation}
               href={`/recommendations/${recommendation.recommendation_id}`}
             />
-          ))
+          ))}
+          </div>
         )}
       </section>
     </div>

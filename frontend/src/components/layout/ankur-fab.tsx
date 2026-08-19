@@ -6,22 +6,23 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { IconBrain, IconMessage, IconX } from "@/components/icons/prakruti-icons";
 import { Button } from "@/components/ui/button";
+import { SpeakButton } from "@/components/voice/speak-button";
+import { VoiceMicButton } from "@/components/voice/voice-mic-button";
 import { resolveAnkurReply } from "@/lib/assistant/chat-client";
 import { buildSuggestedPrompts, type AssistantContext } from "@/lib/assistant/engine";
-import { useFarmerT } from "@/lib/i18n/use-farmer-t";
+import { useFarmerT, useLocale } from "@/lib/i18n/use-farmer-t";
 
 export function AnkurFab({ ctx = {} }: { ctx?: AssistantContext }) {
   const t = useFarmerT();
+  const locale = useLocale();
   const { api } = useAuth();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [farmId, setFarmId] = useState<string | undefined>();
   const [sending, setSending] = useState(false);
-  const [messages, setMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([
-    { role: "assistant", text: "Hi! I'm Ankur — ask me anything about your farm." },
-  ]);
+  const [messages, setMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
 
-  const prompts = buildSuggestedPrompts(ctx);
+  const prompts = buildSuggestedPrompts(ctx, locale);
 
   useEffect(() => {
     if (!open) return;
@@ -41,7 +42,7 @@ export function AnkurFab({ ctx = {} }: { ctx?: AssistantContext }) {
     setMessages((m) => [...m, { role: "user", text: trimmed }]);
     setInput("");
     try {
-      const reply = await resolveAnkurReply(api, trimmed, ctx, farmId);
+      const reply = await resolveAnkurReply(api, trimmed, ctx, farmId, [...messages, { role: "user", text: trimmed }]);
       setMessages((m) => [...m, { role: "assistant", text: reply.text }]);
     } finally {
       setSending(false);
@@ -53,10 +54,13 @@ export function AnkurFab({ ctx = {} }: { ctx?: AssistantContext }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-20 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--prakruti-purple)] text-white shadow-lg transition hover:scale-105 md:bottom-6"
-        aria-label="Open Ankur"
+        className="fixed bottom-20 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[var(--prakruti-purple)] to-[#4a3270] text-white shadow-lg transition hover:scale-105 md:bottom-6"
+        aria-label={t("openAnkur")}
       >
-        <IconBrain size={26} />
+        <span className="ankur-pulse absolute inset-0 rounded-full bg-[var(--prakruti-purple)]" />
+        <span className="relative">
+          <IconBrain size={26} />
+        </span>
       </button>
 
       {open ? (
@@ -69,15 +73,19 @@ export function AnkurFab({ ctx = {} }: { ctx?: AssistantContext }) {
                   <IconMessage size={18} />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold">Ankur</p>
-                  <p className="text-[10px] text-[var(--prakruti-grey-mid)]">Quick assistant</p>
+                  <p className="text-sm font-semibold">{t("chat")}</p>
+                  <p className="text-[10px] text-[var(--prakruti-grey-mid)]">{t("quickAssistant")}</p>
                 </div>
               </div>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close">
+              <button type="button" onClick={() => setOpen(false)} aria-label={t("close")}>
                 <IconX size={20} />
               </button>
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto p-4">
+              <div className="mr-4 rounded-xl border border-[var(--prakruti-grey)] bg-[var(--background)] px-3 py-2 text-sm">
+                {t("ankurWelcomeShort")}
+                <SpeakButton api={api} text={t("ankurWelcomeShort")} />
+              </div>
               {messages.map((m, i) => (
                 <div
                   key={i}
@@ -88,6 +96,7 @@ export function AnkurFab({ ctx = {} }: { ctx?: AssistantContext }) {
                   }`}
                 >
                   {m.text}
+                  {m.role === "assistant" ? <SpeakButton api={api} text={m.text} /> : null}
                 </div>
               ))}
             </div>
@@ -105,20 +114,31 @@ export function AnkurFab({ ctx = {} }: { ctx?: AssistantContext }) {
                 ))}
               </div>
               <form
-                className="flex gap-2"
+                className="flex flex-col gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void send(input);
                 }}
               >
-                <input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask Ankur..."
-                  className="flex-1 rounded-xl border border-[var(--prakruti-grey)] px-3 py-2 text-sm"
+                <div className="flex gap-2">
+                  <input
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder={t("askAnkur")}
+                    className="flex-1 rounded-xl border border-[var(--prakruti-grey)] px-3 py-2 text-sm"
+                    disabled={sending}
+                  />
+                  <Button type="submit" size="sm" disabled={sending}>{t("send")}</Button>
+                </div>
+                <VoiceMicButton
+                  api={api}
+                  compact
                   disabled={sending}
+                  onTranscript={(transcript) => {
+                    setInput(transcript);
+                    void send(transcript);
+                  }}
                 />
-                <Button type="submit" size="sm" disabled={sending}>Send</Button>
               </form>
               <Link href="/chat" className="mt-2 block text-center text-xs text-[var(--prakruti-purple)]">
                 Open full {t("chat")} →

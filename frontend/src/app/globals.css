@@ -1,16 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fafaf7;
-  --foreground: #1a1a1a;
-  --prakruti-green: #2d7a4f;
-  --prakruti-green-light: #e8f5ee;
-  --prakruti-green-mid: #3d9460;
-  --prakruti-green-dark: #1a4d32;
+  --background: #f4f6f2;
+  --foreground: #142018;
+  --prakruti-green: #1f6b45;
+  --prakruti-green-light: #e4f4ea;
+  --prakruti-green-mid: #2f8a57;
+  --prakruti-green-dark: #13402a;
+  --prakruti-gold: #c9892b;
+  --prakruti-gold-light: #f8eed8;
   --prakruti-brown: #8b5e3c;
   --prakruti-brown-light: #fff3e8;
   --prakruti-brown-warm: #fff8ee;
-  --prakruti-orange: #e8820c;
+  --prakruti-orange: #e07a0a;
   --prakruti-orange-light: #fff3e0;
   --prakruti-blue: #2563a8;
   --prakruti-blue-light: #e8f2fa;
@@ -18,13 +20,13 @@
   --prakruti-purple-light: #f0eaf8;
   --prakruti-red: #c1440e;
   --prakruti-red-light: #fdeee6;
-  --prakruti-grey: #f0f0ee;
-  --prakruti-grey-mid: #888888;
-  --prakruti-grey-dark: #555555;
+  --prakruti-grey: #eef0eb;
+  --prakruti-grey-mid: #7a7f78;
+  --prakruti-grey-dark: #4a524c;
   --prakruti-surface: #ffffff;
-  --prakruti-shadow: 0 2px 12px rgba(0, 0, 0, 0.09);
-  --prakruti-shadow-lg: 0 4px 24px rgba(0, 0, 0, 0.13);
-  --prakruti-glow: 0 0 0 1px rgba(45, 122, 79, 0.08), 0 8px 32px rgba(45, 122, 79, 0.12);
+  --prakruti-shadow: 0 8px 24px rgba(20, 32, 24, 0.06);
+  --prakruti-shadow-lg: 0 16px 40px rgba(20, 32, 24, 0.1);
+  --prakruti-glow: 0 0 0 1px rgba(31, 107, 69, 0.1), 0 12px 36px rgba(31, 107, 69, 0.12);
   --prakruti-radius: 0.875rem;
   --prakruti-radius-lg: 1.25rem;
 }
@@ -45,6 +47,27 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-inter), Inter, system-ui, sans-serif;
+}
+
+html[lang="kn"],
+html[lang="kn"] body,
+html[data-locale="kn"],
+html[data-locale="kn"] body {
+  font-family: var(--font-kannada), var(--font-inter), system-ui, sans-serif;
+}
+
+button,
+a,
+input,
+textarea,
+select {
+  touch-action: manipulation;
+}
+
+@media (max-width: 767px) {
+  .ds-card-hover:hover {
+    transform: none;
+  }
 }
 
 @keyframes ticker {
@@ -74,10 +97,23 @@ body {
 
 .prakruti-gradient-hero {
   background:
-    radial-gradient(circle at 85% 10%, rgba(232, 130, 12, 0.18), transparent 42%),
-    radial-gradient(circle at 10% 90%, rgba(45, 122, 79, 0.16), transparent 45%),
-    radial-gradient(circle at 50% 50%, rgba(107, 76, 154, 0.06), transparent 55%),
-    linear-gradient(165deg, #fafaf7 0%, #f0f5ee 45%, #f8f4ec 100%);
+    radial-gradient(circle at 88% 8%, rgba(201, 137, 43, 0.22), transparent 38%),
+    radial-gradient(circle at 8% 92%, rgba(31, 107, 69, 0.2), transparent 42%),
+    radial-gradient(circle at 52% 48%, rgba(107, 76, 154, 0.08), transparent 52%),
+    linear-gradient(165deg, #f3f7f3 0%, #eaf3ec 42%, #f6f0e6 100%);
+}
+
+.prakruti-app-canvas {
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(31, 107, 69, 0.08), transparent 42%),
+    radial-gradient(ellipse at 100% 0%, rgba(201, 137, 43, 0.07), transparent 36%),
+    linear-gradient(180deg, #f4f6f2 0%, #eef3ee 100%);
+}
+
+.prakruti-glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 @keyframes fade-up {
@@ -98,22 +134,197 @@ body {
   animation: message-in 0.3s ease-out both;
 }
 
-.ds-card-hover {
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-}
-
-.ds-card-hover:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--prakruti-shadow-lg);
-}
-
 .ds-skeleton {
-  background: linear-gradient(90deg, var(--prakruti-grey) 25%, #fafaf7 50%, var(--prakruti-grey) 75%);
+  background: linear-gradient(
+    90deg,
+    var(--prakruti-green-light) 15%,
+    var(--prakruti-gold-light) 50%,
+    var(--prakruti-green-light) 85%
+  );
   background-size: 200% 100%;
-  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
 @keyframes skeleton-shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
+}
+
+@keyframes mesh-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(3%, -2%, 0) scale(1.06); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes mesh-drift-alt {
+  0% { transform: translate3d(0, 0, 0) scale(1.04); }
+  50% { transform: translate3d(-4%, 3%, 0) scale(1); }
+  100% { transform: translate3d(0, 0, 0) scale(1.04); }
+}
+
+.animate-mesh-a {
+  animation: mesh-drift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-mesh-b {
+  animation: mesh-drift-alt 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.animate-page {
+  animation: page-enter 0.38s ease-out both;
+}
+
+@keyframes stagger-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.stagger-children > * {
+  animation: stagger-in 0.42s ease-out both;
+}
+.stagger-children > *:nth-child(1) { animation-delay: 0.02s; }
+.stagger-children > *:nth-child(2) { animation-delay: 0.07s; }
+.stagger-children > *:nth-child(3) { animation-delay: 0.12s; }
+.stagger-children > *:nth-child(4) { animation-delay: 0.17s; }
+.stagger-children > *:nth-child(5) { animation-delay: 0.22s; }
+.stagger-children > *:nth-child(6) { animation-delay: 0.27s; }
+.stagger-children > *:nth-child(7) { animation-delay: 0.32s; }
+.stagger-children > *:nth-child(8) { animation-delay: 0.37s; }
+
+@keyframes soft-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.45; }
+  50% { transform: scale(1.18); opacity: 0.12; }
+}
+
+.ankur-pulse {
+  animation: soft-pulse 3.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes cloud-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(6px, -3px, 0); }
+}
+
+.animate-cloud {
+  animation: cloud-drift 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes rain-fall {
+  0% { transform: translate3d(0, -4px, 0); opacity: 0; }
+  40% { opacity: 0.7; }
+  100% { transform: translate3d(0, 8px, 0); opacity: 0; }
+}
+
+.animate-rain-drop {
+  animation: rain-fall 1.4s ease-in infinite;
+}
+
+@keyframes tab-in {
+  from { opacity: 0.4; transform: translate3d(4px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.animate-tab {
+  animation: tab-in 0.22s ease-out both;
+}
+
+.ds-card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ds-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--prakruti-shadow-lg);
+}
+
+.ds-press:active {
+  transform: scale(0.98);
+}
+
+.field-aerial {
+  background:
+    radial-gradient(circle at 30% 40%, rgba(197, 255, 74, 0.18), transparent 28%),
+    linear-gradient(135deg, #1a4d32 0%, #2f8a57 38%, #6b8f3a 62%, #c9892b 100%);
+  background-size: cover;
+  box-shadow: inset 0 0 40px rgba(10, 30, 18, 0.35);
+}
+.field-aerial::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 18px, rgba(255,255,255,0.06) 18px 19px),
+    repeating-linear-gradient(0deg, transparent 0 14px, rgba(0,0,0,0.08) 14px 15px);
+}
+
+@keyframes emblem-in {
+  0% { opacity: 0; transform: scale(0.78); filter: blur(10px); }
+  45% { opacity: 1; transform: scale(1.05); filter: blur(0); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+
+.prakruti-emblem-animate {
+  animation: emblem-in 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes orbit-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.prakruti-orbit {
+  border: 1px dashed rgba(197, 255, 74, 0.45);
+  animation: orbit-spin 12s linear infinite;
+}
+.prakruti-orbit::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #c9892b;
+  box-shadow: 0 0 10px #c9892b;
+}
+
+.prakruti-header-name {
+  font-weight: 700;
+  font-size: 22px;
+  color: #13402a;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+html.dark .prakruti-header-name {
+  color: #d8efe0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-mesh-a,
+  .animate-mesh-b,
+  .animate-fade-up,
+  .animate-page,
+  .animate-message-in,
+  .animate-ticker,
+  .ankur-pulse,
+  .animate-cloud,
+  .animate-rain-drop,
+  .animate-tab,
+  .stagger-children > *,
+  .ds-skeleton,
+  .prakruti-emblem-animate,
+  .prakruti-orbit {
+    animation: none !important;
+  }
 }

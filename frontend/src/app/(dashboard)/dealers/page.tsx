@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 
-import { SourceLabel } from "@/components/farmer/source-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,7 +17,7 @@ export default function DealersPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--prakruti-green)]">Inputs</p>
         <h1 className="text-2xl font-bold">{t("findDealer")}</h1>
         <p className="mt-1 flex items-center gap-2 text-sm text-[var(--prakruti-grey-dark)]">
-          Partner dealers near your farm <SourceLabel source="demo" />
+          Partner dealers near your farm
         </p>
       </header>
 

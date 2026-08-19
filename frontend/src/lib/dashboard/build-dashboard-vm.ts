@@ -7,7 +7,7 @@ import type {
   MarketContext,
   WeatherIntelligence,
 } from "@/lib/api";
-import { DEMO_CROP_DEFAULTS, demoMarketHistory, demoWeatherForecast } from "@/lib/dashboard/demo-data";
+import { DEMO_CROP_DEFAULTS } from "@/lib/dashboard/demo-data";
 import { confidenceToPercent } from "@/lib/format-percent";
 import type {
   AlertVM,
@@ -76,13 +76,14 @@ function buildFarmStatus(farm: Farm | null, onboarding: OnboardingStatus | null)
     irrigation: source.irrigation ?? "—",
     currentCrop: onboarding?.season_crop?.crop ?? null,
     seasonPhase: onboarding?.season_phase ?? "pre_sowing",
+    latitude: source.latitude ?? farm?.latitude ?? null,
+    longitude: source.longitude ?? farm?.longitude ?? null,
   };
 }
 
 function mapApiSource(source: string, stale: boolean): DataSource {
   if (source === "live" && !stale) return "live";
-  if (source === "estimated" || stale) return "estimated";
-  return "demo";
+  return "estimated";
 }
 
 export function mapWeatherIntelligence(api: WeatherIntelligence): WeatherIntelligenceVM | null {
@@ -93,6 +94,7 @@ export function mapWeatherIntelligence(api: WeatherIntelligence): WeatherIntelli
     low: parseNum(day.low) ?? 0,
     rainProbability: parseNum(day.rain_probability) ?? 0,
     condition: day.condition,
+    et0: parseNum(day.et0_mm ?? null),
   }));
 
   return {
@@ -102,7 +104,11 @@ export function mapWeatherIntelligence(api: WeatherIntelligence): WeatherIntelli
     humidity: parseNum(api.humidity),
     rainfall: parseNum(api.rainfall_mm),
     rainProbability: parseNum(api.rain_probability),
+    rainfallConfidence: parseNum(api.rainfall_confidence ?? null),
     windSpeed: parseNum(api.wind_speed),
+    et0: parseNum(api.et0_mm ?? null),
+    soilMoisture: parseNum(api.soil_moisture ?? null),
+    vpd: parseNum(api.vpd ?? null),
     trend: api.trend,
     implication: api.interpretation,
     sprayingWindow: api.spraying_window,
@@ -132,6 +138,8 @@ export function mapMarketIntelligence(api: MarketIntelligence): MarketIntelligen
     lastUpdated: api.last_updated,
     history7d: history7d.length > 0 ? history7d : [currentPrice],
     history30d: history30d.length > 0 ? history30d : [currentPrice],
+    distanceKm: parseNum(api.distance_km ?? null),
+    reportedAt: api.last_sale_at ?? api.last_updated,
   };
 }
 
@@ -143,12 +151,6 @@ function extractWeatherFromContext(context: WeatherContext | null | undefined): 
   const humidity = parseNum(String(s.humidity ?? ""));
   const wind = parseNum(String(s.wind_speed ?? ""));
 
-  const forecast = demoWeatherForecast();
-  if (rainfall !== null && rainfall > 5) {
-    forecast[1].rainProbability = Math.max(forecast[1].rainProbability, 70);
-    forecast[1].condition = "Rain likely";
-  }
-
   return {
     source: context.stale ? "estimated" : "live",
     temperature: temp,
@@ -156,16 +158,20 @@ function extractWeatherFromContext(context: WeatherContext | null | undefined): 
     humidity,
     rainfall,
     rainProbability: rainfall !== null && rainfall > 3 ? 72 : 25,
+    rainfallConfidence: null,
     windSpeed: wind,
+    et0: null,
+    soilMoisture: null,
+    vpd: null,
     trend: rainfall !== null && rainfall > 5 ? "Wet spell approaching" : "Stable conditions",
     implication:
       context.summary ||
       (rainfall !== null && rainfall > 5
-        ? "Rain likely tomorrow — delay irrigation today."
+        ? "Rain likely — delay irrigation if soil is already wet."
         : "Conditions suitable for routine field work."),
-    sprayingWindow: rainfall !== null && rainfall > 5 ? null : "Friday 6–9 AM",
-    forecast,
-    lastUpdated: String(s.forecast_date ?? new Date().toISOString()),
+    sprayingWindow: rainfall !== null && rainfall > 5 ? null : "Morning hours if wind is calm",
+    forecast: [],
+    lastUpdated: String(s.forecast_date ?? ""),
   };
 }
 
@@ -184,9 +190,9 @@ function extractMarketFromContext(
   if (price === null) return null;
 
   const msp = parseNum(String(record.msp ?? ""));
-  const history7d = demoMarketHistory(price, 7);
-  const history30d = demoMarketHistory(price, 30);
-  const prev = history7d[history7d.length - 2] ?? price;
+  const history7d = [price];
+  const history30d = [price];
+  const prev = price;
   const trendIndicator: "up" | "down" | "flat" =
     price > prev * 1.02 ? "up" : price < prev * 0.98 ? "down" : "flat";
 
@@ -202,53 +208,54 @@ function extractMarketFromContext(
         ? `${((price - msp) / msp * 100).toFixed(1)}% vs MSP`
         : "MSP unavailable",
     trend7d: trendIndicator === "up" ? "Rising" : trendIndicator === "down" ? "Falling" : "Stable",
-    trend30d: "Moderate upward trend",
+    trend30d: context.summary || "See Market for history",
     trendIndicator,
     lastUpdated: new Date().toISOString(),
     history7d,
     history30d,
+    distanceKm: null,
+    reportedAt: new Date().toISOString(),
   };
 }
 
-function demoWeather(): WeatherIntelligenceVM {
-  const forecast = demoWeatherForecast();
+function unavailableWeather(): WeatherIntelligenceVM {
   return {
-    source: "demo",
-    temperature: 29,
-    feelsLike: 31,
-    humidity: 68,
-    rainfall: 2.4,
-    rainProbability: forecast[1].rainProbability,
-    windSpeed: 3.2,
-    trend: "Rain building mid-week",
-    implication: "Rain likely tomorrow — delay irrigation today.",
-    sprayingWindow: "Friday 6–9 AM",
-    forecast,
+    source: "estimated",
+    temperature: null,
+    feelsLike: null,
+    humidity: null,
+    rainfall: null,
+    rainProbability: null,
+    rainfallConfidence: null,
+    windSpeed: null,
+    et0: null,
+    soilMoisture: null,
+    vpd: null,
+    trend: "Weather unavailable",
+    implication: "Live weather will appear once your farm location is available.",
+    sprayingWindow: null,
+    forecast: [],
     lastUpdated: null,
   };
 }
 
-function demoMarket(crop: string): MarketIntelligenceVM {
-  const defaults = DEMO_CROP_DEFAULTS[cropKey(crop)] ?? DEMO_CROP_DEFAULTS.default;
-  const price = defaults.price;
-  const history7d = demoMarketHistory(price, 7);
-  const history30d = demoMarketHistory(price, 30);
-  const prev = history7d[history7d.length - 2] ?? price;
-
+function unavailableMarket(crop: string): MarketIntelligenceVM {
   return {
-    source: "demo",
+    source: "estimated",
     crop,
-    mandi: "Mysuru APMC",
-    currentPrice: price,
-    previousPrice: prev,
-    msp: price * 0.92,
-    priceVsMsp: "+8.2% vs MSP",
-    trend7d: "Rising",
-    trend30d: "Up 6% over 30 days",
-    trendIndicator: "up",
+    mandi: "No mandi print yet",
+    currentPrice: 0,
+    previousPrice: 0,
+    msp: null,
+    priceVsMsp: "Awaiting Agmarknet print",
+    trend7d: "—",
+    trend30d: "—",
+    trendIndicator: "flat",
     lastUpdated: null,
-    history7d,
-    history30d,
+    history7d: [],
+    history30d: [],
+    distanceKm: null,
+    reportedAt: null,
   };
 }
 
@@ -359,8 +366,8 @@ function buildHero(
     primaryLabel: "Today's priority",
     primaryValue: "Monitor irrigation",
     metrics: [
-      { label: "Rain expected", value: "Tomorrow", source: "demo" },
-      { label: "Field action", value: "Avoid irrigation today", source: "estimated" },
+      { label: "Rain outlook", value: "Open weather panel", source: "estimated" },
+      { label: "Field action", value: "Check soil moisture before irrigating", source: "estimated" },
       {
         label: "Crop condition",
         value: onboarding?.season_crop?.crop_condition?.replace(/_/g, " ") ?? "monitoring",
@@ -598,12 +605,12 @@ export function buildDashboardViewModel(
   const liveWeather =
     (weatherApi ? mapWeatherIntelligence(weatherApi) : null) ??
     extractWeatherFromContext(latestRecommendation?.weather);
-  const weather = liveWeather ?? demoWeather();
+  const weather = liveWeather ?? unavailableWeather();
 
   const liveMarket =
     (marketApi ? mapMarketIntelligence(marketApi) : null) ??
     extractMarketFromContext(latestRecommendation?.market, defaultCrop);
-  const market = liveMarket ?? demoMarket(defaultCrop);
+  const market = liveMarket ?? unavailableMarket(defaultCrop);
 
   const profitability = buildProfitability(
     defaultCrop,

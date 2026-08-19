@@ -1,10 +1,12 @@
 import Link from "next/link";
 
+import { DealerAnalytics } from "@/components/dealer/dealer-analytics";
 import { DealerTierCard } from "@/components/dealer/dealer-tier-card";
 import { MetricCard } from "@/components/design-system/metric-card";
 import { PageHeader } from "@/components/design-system/page-header";
 import { SectionHeader } from "@/components/design-system/section-header";
 import { SourceLabel } from "@/components/farmer/source-label";
+import { CropIcon } from "@/components/icons/crop-icons";
 import {
   IconBarChart,
   IconPackage,
@@ -61,7 +63,10 @@ export default function DealerDashboardPage() {
           {DEMO_CROP_INTENT.filter((c) => c.crop !== "other").map((item) => (
             <div key={item.crop} className="group">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-semibold capitalize">{item.crop}</span>
+                <span className="inline-flex items-center gap-2 font-semibold capitalize">
+                  <CropIcon crop={item.crop} size={20} />
+                  {item.crop}
+                </span>
                 <span className="text-[var(--prakruti-grey-mid)]">{item.percent}% · {item.farmers} farmers</span>
               </div>
               <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--prakruti-grey)]">
@@ -101,7 +106,7 @@ export default function DealerDashboardPage() {
         <Card className="p-5">
           <SectionHeader title="Weekly priority" />
           <p className="mt-3 text-sm text-[var(--prakruti-grey-dark)]">
-            Stock fungicide · Remind groundnut farmers · Review tomato contracts
+            Stock fungicide · Remind groundnut farmers · Review chilli and tomato demand
           </p>
           <Badge tone="orange" className="mt-3 normal-case tracking-normal">
             Avg premium {m.averagePremium}
@@ -112,9 +117,11 @@ export default function DealerDashboardPage() {
           <p className="mt-3 rounded-xl border border-[var(--prakruti-grey)] bg-[var(--background)] p-3 text-sm">
             Your groundnut is at week 5. It is time to apply fungicide. Please visit our shop.
           </p>
-          <p className="mt-2 text-xs text-[var(--prakruti-grey-mid)]">Demo — opens WhatsApp, no API send</p>
+          <p className="mt-2 text-xs text-[var(--prakruti-grey-mid)]">Opens WhatsApp with this reminder ready to send.</p>
         </Card>
       </div>
+
+      <DealerAnalytics />
     </div>
   );
 }

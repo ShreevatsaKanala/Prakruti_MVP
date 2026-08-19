@@ -40,12 +40,19 @@ class AuthRepository:
             self.db.delete(challenge)
 
     def get_valid_otp_challenge(self, phone: str) -> OTPChallenge | None:
-        now = datetime.now(timezone.utc)
-        return self.db.scalar(
+        challenge = self.db.scalar(
             select(OTPChallenge)
-            .where(OTPChallenge.phone == phone, OTPChallenge.expires_at > now)
+            .where(OTPChallenge.phone == phone)
             .order_by(OTPChallenge.created_at.desc())
         )
+        if challenge is None:
+            return None
+        expires_at = challenge.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at <= datetime.now(timezone.utc):
+            return None
+        return challenge
 
     def get_latest_otp_challenge(self, phone: str) -> OTPChallenge | None:
         return self.db.scalar(

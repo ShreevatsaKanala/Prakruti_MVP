@@ -22,6 +22,7 @@ class NormalizedForecastDay:
     rain_probability: Decimal | None
     rainfall_mm: Decimal | None
     condition: str
+    et0: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,9 @@ class NormalizedWeather:
     wind_speed: Decimal | None
     source: str
     feels_like: Decimal | None = None
+    et0: Decimal | None = None
+    soil_moisture: Decimal | None = None
+    vpd: Decimal | None = None
 
 
 class WeatherProvider(Protocol):
@@ -184,5 +188,55 @@ class OpenWeatherProvider:
         return Decimal(str(value)) if value is not None else None
 
 
+class HybridWeatherProvider:
+    """Primary provider first; optional fallback if current/forecast returns empty."""
+
+    def __init__(self, *, primary: WeatherProvider, fallback: WeatherProvider | None = None) -> None:
+        self.primary = primary
+        self.fallback = fallback
+
+    def get_weather(self, *, district: str | None, taluk: str | None, latitude, longitude) -> NormalizedWeather | None:
+        result = self.primary.get_weather(district=district, taluk=taluk, latitude=latitude, longitude=longitude)
+        if result is not None:
+            return result
+        if self.fallback is None:
+            return None
+        return self.fallback.get_weather(district=district, taluk=taluk, latitude=latitude, longitude=longitude)
+
+    def get_forecast(
+        self, *, district: str | None, taluk: str | None, latitude, longitude, days: int = 7
+    ) -> list[NormalizedForecastDay]:
+        result = self.primary.get_forecast(
+            district=district, taluk=taluk, latitude=latitude, longitude=longitude, days=days
+        )
+        if result:
+            return result
+        if self.fallback is None:
+            return []
+        return self.fallback.get_forecast(
+            district=district, taluk=taluk, latitude=latitude, longitude=longitude, days=days
+        )
+
+
 def get_weather_provider() -> WeatherProvider:
-    return OpenWeatherProvider() if settings.weather_provider.lower() == "openweather" else NoopWeatherProvider()
+    name = settings.weather_provider.lower()
+    if name in {"mock", "noop", "off"}:
+        return NoopWeatherProvider()
+
+    from app.providers.openmeteo import OpenMeteoWeatherProvider
+
+    openmeteo = OpenMeteoWeatherProvider()
+    openweather = OpenWeatherProvider() if settings.openweather_api_key else None
+
+    # Your .env sets WEATHER_PROVIDER=openweather — use that key as primary.
+    if name == "openweather":
+        if openweather is None:
+            return openmeteo
+        return HybridWeatherProvider(primary=openweather, fallback=openmeteo)
+    if name in {"openmeteo", "open-meteo"}:
+        return HybridWeatherProvider(primary=openmeteo, fallback=openweather) if openweather else openmeteo
+    if name == "auto":
+        if openweather is not None:
+            return HybridWeatherProvider(primary=openweather, fallback=openmeteo)
+        return openmeteo
+    return NoopWeatherProvider()

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="leafGradSm" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2D7A4F"/>
+      <stop offset="55%" stop-color="#4E9B5E"/>
+      <stop offset="100%" stop-color="#E8A93A"/>
+    </linearGradient>
+    <linearGradient id="ringGradSm" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2D7A4F"/>
+      <stop offset="100%" stop-color="#E8A93A"/>
+    </linearGradient>
+  </defs>
+  <circle cx="80" cy="80" r="68" fill="none" stroke="url(#ringGradSm)" stroke-opacity="0.5" stroke-width="2"/>
+  <path d="M80,26 L100,50 L95,72 L105,92 L80,112 L55,92 L65,72 L60,50 Z" fill="url(#leafGradSm)"/>
+  <line x1="80" y1="112" x2="80" y2="26" stroke="#fdf6e8" stroke-opacity="0.45" stroke-width="1.5"/>
+  <line x1="80" y1="112" x2="95" y2="72" stroke="#fdf6e8" stroke-opacity="0.4" stroke-width="1.5"/>
+  <line x1="80" y1="112" x2="65" y2="72" stroke="#fdf6e8" stroke-opacity="0.4" stroke-width="1.5"/>
+</svg>

@@ -1,44 +1,95 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
-import { SourceLabel } from "@/components/farmer/source-label";
+import { QuantityStepper } from "@/components/marketplace/quantity-stepper";
 import { ForwardContractTooltip } from "@/components/marketplace/forward-contract-tooltip";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { calcMarketplaceTotals, getMarketplaceCart } from "@/lib/marketplace/state";
+import { feePercentLabel } from "@/lib/constants";
+import { getListingById } from "@/lib/marketplace/listings";
+import {
+  calcMarketplaceTotals,
+  getMarketplaceCart,
+  listingAvailability,
+  removeCartItem,
+  updateCartQuantity,
+  type MarketplaceCartItem,
+} from "@/lib/marketplace/state";
+
+function maxForItem(item: MarketplaceCartItem): number {
+  const listing = getListingById(item.listingId);
+  return listingAvailability(listing?.availableQuintals ?? 0, listing?.quantityQuintals ?? item.quantityQuintals);
+}
 
 export default function MarketplaceCartPage() {
-  const cart = useMemo(() => getMarketplaceCart(), []);
-  const totals = calcMarketplaceTotals(cart);
-  const feePct = (totals.feeRate * 100).toFixed(0);
+  const [cart, setCart] = useState<MarketplaceCartItem[]>(() => getMarketplaceCart());
+  const totals = useMemo(() => calcMarketplaceTotals(cart), [cart]);
+  const feePct = feePercentLabel(totals.feeRate);
+
+  function changeQty(listingId: string, next: number) {
+    const item = cart.find((row) => row.listingId === listingId);
+    if (!item) return;
+    setCart(updateCartQuantity(listingId, next, maxForItem(item)));
+  }
+
+  function remove(listingId: string) {
+    setCart(removeCartItem(listingId));
+  }
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Cart</h1>
       {cart.length === 0 ? (
-        <Card className="p-6"><p>Your cart is empty.</p></Card>
+        <Card className="p-6">
+          <p>Your cart is empty.</p>
+          <Link href="/marketplace" className="mt-3 inline-block">
+            <Button variant="secondary" size="sm">Browse marketplace</Button>
+          </Link>
+        </Card>
       ) : (
         <>
-          {cart.map((item, i) => (
-            <Card key={`${item.listingId}-${i}`} className="p-4 flex justify-between">
-              <div>
-                <p className="font-semibold">{item.title}</p>
-                <p className="text-sm flex items-center gap-1">
-                  {item.quantityQuintals} q · {item.listingType}
-                  {item.listingType === "forward" ? <ForwardContractTooltip /> : null}
-                </p>
-              </div>
-              <p className="font-bold">₹{(item.pricePerQuintal * item.quantityQuintals).toLocaleString("en-IN")}</p>
-            </Card>
-          ))}
+          {cart.map((item) => {
+            const max = maxForItem(item);
+            return (
+              <Card key={item.listingId} className="p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{item.title}</p>
+                    <p className="text-sm flex items-center gap-1 text-[var(--prakruti-grey-dark)]">
+                      ₹{item.pricePerQuintal.toLocaleString("en-IN")}/q · {item.listingType}
+                      {item.listingType === "forward" ? <ForwardContractTooltip /> : null}
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--prakruti-grey-mid)]">{max} q available</p>
+                  </div>
+                  <p className="font-bold tabular-nums">
+                    ₹{(item.pricePerQuintal * item.quantityQuintals).toLocaleString("en-IN")}
+                  </p>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <QuantityStepper
+                    inputId={`cart-qty-${item.listingId}`}
+                    value={item.quantityQuintals}
+                    max={max}
+                    onChange={(next) => changeQty(item.listingId, next)}
+                  />
+                  <button
+                    type="button"
+                    className="text-sm font-semibold text-[var(--prakruti-red)]"
+                    onClick={() => remove(item.listingId)}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </Card>
+            );
+          })}
           <Card className="p-5 text-sm space-y-2">
             <div className="flex justify-between"><span>Produce value</span><span>₹{totals.subtotal.toLocaleString("en-IN")}</span></div>
-            <div className="flex justify-between"><span>Prakruti fee ({feePct}%)</span><span>₹{totals.platformFee.toLocaleString("en-IN")}</span></div>
+            <div className="flex justify-between"><span>Platform fee ({feePct}%)</span><span>₹{totals.platformFee.toLocaleString("en-IN")}</span></div>
             <div className="flex justify-between font-bold"><span>Total</span><span>₹{totals.total.toLocaleString("en-IN")}</span></div>
-            <SourceLabel source="demo" />
-            <Link href="/marketplace/checkout"><Button className="w-full mt-4">Checkout (demo)</Button></Link>
+            <Link href="/marketplace/checkout"><Button className="w-full mt-4">Checkout</Button></Link>
           </Card>
         </>
       )}

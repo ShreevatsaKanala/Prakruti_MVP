@@ -52,4 +52,20 @@ export const STOCK_RECOMMENDATIONS: Record<string, StockRecommendation> = {
       { name: "Urea", quantity: "890", unit: "kg" },
     ],
   },
+  groundnut: {
+    crop: "groundnut",
+    products: [
+      { name: "Groundnut seed", quantity: "380", unit: "kg" },
+      { name: "Mancozeb 75% WP", quantity: "210", unit: "kg" },
+      { name: "Gypsum", quantity: "540", unit: "kg" },
+    ],
+  },
+  chilli: {
+    crop: "chilli",
+    products: [
+      { name: "Chilli seed", quantity: "96", unit: "packs" },
+      { name: "Micronutrient mix", quantity: "140", unit: "kg" },
+      { name: "Insecticide", quantity: "85", unit: "L" },
+    ],
+  },
 };

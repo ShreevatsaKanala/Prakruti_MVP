@@ -19,6 +19,7 @@ import {
   type User,
 } from "@/lib/api";
 import { clearStoredTokens, getStoredAccessToken, getStoredRefreshToken, storeTokens } from "@/lib/auth-storage";
+import { storeLocale } from "@/lib/i18n/locale";
 
 interface AuthContextValue {
   api: PrakrutiApiClient;
@@ -39,8 +40,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
-    const currentUser = await api.getCurrentUser();
-    setUser(currentUser);
+    try {
+      api.hydrateAccessTokenFromStorage();
+      if (!getStoredAccessToken() && !getStoredRefreshToken()) {
+        setUser(null);
+        return;
+      }
+      const currentUser = await api.getCurrentUser();
+      setUser(currentUser);
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
+        clearStoredTokens();
+        api.clearAccessToken();
+        setUser(null);
+      }
+    }
   }, [api]);
 
   useEffect(() => {
@@ -98,6 +112,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [api]);
+
+  useEffect(() => {
+    if (!user?.onboarding_completed) return;
+    if (user.preferred_language === "kn" || user.preferred_language === "en") {
+      storeLocale(user.preferred_language);
+    }
+  }, [user?.id, user?.onboarding_completed, user?.preferred_language]);
 
   const requestOtp = useCallback(
     async (phone: string) => api.requestOtp({ phone }),

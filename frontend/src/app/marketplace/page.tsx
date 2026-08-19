@@ -5,9 +5,24 @@ import { useMemo, useState } from "react";
 
 import { PageHeader } from "@/components/design-system/page-header";
 import { SectionHeader } from "@/components/design-system/section-header";
-import { SourceLabel } from "@/components/farmer/source-label";
+import { IconMark } from "@/components/design-system/icon-mark";
+import { CropPhoto } from "@/components/marketplace/crop-photo";
 import { ForwardContractTooltip } from "@/components/marketplace/forward-contract-tooltip";
-import { IconLeaf, IconSearch, IconShoppingCart } from "@/components/icons/prakruti-icons";
+import {
+  IconFibre,
+  IconFruit,
+  IconGrain,
+  IconGrid,
+  IconLeaf,
+  IconOilseed,
+  IconPackage,
+  IconPulseCrop,
+  IconSearch,
+  IconShoppingCart,
+  IconSpice,
+  IconVegetable,
+  IconShield,
+} from "@/components/icons/prakruti-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,19 +33,21 @@ import {
   filterListingsByCategory,
   searchListings,
 } from "@/lib/marketplace/listings";
+import { useFarmerT } from "@/lib/i18n/use-farmer-t";
 
-const categoryIcons: Record<string, string> = {
-  grains: "🌾",
-  pulses: "🫘",
-  vegetables: "🥬",
-  fruits: "🍎",
-  spices: "🌶️",
-  oilseeds: "🌻",
-  fibres: "🌿",
-  organic: "🌿",
+const categoryIcons: Record<string, React.ComponentType<{ size?: number }>> = {
+  grains: IconGrain,
+  pulses: IconPulseCrop,
+  vegetables: IconVegetable,
+  fruits: IconFruit,
+  spices: IconSpice,
+  oilseeds: IconOilseed,
+  fibres: IconFibre,
+  organic: IconLeaf,
 };
 
 export default function MarketplaceHomePage() {
+  const t = useFarmerT();
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
@@ -42,9 +59,14 @@ export default function MarketplaceHomePage() {
   return (
     <div className="space-y-6 animate-fade-up">
       <PageHeader
-        eyebrow="Prakruti Marketplace"
-        title="Buy produce from verified sellers"
-        subtitle="Current harvest listings and forward contracts — connected to price intelligence."
+        eyebrow={t("mpEyebrow")}
+        title={t("mpTitle")}
+        subtitle={t("mpSubtitle")}
+        icon={
+          <IconMark tone="amber">
+            <IconShoppingCart size={18} />
+          </IconMark>
+        }
       />
 
       <div className="relative">
@@ -53,7 +75,7 @@ export default function MarketplaceHomePage() {
           className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--prakruti-grey-mid)]"
         />
         <Input
-          placeholder="What are you looking for? e.g. Tomato Bengaluru"
+          placeholder={t("mpSearchPlaceholder")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="pl-10"
@@ -62,7 +84,7 @@ export default function MarketplaceHomePage() {
 
       <div className="flex flex-col gap-6 lg:flex-row">
         <aside className="lg:w-52 shrink-0">
-          <SectionHeader title="Categories" icon={<IconLeaf size={16} />} />
+          <SectionHeader title={t("categories")} icon={<IconLeaf size={16} />} />
           <nav className="mt-3 space-y-1">
             <button
               type="button"
@@ -73,12 +95,15 @@ export default function MarketplaceHomePage() {
                   : "border-transparent text-[var(--prakruti-grey-dark)] hover:bg-white hover:border-[var(--prakruti-grey)]"
               }`}
             >
-              <span className="text-lg">📦</span>
-              All categories
+              <span className="text-[var(--prakruti-orange)]">
+                <IconPackage size={18} />
+              </span>
+              {t("allCategories")}
             </button>
             {MARKETPLACE_CATEGORIES.map((cat) => {
               const count = DEMO_LISTINGS.filter((l) => l.categoryId === cat.id).length;
               if (count === 0) return null;
+              const CatIcon = categoryIcons[cat.id] ?? IconGrid;
               return (
                 <button
                   key={cat.id}
@@ -90,7 +115,9 @@ export default function MarketplaceHomePage() {
                       : "border-transparent text-[var(--prakruti-grey-dark)] hover:bg-white hover:border-[var(--prakruti-grey)]"
                   }`}
                 >
-                  <span className="text-lg">{categoryIcons[cat.id] ?? "📦"}</span>
+                  <span className="text-[var(--prakruti-orange)]">
+                    <CatIcon size={16} />
+                  </span>
                   <span className="flex-1 leading-tight">{cat.name}</span>
                   <span className="text-xs tabular-nums text-[var(--prakruti-grey-mid)]">{count}</span>
                 </button>
@@ -101,39 +128,55 @@ export default function MarketplaceHomePage() {
 
         <section className="min-w-0 flex-1">
           <SectionHeader
-            title="Trending near you"
-            description={`${results.length} listings`}
+            title={t("trendingNearYou")}
+            description={`${results.length} ${t("listingsCount")}`}
             icon={<IconShoppingCart size={16} />}
           />
           {results.length === 0 ? (
             <Card className="mt-4 p-6 text-sm text-[var(--prakruti-grey-dark)]">
-              No listings match your search or category filter.
+              {t("noListingsMatch")}
             </Card>
           ) : (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
               {results.map((listing) => (
                 <Card key={listing.id} elevated className="ds-card-hover overflow-hidden p-0">
-                  <div className="flex h-24 items-center justify-center bg-gradient-to-br from-[var(--prakruti-orange-light)] to-[var(--prakruti-green-light)]/40">
-                    <span className="text-4xl">{categoryIcons[listing.categoryId] ?? "🌾"}</span>
+                  <div className="relative h-36 overflow-hidden">
+                    <CropPhoto crop={listing.crop} alt={listing.title} className="h-full w-full" />
+                    <span className="absolute left-3 top-3 rounded-full bg-[var(--prakruti-green)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                      {listing.listingType === "forward" ? t("forward") : t("active")}
+                    </span>
                   </div>
                   <div className="p-4">
                     <div className="flex justify-between gap-2">
                       <h2 className="font-bold leading-snug">{listing.title}</h2>
-                      {listing.verified ? <Badge tone="green" size="sm">Verified</Badge> : null}
+                      {listing.verified ? (
+                        <Badge tone="green" size="sm" className="inline-flex shrink-0 items-center gap-1">
+                          <IconShield size={10} /> {t("verified")}
+                        </Badge>
+                      ) : null}
                     </div>
                     <p className="mt-1 text-sm text-[var(--prakruti-grey-mid)]">{listing.location}</p>
-                    <p className="mt-2 text-2xl font-bold tabular-nums">
+                    <p className="mt-2 text-2xl font-bold tabular-nums text-[var(--prakruti-green)]">
                       ₹{listing.pricePerQuintal.toLocaleString("en-IN")}
-                      <span className="text-sm font-medium text-[var(--prakruti-grey-mid)]"> /quintal</span>
+                      <span className="text-sm font-medium text-[var(--prakruti-grey-mid)]"> {t("quintal")}</span>
                     </p>
                     <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-[var(--prakruti-grey-dark)]">
-                      <span>{listing.availableQuintals} q available · {listing.listingType}</span>
+                      <span>{listing.availableQuintals} q · Grade {listing.grade}</span>
                       {listing.listingType === "forward" ? <ForwardContractTooltip /> : null}
                     </p>
-                    <div className="mt-3 flex items-center justify-between">
-                      <SourceLabel source="demo" />
+                    {listing.forecastLow && listing.forecastHigh ? (
+                      <p className="mt-2 text-xs text-[var(--prakruti-grey-dark)]">
+                        Harvest range ₹{listing.forecastLow.toLocaleString("en-IN")}–₹{listing.forecastHigh.toLocaleString("en-IN")}/q
+                        {listing.pricePerQuintal < listing.forecastLow
+                          ? " · Ask is below the harvest band — lock now."
+                          : listing.pricePerQuintal > listing.forecastHigh
+                            ? " · Ask is above the harvest band — negotiate."
+                            : " · Ask sits inside the harvest band."}
+                      </p>
+                    ) : null}
+                    <div className="mt-3 flex justify-end">
                       <Link href={`/marketplace/product/${listing.id}`}>
-                        <Button size="sm">Buy</Button>
+                        <Button size="sm" variant="financial">{t("view")}</Button>
                       </Link>
                     </div>
                   </div>

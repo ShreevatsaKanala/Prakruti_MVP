@@ -53,7 +53,7 @@ def client(db_session):
         app.dependency_overrides.clear()
 
 
-def test_request_otp_returns_debug_otp_in_development(client: TestClient) -> None:
+def test_request_otp_returns_sign_in_code(client: TestClient) -> None:
     response = client.post("/api/v1/auth/request-otp", json={"phone": "9876543210"})
     assert response.status_code == 200
     payload = response.json()

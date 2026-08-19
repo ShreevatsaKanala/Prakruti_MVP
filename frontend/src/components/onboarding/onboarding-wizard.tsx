@@ -356,12 +356,18 @@ export function OnboardingWizard() {
               <ChoiceButton
                 selected={locale === "en"}
                 label="English"
-                onClick={() => setLocale("en")}
+                onClick={() => {
+                  setLocale("en");
+                  storeLocale("en");
+                }}
               />
               <ChoiceButton
                 selected={locale === "kn"}
                 label="ಕನ್ನಡ"
-                onClick={() => setLocale("kn")}
+                onClick={() => {
+                  setLocale("kn");
+                  storeLocale("kn");
+                }}
               />
             </div>
           </>
@@ -396,6 +402,11 @@ export function OnboardingWizard() {
                 village={village}
                 latitude={latitude}
                 longitude={longitude}
+                api={api}
+                onCoordinatesChange={(lat, lon) => {
+                  setLatitude(lat);
+                  setLongitude(lon);
+                }}
                 onDistrictChange={handleDistrictChange}
                 onTalukChange={(value) => {
                   setTaluk(value);

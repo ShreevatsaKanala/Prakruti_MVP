@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { DataSourceBadge } from "@/components/dashboard/data-source-badge";
+import { IconMark } from "@/components/design-system/icon-mark";
+import { IconMapPin } from "@/components/icons/prakruti-icons";
 import { Card } from "@/components/ui/card";
 import type { FarmStatusVM } from "@/lib/dashboard/types";
 
@@ -8,10 +10,13 @@ export function FarmStatusCard({ farm }: { farm: FarmStatusVM }) {
   return (
     <Card elevated className="p-5">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="flex items-start gap-3">
+          <IconMark tone="green" size="sm"><IconMapPin size={14} /></IconMark>
+          <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--prakruti-green)]">Farm status</p>
           <h2 className="mt-2 text-lg font-bold text-[var(--foreground)]">{farm.farmName}</h2>
           <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">{farm.location}</p>
+          </div>
         </div>
         <DataSourceBadge source="live" />
       </div>

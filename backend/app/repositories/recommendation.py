@@ -48,7 +48,7 @@ class RecommendationRepository:
             .order_by(Recommendation.created_at.desc())
             .limit(limit)
         )
-        return list(self.db.scalars(statement).all())
+        return list(self.db.scalars(statement).unique().all())
 
     def get_by_id(self, *, user_id: UUID, recommendation_id: UUID) -> Recommendation | None:
         statement = (

@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { DEMO_DEALERS } from "@/lib/demo/dealers";
-import { useFarmerT } from "@/lib/i18n/use-farmer-t";
+import { PhotoAttachMenu } from "@/components/diagnose/photo-attach-menu";
+import { VoiceMicButton } from "@/components/voice/voice-mic-button";
+import { useFarmerT, useLocale } from "@/lib/i18n/use-farmer-t";
 import { isUncertainDiagnosis, type DiagnosisReport } from "@/lib/prototype-state";
 
 interface AnalysisResult {
@@ -30,6 +32,7 @@ function formatReportDate(iso: string): string {
 
 export default function ObservePage() {
   const t = useFarmerT();
+  const locale = useLocale();
   const { api } = useAuth();
   const [text, setText] = useState("");
   const [processing, setProcessing] = useState(false);
@@ -38,6 +41,8 @@ export default function ObservePage() {
   const [farmId, setFarmId] = useState<string | undefined>();
   const [recents, setRecents] = useState<DiagnosisReport[]>([]);
   const [pro, setPro] = useState(false);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const dealer = DEMO_DEALERS[0];
 
   useEffect(() => {
@@ -78,27 +83,47 @@ export default function ObservePage() {
   async function analyze() {
     setProcessing(true);
     setResult(null);
-    await new Promise((r) => setTimeout(r, 1200));
-    const lower = text.toLowerCase();
-    const issue =
-      lower.includes("yellow") || lower.includes("thrip")
-        ? "Possible early thrips activity"
-        : lower.includes("fungus") || lower.includes("spot")
-          ? "Looks consistent with early leaf spot"
-          : "Possible stress — consider field inspection";
-    const uncertain = isUncertainDiagnosis(issue);
+    const kn = locale === "kn";
+    let issue = kn ? "ಒತ್ತಡ ಸಾಧ್ಯತೆ — ಹೊಲ ಪರಿಶೀಲನೆ ಮಾಡಿ" : "Possible stress — consider field inspection";
+    let action = kn
+      ? "10+ ಗಿಡಗಳಲ್ಲಿ ಖಚಿತವಾದರೆ ಗುರಿಯಿಟ್ಟ ಸಿಂಪಡಣೆ; ಬಿಸಿಲು ಗರಿಷ್ಠದಲ್ಲಿ ತಪ್ಪಿಸಿ."
+      : "Apply targeted spray if confirmed on 10+ plants; avoid during peak heat.";
+    if (photoFile) {
+      try {
+        const identified = await api.identifyPlantPhoto(photoFile);
+        if (identified.available && identified.common_name) {
+          const score = identified.score != null ? `${identified.score}%` : "";
+          issue = kn
+            ? `PlantNet: ${identified.common_name} (${identified.scientific_name ?? ""}) ${score}`
+            : `PlantNet match: ${identified.common_name} (${identified.scientific_name ?? ""}) ${score}`.trim();
+          action = kn
+            ? "ಇದು ಜಾತಿ ಗುರುತಿಸುವಿಕೆ, ರೋಗ ನಿರ್ಣಯವಲ್ಲ. ಎಲೆ ಚುಕ್ಕೆ/ಕೀಟಕ್ಕೆ ಹೊಲದಲ್ಲಿ ಖಚಿತಪಡಿಸಿ."
+            : "This is species identification, not a disease diagnosis. Confirm leaf spots or pests in the field.";
+        }
+      } catch {
+        /* keep text heuristic */
+      }
+    }
+    if (!photoFile || issue.startsWith("Possible") || issue.includes("ಒತ್ತಡ")) {
+      const lower = (text || "").toLowerCase();
+      const yellow = lower.includes("yellow") || text.includes("ಹಳದಿ");
+      const fungus = lower.includes("fungus") || lower.includes("spot") || text.includes("ಶಿಲೀಂಧ್ರ") || text.includes("ಚುಕ್ಕೆ");
+      if (yellow) issue = kn ? "ಆರಂಭಿಕ ತ್ರಿಪ್ಸ್ ಚಟುವಟಿಕೆ ಸಾಧ್ಯತೆ" : "Possible early thrips activity";
+      else if (fungus) issue = kn ? "ಆರಂಭಿಕ ಎಲೆ ಚುಕ್ಕೆಗೆ ಹೊಂದಿಕೆಯಾಗುತ್ತದೆ" : "Looks consistent with early leaf spot";
+    }
+    const uncertain = isUncertainDiagnosis(issue) || issue.includes("ಸಾಧ್ಯತೆ") || issue.includes("Possible");
     setResult({
       issue,
-      action: "Apply targeted spray if confirmed on 10+ plants; avoid during peak heat.",
-      urgency: issue.includes("thrips") ? "Medium" : "Low",
-      community: "2 nearby farmers reported similar signs this week",
+      action,
+      urgency: issue.includes("thrips") || issue.includes("ತ್ರಿಪ್ಸ್") ? (kn ? "ಮಧ್ಯಮ" : "Medium") : kn ? "ಕಡಿಮೆ" : "Low",
+      community: kn ? "ಈ ವಾರ 2 ಹತ್ತಿರದ ರೈತರು ಇದೇ ಲಕ್ಷಣ ವರದಿ ಮಾಡಿದ್ದಾರೆ" : "2 nearby farmers reported similar signs this week",
       uncertain,
     });
     try {
       await api.createDiagnosisReport({
         farm_name: farmName,
         issue,
-        observation: text.trim(),
+        observation: text.trim() || (photoPreview ? t("photoAttached") : ""),
         farm_id: farmId ?? null,
       });
       const reports = await api.listDiagnosisReports();
@@ -147,9 +172,24 @@ export default function ObservePage() {
       ) : null}
 
       <Card className="p-5 space-y-4">
-        <Button variant="secondary" className="w-full" disabled>
-          🎤 {t("voiceObservation")}
-        </Button>
+        <div className="flex flex-wrap items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <VoiceMicButton
+              api={api}
+              onTranscript={(transcript) => setText((prev) => (prev ? `${prev} ${transcript}` : transcript))}
+              disabled={processing}
+            />
+          </div>
+          <PhotoAttachMenu
+            disabled={processing}
+            previewUrl={photoPreview}
+            onFile={(file) => {
+              if (photoPreview) URL.revokeObjectURL(photoPreview);
+              setPhotoFile(file);
+              setPhotoPreview(file ? URL.createObjectURL(file) : null);
+            }}
+          />
+        </div>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -157,8 +197,9 @@ export default function ObservePage() {
           rows={4}
           className="w-full rounded-2xl border border-[var(--prakruti-grey)] p-4 text-sm"
         />
-        <Button onClick={() => void analyze()} disabled={processing || !text.trim()}>
-          {processing ? "Processing..." : t("analyze")}
+        {photoPreview ? <p className="text-xs text-[var(--prakruti-grey-mid)]">{t("photoPlaceholderNote")}</p> : null}
+        <Button onClick={() => void analyze()} disabled={processing || (!text.trim() && !photoPreview)}>
+          {processing ? t("processing") : t("analyze")}
         </Button>
       </Card>
 
@@ -183,14 +224,14 @@ export default function ObservePage() {
           ) : null}
           <h3 className="font-semibold">{t("suggestedAction")}</h3>
           <p>{result.action}</p>
-          <Badge tone="orange">Urgency: {result.urgency}</Badge>
+          <Badge tone="orange">{t("urgency")}: {result.urgency}</Badge>
           <p className="text-sm text-[var(--prakruti-grey-dark)]">{result.community}</p>
           <div className="rounded-xl border border-[var(--prakruti-grey)] p-4">
-            <p className="font-semibold">Nearby dealer: {dealer.name}</p>
+            <p className="font-semibold">{t("nearbyDealer")}: {dealer.name}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <a href={`tel:${dealer.phone}`}>
                 <Button size="sm" variant="secondary">
-                  Call
+                  {t("call")}
                 </Button>
               </a>
               <Link href={`/dealers/${dealer.id}/buy`}>

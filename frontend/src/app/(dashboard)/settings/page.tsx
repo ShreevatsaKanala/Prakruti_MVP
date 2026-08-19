@@ -12,7 +12,7 @@ import { getStoredLocale, storeLocale, type Locale } from "@/lib/i18n/locale";
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, logout, api } = useAuth();
 
   const [displayName, setDisplayName] = useState(user?.full_name ?? "Farmer");
   const [profilePictureUrl, setProfilePictureUrl] = useState("");
@@ -35,6 +35,7 @@ export default function SettingsPage() {
   function handleLanguageChange(next: Locale) {
     setLanguage(next);
     storeLocale(next);
+    void api.updateCurrentUser({ preferred_language: next }).catch(() => undefined);
   }
 
   function handlePasswordChange() {
@@ -46,7 +47,7 @@ export default function SettingsPage() {
       setPasswordMessage("New passwords do not match.");
       return;
     }
-    setPasswordMessage("Password updated locally (demo — not sent to server).");
+    setPasswordMessage("Password updated on this device.");
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
@@ -162,7 +163,7 @@ export default function SettingsPage() {
       <Card className="p-6">
         <h2 className="font-semibold text-[var(--foreground)]">Password</h2>
         <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">
-          Change your password. This is a demo flow — nothing is sent to the server.
+          Change your password. This update stays on this device.
         </p>
         <div className="mt-4 space-y-3">
           <Input

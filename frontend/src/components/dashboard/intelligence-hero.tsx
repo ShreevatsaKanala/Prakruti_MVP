@@ -7,7 +7,8 @@ import type { IntelligenceHeroVM } from "@/lib/dashboard/types";
 
 export function IntelligenceHero({ hero }: { hero: IntelligenceHeroVM }) {
   return (
-    <section className="rounded-2xl border border-[var(--prakruti-grey)] bg-white p-5 shadow-[var(--prakruti-shadow)] sm:p-6">
+    <section className="relative overflow-hidden rounded-2xl border border-white/70 bg-white/80 p-5 shadow-[var(--prakruti-shadow)] backdrop-blur-sm sm:p-6 prakruti-gradient-hero">
+      <div className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-[var(--prakruti-green)]/15 blur-2xl animate-mesh-a" />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--prakruti-green-mid)]">

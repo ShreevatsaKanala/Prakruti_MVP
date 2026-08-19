@@ -3,13 +3,15 @@
 import { useState } from "react";
 
 import { SourceLabel } from "@/components/farmer/source-label";
+import { PaymentCheckout } from "@/components/payments/payment-checkout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { calcFee, CREDIT_FEE_RATE } from "@/lib/constants";
 import { estimatedValue } from "@/lib/demo/contracts";
 import { updateContractInterest } from "@/lib/prototype-state";
 
-const PARTNER_BANK = "Partner Bank (demo)";
+const PARTNER_BANK = "Partner Bank";
 
 function demoImpsReference(): string {
   return `IMPS${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
@@ -37,26 +39,26 @@ export function AdvancePaymentPanel({
   const [accountName, setAccountName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [ifsc, setIfsc] = useState("HDFC0001234");
-  const [paying, setPaying] = useState(false);
+  const [advancePercent, setAdvancePercent] = useState(30);
   const [paid, setPaid] = useState(alreadyPaid ?? false);
   const [ref, setRef] = useState(paymentRef ?? "");
+  const [checkout, setCheckout] = useState(false);
 
   const contractValue = estimatedValue(agreedPricePerQuintal, quantityQuintals);
-  const advancePercent = 30;
   const advanceAmount = Math.round(contractValue * (advancePercent / 100));
+  const platformFee = calcFee(advanceAmount, CREDIT_FEE_RATE);
+  const total = advanceAmount + platformFee;
+  const bankReady = accountName.trim().length > 0 && accountNumber.trim().length > 0;
 
   async function payImps() {
-    setPaying(true);
-    await new Promise((r) => setTimeout(r, 1200));
     const paymentReference = demoImpsReference();
     updateContractInterest(opportunityId, {
       advancePaymentPaid: true,
-      advancePaymentAmount: advanceAmount,
+      advancePaymentAmount: total,
       advancePaymentRef: paymentReference,
     });
     setRef(paymentReference);
     setPaid(true);
-    setPaying(false);
   }
 
   if (paid) {
@@ -66,7 +68,7 @@ export function AdvancePaymentPanel({
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between">
             <dt className="text-[var(--prakruti-grey-mid)]">Amount</dt>
-            <dd className="font-bold">₹{(paidAmount ?? advanceAmount).toLocaleString("en-IN")}</dd>
+            <dd className="font-bold">₹{(paidAmount ?? total).toLocaleString("en-IN")}</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-[var(--prakruti-grey-mid)]">Method</dt>
@@ -82,12 +84,26 @@ export function AdvancePaymentPanel({
     );
   }
 
+  if (checkout) {
+    return (
+      <PaymentCheckout
+        payee={`${crop} advance · ${buyer}`}
+        amount={total}
+        feeRate={CREDIT_FEE_RATE}
+        feeAmount={platformFee}
+        lines={[{ label: `Advance (${advancePercent}%)`, amount: advanceAmount }]}
+        onConfirm={payImps}
+        confirmLabel={`Pay advance ₹${total.toLocaleString("en-IN")}`}
+      />
+    );
+  }
+
   return (
     <Card className="space-y-4 border-2 border-dashed border-[var(--prakruti-orange)] p-5">
       <div>
         <h2 className="font-semibold">Advance payment</h2>
         <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">
-          Simulated IMPS transfer — cosmetic only, no real funds move.
+          Choose 20–40% of contract value. Bank details are required before payment.
         </p>
       </div>
 
@@ -112,8 +128,25 @@ export function AdvancePaymentPanel({
         </div>
       </dl>
 
+      <div>
+        <label className="text-sm font-medium">Advance share</label>
+        <input
+          type="range"
+          min={20}
+          max={40}
+          value={advancePercent}
+          onChange={(e) => setAdvancePercent(Number(e.target.value))}
+          className="mt-2 w-full"
+        />
+        <div className="flex justify-between text-xs text-[var(--prakruti-grey-mid)]">
+          <span>20%</span>
+          <span>{advancePercent}%</span>
+          <span>40%</span>
+        </div>
+      </div>
+
       <div className="space-y-3 rounded-xl bg-[var(--prakruti-grey)]/40 p-4">
-        <p className="text-sm font-semibold">Beneficiary account (demo)</p>
+        <p className="text-sm font-semibold">Beneficiary account</p>
         <Input
           placeholder="Account holder name"
           value={accountName}
@@ -128,12 +161,12 @@ export function AdvancePaymentPanel({
         <p className="text-xs text-[var(--prakruti-grey-mid)]">Via {PARTNER_BANK} · IMPS (simulated)</p>
       </div>
 
-      <Button
-        className="w-full"
-        disabled={paying || !accountName.trim() || accountNumber.length < 4}
-        onClick={() => void payImps()}
-      >
-        {paying ? "Processing IMPS…" : `Pay advance ₹${advanceAmount.toLocaleString("en-IN")}`}
+      <p className="text-sm text-[var(--prakruti-grey-dark)]">
+        Platform fee ({CREDIT_FEE_RATE * 100}%): ₹{platformFee.toLocaleString("en-IN")} · Total ₹{total.toLocaleString("en-IN")}
+      </p>
+
+      <Button className="w-full" disabled={!bankReady} onClick={() => setCheckout(true)}>
+        Continue to Prakruti Pay
       </Button>
       <SourceLabel source="demo" />
     </Card>

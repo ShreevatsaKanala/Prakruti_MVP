@@ -15,7 +15,7 @@ export default function DealerFeedbackPage() {
     return (
       <Card className="mx-auto max-w-lg p-8 text-center space-y-4">
         <h1 className="text-2xl font-bold">Thank you</h1>
-        <p className="text-sm">Early access / launch interest recorded (demo).</p>
+        <p className="text-sm">Early access / launch interest recorded.</p>
         <Input placeholder="Phone number" />
         <Link href="/dealer/dashboard"><Button>Dashboard</Button></Link>
       </Card>

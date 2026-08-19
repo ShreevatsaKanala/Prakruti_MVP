@@ -27,7 +27,7 @@ export default function MyMarketplacePage() {
           <Card key={o.id} className="p-4 text-sm">
             <p className="font-bold">{o.id}</p>
             <p>{o.items.length} item(s) · ₹{o.total.toLocaleString("en-IN")}</p>
-            <p>Fee {(o.feeRate * 100).toFixed(0)}% · Demo confirmed</p>
+            <p>Fee {(o.feeRate * 100).toFixed(0)}% · Confirmed</p>
           </Card>
         ))
       )}

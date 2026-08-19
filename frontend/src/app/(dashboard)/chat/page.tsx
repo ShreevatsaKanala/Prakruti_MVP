@@ -14,21 +14,17 @@ import {
   type AssistantContext,
   type AssistantMessage,
 } from "@/lib/assistant/engine";
+import { SpeakButton } from "@/components/voice/speak-button";
+import { VoiceMicButton } from "@/components/voice/voice-mic-button";
 import { resolveAnkurReply } from "@/lib/assistant/chat-client";
-import { DEMO_DEALERS } from "@/lib/demo/dealers";
-import { useFarmerT } from "@/lib/i18n/use-farmer-t";
+import { useFarmerT, useLocale } from "@/lib/i18n/use-farmer-t";
 import { getContractInterests, getCropDecision, getLastOrder } from "@/lib/prototype-state";
 
 export default function ChatPage() {
   const t = useFarmerT();
+  const locale = useLocale();
   const { api, user } = useAuth();
-  const [messages, setMessages] = useState<AssistantMessage[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      text: "Namaste! I'm Ankur, your farm intelligence assistant. Ask about weather, markets, crops, inputs, or dealers.",
-    },
-  ]);
+  const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -36,7 +32,6 @@ export default function ChatPage() {
   const [ctx, setCtx] = useState<AssistantContext>({});
   const messageIdRef = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const dealer = DEMO_DEALERS[0];
 
   useEffect(() => {
     let cancelled = false;
@@ -84,8 +79,6 @@ export default function ChatPage() {
             recommendationConfidence: recs[0]?.confidence,
             hasRecentOrder: Boolean(getLastOrder()),
             hasContractInterest: getContractInterests().length > 0,
-            nearbyDealerName: dealer.name,
-            nearbyDealerDistance: `${dealer.distanceKm} km`,
           });
         }
       } finally {
@@ -96,14 +89,14 @@ export default function ChatPage() {
     return () => {
       cancelled = true;
     };
-  }, [api, dealer.distanceKm, dealer.name, user?.full_name]);
+  }, [api, user?.full_name]);
 
   const decision = useMemo(() => getCropDecision(), []);
   const effectiveCtx = useMemo(
     () => ({ ...ctx, crop: decision?.crop ?? ctx.crop }),
     [ctx, decision?.crop],
   );
-  const suggested = useMemo(() => buildSuggestedPrompts(effectiveCtx), [effectiveCtx]);
+  const suggested = useMemo(() => buildSuggestedPrompts(effectiveCtx, locale), [effectiveCtx, locale]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -117,7 +110,7 @@ export default function ChatPage() {
     setInput("");
     setSending(true);
     try {
-      const reply = await resolveAnkurReply(api, trimmed, effectiveCtx, farmId);
+      const reply = await resolveAnkurReply(api, trimmed, effectiveCtx, farmId, [...messages, userMsg]);
       setMessages((prev) => [...prev, reply]);
     } finally {
       setSending(false);
@@ -136,12 +129,21 @@ export default function ChatPage() {
             <IconBrain size={22} />
           </div>
           <div>
-            <p className="text-sm font-semibold">Ankur</p>
-            <p className="text-xs text-[var(--prakruti-grey-mid)]">Farm intelligence · context-aware</p>
+            <p className="text-sm font-semibold">{t("chat")}</p>
+            <p className="text-xs text-[var(--prakruti-grey-mid)]">{t("ankurSubtitle")}</p>
           </div>
         </div>
         <div className="flex flex-1 flex-col p-4">
           <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto">
+            <div className="flex gap-2 justify-start">
+              <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--prakruti-purple-light)] text-[var(--prakruti-purple)]">
+                <IconMessage size={14} />
+              </span>
+              <div className="max-w-[85%] rounded-2xl border border-[var(--prakruti-grey)] bg-[var(--background)] px-4 py-3 text-sm">
+                <p>{t("ankurWelcome")}</p>
+                <SpeakButton api={api} text={t("ankurWelcome")} />
+              </div>
+            </div>
             {messages.map((m, index) => (
               <div
                 key={m.id}
@@ -161,6 +163,7 @@ export default function ChatPage() {
                   }`}
                 >
                   <p>{m.text}</p>
+                  {m.role === "assistant" ? <SpeakButton api={api} text={m.text} /> : null}
                   {m.cardType === "weather" && m.cardData?.summary ? (
                     <p className="mt-2 rounded-xl bg-white/80 p-2 text-xs">Weather: {m.cardData.summary}</p>
                   ) : null}
@@ -211,12 +214,19 @@ export default function ChatPage() {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Ankur..."
+              placeholder={t("askAnkur")}
               className="flex-1 rounded-2xl border border-[var(--prakruti-grey)] px-4 py-3 text-sm"
               disabled={sending}
             />
-            <Button type="submit" disabled={sending}>Send</Button>
+            <Button type="submit" disabled={sending}>{t("send")}</Button>
           </form>
+          <div className="mt-2">
+            <VoiceMicButton
+              api={api}
+              disabled={sending}
+              onTranscript={(transcript) => void send(transcript)}
+            />
+          </div>
         </div>
       </Card>
 

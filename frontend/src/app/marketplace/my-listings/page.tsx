@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { CropPhoto } from "@/components/marketplace/crop-photo";
 import { SourceLabel } from "@/components/farmer/source-label";
 import { ForwardContractTooltip } from "@/components/marketplace/forward-contract-tooltip";
 import { Badge } from "@/components/ui/badge";
@@ -39,7 +40,9 @@ export default function MarketplaceMyListingsPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {listings.map((listing) => (
-            <Card key={listing.id} className="p-4">
+            <Card key={listing.id} className="overflow-hidden p-0">
+              <CropPhoto crop={listing.crop} alt={listing.title} className="h-28 w-full" />
+              <div className="p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h2 className="font-bold">{listing.title}</h2>
                 <div className="flex items-center gap-1">
@@ -59,7 +62,8 @@ export default function MarketplaceMyListingsPage() {
               </p>
               <div className="mt-3 flex items-center justify-between">
                 <SourceLabel source="demo" />
-                <Button variant="secondary" size="sm" disabled>Edit (demo)</Button>
+                <Button variant="secondary" size="sm" disabled>Edit</Button>
+              </div>
               </div>
             </Card>
           ))}

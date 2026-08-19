@@ -3,15 +3,23 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+import logging
 
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.providers.market import MarketProvider, NormalizedMarketPrice, get_market_provider
+from app.providers.market import (
+    MarketProvider,
+    NormalizedMarketPrice,
+    crop_lookup_names,
+    get_market_provider,
+)
 from app.providers.msp_reference import reference_msp_for_crop
 from app.repositories.market import MarketRepository
-from app.schemas.intelligence import MarketIntelligenceResponse
+from app.schemas.intelligence import MarketIntelligenceResponse, MarketOverviewResponse
 from app.schemas.recommendation import MarketContext
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -41,6 +49,7 @@ class MarketService:
             try:
                 supplied = {item.crop.lower(): item for item in self.provider.get_prices(district=district, crops=missing)}
             except Exception:
+                logger.exception("market provider get_prices failed for %s", missing)
                 supplied = {}
         for crop in missing:
             item = supplied.get(crop.lower())
@@ -50,33 +59,96 @@ class MarketService:
             elif crop in stale_records:
                 records[crop] = self._record_snapshot(stale_records[crop], stale=True)
         if not records:
-            return MarketContext(available=False, stale=False, risk="unavailable", summary="Market data was unavailable for this farm location.", snapshot={"district": district, "records": {}})
+            return MarketContext(
+                available=False,
+                stale=False,
+                risk="unavailable",
+                summary=f"No mandi prices were reported for this location ({district or 'unknown district'}).",
+                snapshot={"district": district, "records": {}},
+            )
         scores = [self._support_score(value) for value in records.values()]
         stale = any(value.get("cache_status") == "stale" for value in records.values())
         prefix = "Using stale cached market data. " if stale else ""
         return MarketContext(available=True, stale=stale, risk=self._overall_risk(scores), summary=prefix + self._summary(records), snapshot={"district": district, "records": records})
 
-    def get_intelligence(self, *, district: str | None, crop: str) -> MarketIntelligenceResponse:
+    def get_intelligence(
+        self,
+        *,
+        district: str | None,
+        crop: str,
+        refresh: bool = True,
+        farm_latitude=None,
+        farm_longitude=None,
+    ) -> MarketIntelligenceResponse:
         normalized_crop = crop.strip().lower()
-        context = self.build_context(district=district, crop_names=[normalized_crop])
+        if refresh:
+            context = self.build_context(district=district, crop_names=[normalized_crop])
+        else:
+            cached = self.repo.latest_for_crop(crop=normalized_crop, district=district)
+            other = False
+            if cached is None:
+                cached = self.repo.latest_for_crop(
+                    crop=normalized_crop, district=None, allow_other_districts=True
+                )
+                other = cached is not None
+            if cached is None:
+                return MarketIntelligenceResponse(
+                    available=False,
+                    source="demo",
+                    crop=normalized_crop,
+                    district=district,
+                    summary=f"No data reported for {normalized_crop} at this mandi ({district or 'unknown district'}).",
+                    quote_status="no_report",
+                    reporting_note="Agmarknet has no stored print for this crop.",
+                )
+            stale = other or not self._fresh(cached.updated_at)
+            snapshot = self._record_snapshot(cached, stale=stale)
+            context = MarketContext(
+                available=True,
+                stale=stale,
+                risk="mixed",
+                summary="Last known mandi print.",
+                snapshot={"district": district, "records": {normalized_crop: snapshot}},
+            )
         if not context.available or not isinstance(context.snapshot, dict):
+            if refresh:
+                fallback = self.get_intelligence(district=district, crop=normalized_crop, refresh=False)
+                if fallback.available:
+                    return fallback
             return MarketIntelligenceResponse(
                 available=False,
                 source="demo",
                 crop=normalized_crop,
                 district=district,
-                summary=context.summary if context else "Market data unavailable.",
+                summary=(
+                    context.summary
+                    if context.summary
+                    else f"No data reported for {normalized_crop} at this mandi."
+                ),
+                quote_status="no_report",
+                reporting_note="No Agmarknet print on file for this crop and mandi.",
             )
 
         records_map = context.snapshot.get("records")
-        record = records_map.get(normalized_crop) if isinstance(records_map, dict) else None
+        record = None
+        if isinstance(records_map, dict):
+            for name in crop_lookup_names(normalized_crop):
+                candidate = records_map.get(name)
+                if isinstance(candidate, dict):
+                    record = candidate
+                    break
+            if record is None:
+                for value in records_map.values():
+                    if isinstance(value, dict):
+                        record = value
+                        break
         if not isinstance(record, dict):
             return MarketIntelligenceResponse(
                 available=False,
                 source="demo",
                 crop=normalized_crop,
                 district=district,
-                summary="Market data unavailable for this crop.",
+                summary=f"No data reported for {normalized_crop} at this mandi ({district or 'unknown district'}).",
             )
 
         stale = context.stale
@@ -106,6 +178,21 @@ class MarketService:
         price_vs_msp = self._price_vs_msp_label(current_price, msp, msp_source)
 
         latest = history_rows[0] if history_rows else None
+        change_percent = None
+        if current_price is not None and previous_price is not None and previous_price > 0:
+            change_percent = ((current_price - previous_price) / previous_price * Decimal("100")).quantize(Decimal("0.1"))
+        hist_vals = history_7d or ([current_price] if current_price is not None else [])
+        high_7d = max(hist_vals) if hist_vals else None
+        low_7d = min(hist_vals) if hist_vals else None
+        quote_status = "last_known" if stale else "live"
+        other_mandi = str(record.get("district") or "")
+        if district and other_mandi and other_mandi.lower() != district.lower():
+            quote_status = "last_known_other_mandi"
+        reporting_note = {
+            "live": "Mandi print from Agmarknet for this district.",
+            "last_known": "Last reported mandi print for this district (no fresh arrival today).",
+            "last_known_other_mandi": f"Last reported print from {other_mandi} — your mandi has no current arrival for this crop.",
+        }.get(quote_status, "")
 
         return MarketIntelligenceResponse(
             available=True,
@@ -126,7 +213,54 @@ class MarketService:
             history_7d=history_7d,
             history_30d=history_30d,
             last_updated=latest.updated_at if latest is not None else None,
+            quote_status=quote_status,
+            change_percent=change_percent,
+            high_7d=high_7d,
+            low_7d=low_7d,
+            last_sale_at=latest.updated_at if latest is not None else None,
+            reporting_note=reporting_note,
+            distance_km=self._mandi_distance_km(
+                mandi=str(record.get("mandi") or ""),
+                district=district,
+                farm_latitude=farm_latitude,
+                farm_longitude=farm_longitude,
+            ),
         )
+
+    def get_overview(self, *, district: str | None, crops: list[str]) -> MarketOverviewResponse:
+        self.build_context(district=district, crop_names=crops)
+        quotes = [self.get_intelligence(district=district, crop=crop, refresh=False) for crop in crops]
+        live_count = sum(1 for q in quotes if q.quote_status == "live" and q.available)
+        last_known_count = sum(
+            1 for q in quotes if q.available and q.quote_status in {"last_known", "last_known_other_mandi"}
+        )
+        no_report_count = sum(1 for q in quotes if not q.available)
+        return MarketOverviewResponse(
+            district=district,
+            as_of=datetime.now(timezone.utc),
+            live_count=live_count,
+            last_known_count=last_known_count,
+            no_report_count=no_report_count,
+            quotes=quotes,
+        )
+
+    def _mandi_distance_km(self, *, mandi: str, district: str | None, farm_latitude, farm_longitude):
+        if farm_latitude is None or farm_longitude is None or settings.weather_provider.lower() in {"mock", "noop", "off"}:
+            return None
+        try:
+            farm_lat, farm_lon = float(farm_latitude), float(farm_longitude)
+        except (TypeError, ValueError):
+            return None
+        query = ", ".join(part for part in (mandi, district, "Karnataka") if part)
+        if not query.strip():
+            return None
+        from app.providers.geocoding import geocode_place
+        from app.providers.locationiq import haversine_km
+
+        places = geocode_place(query)
+        if not places:
+            return None
+        return Decimal(str(haversine_km(farm_lat, farm_lon, places[0].latitude, places[0].longitude)))
 
     def _trend_indicator(self, current: Decimal | None, previous: Decimal | None) -> str:
         if current is None or previous is None or previous <= 0:

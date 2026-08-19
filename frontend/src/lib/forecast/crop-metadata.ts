@@ -208,6 +208,42 @@ export const CROP_METADATA: Record<string, CropMetadata> = {
     estimatedInputCostPerAcre: 21000,
     durationSource: "estimated",
   },
+  mango: {
+    crop: "mango",
+    displayName: "Mango",
+    durationDaysMin: 110,
+    durationDaysMax: 140,
+    typicalYieldQuintalsPerAcre: 8,
+    estimatedInputCostPerAcre: 32000,
+    durationSource: "estimated",
+  },
+  banana: {
+    crop: "banana",
+    displayName: "Banana",
+    durationDaysMin: 270,
+    durationDaysMax: 330,
+    typicalYieldQuintalsPerAcre: 40,
+    estimatedInputCostPerAcre: 38000,
+    durationSource: "estimated",
+  },
+  pomegranate: {
+    crop: "pomegranate",
+    displayName: "Pomegranate",
+    durationDaysMin: 180,
+    durationDaysMax: 220,
+    typicalYieldQuintalsPerAcre: 12,
+    estimatedInputCostPerAcre: 45000,
+    durationSource: "estimated",
+  },
+  grapes: {
+    crop: "grapes",
+    displayName: "Grapes",
+    durationDaysMin: 120,
+    durationDaysMax: 150,
+    typicalYieldQuintalsPerAcre: 10,
+    estimatedInputCostPerAcre: 50000,
+    durationSource: "estimated",
+  },
 };
 
 /** Karnataka commercial crops for market / intelligence / recommendations */
@@ -219,7 +255,7 @@ export const KARNATAKA_CROPS = [
 
 export const TICKER_CROPS = [
   "tomato", "onion", "potato", "maize", "groundnut", "chilli", "cotton", "ragi",
-  "sunflower", "jowar", "rice", "turmeric", "tur", "soybean",
+  "sunflower", "jowar", "rice", "turmeric", "tur", "soybean", "wheat", "mango",
 ];
 
 export function getCropMetadata(crop: string): CropMetadata {

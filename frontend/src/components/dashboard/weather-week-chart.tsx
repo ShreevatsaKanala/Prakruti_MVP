@@ -1,4 +1,5 @@
 import type { WeatherDayVM } from "@/lib/dashboard/types";
+import { WeatherGlyph } from "@/components/icons/prakruti-icons";
 
 export function WeatherWeekChart({ forecast }: { forecast: WeatherDayVM[] }) {
   if (!forecast.length) return null;
@@ -56,15 +57,23 @@ export function WeatherWeekChart({ forecast }: { forecast: WeatherDayVM[] }) {
         {points.map((p) => (
           <g key={p.day}>
             <circle cx={p.x} cy={p.y} r="3.5" fill="var(--prakruti-green)" stroke="white" strokeWidth="1.5" />
-            <text x={p.x - 8} y={height + 14} className="fill-[var(--prakruti-grey-mid)] text-[9px]">
+            <title>{`${p.day}: ${p.v}°C`}</title>
+            <text x={p.x - 8} y={height + 14} className="fill-[var(--foreground)] text-[10px] font-bold">
               {p.day}
             </text>
-            <text x={p.x - 10} y={p.y - 8} className="fill-[var(--prakruti-green-mid)] text-[8px] font-semibold">
+            <text x={p.x - 10} y={p.y - 8} className="fill-[var(--foreground)] text-[10px] font-bold">
               {p.v}°
             </text>
           </g>
         ))}
       </svg>
+      <div className="mt-1 flex justify-between px-6">
+        {forecast.map((d) => (
+          <span key={d.day} className="text-[var(--prakruti-blue)]" title={d.condition}>
+            <WeatherGlyph condition={d.condition} size={14} />
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

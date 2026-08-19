@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { ProfileActivitySection } from "@/components/profile/profile-activity";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,7 +13,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { ApiError, type OnboardingStatus } from "@/lib/api";
 import { clearSelectedRole } from "@/lib/entry-state";
 import { useFarmerT } from "@/lib/i18n/use-farmer-t";
-import { ProfileActivitySection } from "@/components/profile/profile-activity";
+import { getEnwrCertificate, setEnwrCertificate } from "@/lib/profile/enwr";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -21,6 +22,7 @@ export default function ProfilePage() {
   const [onboarding, setOnboarding] = useState<OnboardingStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [enwr, setEnwr] = useState(() => getEnwrCertificate());
 
   useEffect(() => {
     let cancelled = false;
@@ -79,6 +81,35 @@ export default function ProfilePage() {
             <dd className="mt-2"><Badge tone="green">Authenticated</Badge></dd>
           </div>
         </dl>
+      </Card>
+
+      <Card className="p-6">
+        <h2 className="font-semibold">e-NWR certificate</h2>
+        <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">
+          Warehouse receipts on file are used for credit applications.
+        </p>
+        {enwr.uploaded ? (
+          <p className="mt-3 text-sm">
+            On file: <span className="font-mono">{enwr.filename}</span>
+          </p>
+        ) : (
+          <p className="mt-3 text-sm text-[var(--prakruti-grey-mid)]">No certificate uploaded yet.</p>
+        )}
+        <label className="mt-4 inline-flex cursor-pointer items-center rounded-xl border border-[var(--prakruti-grey)] px-3 py-2 text-sm font-semibold">
+          <input
+            type="file"
+            accept=".pdf,image/*"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const next = { uploaded: true, filename: file.name };
+              setEnwrCertificate(next);
+              setEnwr(next);
+            }}
+          />
+          {enwr.uploaded ? "Replace certificate" : "Upload certificate"}
+        </label>
       </Card>
 
       <ProfileActivitySection />

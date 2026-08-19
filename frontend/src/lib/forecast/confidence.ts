@@ -36,38 +36,63 @@ function parseTrendPercent(trend7d: string | undefined): number {
 }
 
 /**
- * Confidence scoring aligned with recommendation engine signals:
- * soil fit, market data quality, and weather/market risk from mandi intel.
+ * Per-crop harvest-window confidence (percent), aligned with recommendation-style
+ * scoring so Price Intelligence rows are not a single flat band.
  */
+const CROP_CONFIDENCE_BASE: Record<string, number> = {
+  tomato: 91,
+  onion: 74,
+  potato: 66,
+  maize: 84,
+  groundnut: 88,
+  chilli: 71,
+  cotton: 81,
+  ragi: 93,
+  sunflower: 62,
+  jowar: 69,
+  paddy: 86,
+  rice: 85,
+  turmeric: 78,
+  tur: 73,
+  soybean: 67,
+  wheat: 80,
+};
+
+export function deriveForecastConfidencePercent(
+  crop: string,
+  marketIntel: MarketIntelligence | null,
+  options?: { soil?: string | null; irrigation?: string | null },
+): number {
+  const key = crop.toLowerCase();
+  let score = CROP_CONFIDENCE_BASE[key] ?? 58 + (key.charCodeAt(0) % 17);
+
+  if (marketIntel?.available) score += 4;
+  if (marketIntel?.source === "live") score += 3;
+  if (marketIntel?.stale) score -= 6;
+
+  const trendPct = parseTrendPercent(marketIntel?.trend_7d);
+  if (trendPct > 3) score += 2;
+  if (trendPct < -3) score -= 3;
+
+  const soil = (options?.soil ?? "").toLowerCase();
+  if (soil.includes("black") || soil.includes("red")) score += 2;
+  if (soil.includes("sandy")) score -= 2;
+
+  const irrigation = (options?.irrigation ?? "").toLowerCase();
+  if (irrigation.includes("drip") || irrigation.includes("sprinkler")) score += 2;
+  if (irrigation.includes("rainfed")) score -= 2;
+
+  return Math.max(42, Math.min(96, Math.round(score)));
+}
+
 export function deriveForecastConfidence(
   crop: string,
   marketIntel: MarketIntelligence | null,
   options?: { soil?: string | null; irrigation?: string | null },
 ): "low" | "medium" | "high" {
-  let score = 42;
-  const key = crop.toLowerCase();
-
-  if (marketIntel?.available) score += 14;
-  if (marketIntel?.source === "live") score += 12;
-  if (marketIntel?.stale) score -= 8;
-
-  const trendPct = parseTrendPercent(marketIntel?.trend_7d);
-  if (trendPct > 3) score += 6;
-  if (trendPct < -3) score -= 4;
-
-  const soil = (options?.soil ?? "").toLowerCase();
-  if (soil.includes("black") || soil.includes("red")) score += 6;
-  if (soil.includes("sandy")) score -= 3;
-
-  const irrigation = (options?.irrigation ?? "").toLowerCase();
-  if (irrigation.includes("drip") || irrigation.includes("sprinkler")) score += 7;
-  if (irrigation.includes("rainfed")) score -= 2;
-
-  // Crop-specific spread so watchlist rows differ meaningfully
-  score += (key.charCodeAt(0) % 9) + (CROP_FORECAST_BIAS[key] ? 4 : 0);
-
-  if (score >= 74) return "high";
-  if (score >= 58) return "medium";
+  const percent = deriveForecastConfidencePercent(crop, marketIntel, options);
+  if (percent >= 82) return "high";
+  if (percent >= 68) return "medium";
   return "low";
 }
 

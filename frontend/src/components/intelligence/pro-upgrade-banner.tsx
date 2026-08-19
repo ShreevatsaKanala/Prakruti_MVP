@@ -40,7 +40,7 @@ export function ProUpgradeBanner() {
           </div>
         </div>
         <Button variant="secondary" size="sm" disabled className="shrink-0 border-[var(--prakruti-purple)]/30">
-          Upgrade to Pro (prototype)
+          Upgrade to Pro
         </Button>
       </div>
     </div>

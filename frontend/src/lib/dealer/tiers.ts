@@ -74,5 +74,5 @@ export function dealerTierBenefits(tier: DealerTier): string[] {
   if (tier === "silver") {
     return ["Regional demand insights", "Inventory alerts", "Standard forecasts"];
   }
-  return ["Basic dashboard", "Farmer intent overview", "Demo procurement tools"];
+  return ["Basic dashboard", "Farmer intent overview", "Procurement tools"];
 }

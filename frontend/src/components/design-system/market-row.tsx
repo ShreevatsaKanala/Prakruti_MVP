@@ -1,4 +1,5 @@
 import { SourceLabel } from "@/components/farmer/source-label";
+import { CropIcon } from "@/components/icons/crop-icons";
 import { cn } from "@/utils/cn";
 
 type MarketRowProps = {
@@ -7,6 +8,7 @@ type MarketRowProps = {
   forecast: number;
   changePercent: number;
   confidence: "low" | "medium" | "high";
+  confidencePercent?: number;
   harvestLabel: string;
   selected?: boolean;
   onClick?: () => void;
@@ -19,6 +21,7 @@ export function MarketRow({
   forecast,
   changePercent,
   confidence,
+  confidencePercent,
   harvestLabel,
   selected,
   onClick,
@@ -44,7 +47,10 @@ export function MarketRow({
           : "border-transparent bg-white",
       )}
     >
-      <span className="font-semibold capitalize text-[var(--foreground)]">{crop}</span>
+      <span className="inline-flex items-center gap-2 font-semibold capitalize text-[var(--foreground)]">
+        <CropIcon crop={crop} size={20} />
+        {crop}
+      </span>
       <span className="font-medium tabular-nums">₹{current.toLocaleString("en-IN")}</span>
       <span className="font-medium tabular-nums text-[var(--prakruti-green-mid)]">
         ₹{forecast.toLocaleString("en-IN")}
@@ -57,8 +63,8 @@ export function MarketRow({
       >
         {positive ? "+" : ""}{changePercent.toFixed(1)}%
       </span>
-      <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-bold uppercase", confidenceTone)}>
-        {confidence}
+      <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-bold tabular-nums", confidenceTone)}>
+        {confidencePercent != null ? `${confidencePercent}%` : confidence}
       </span>
       <span className="text-xs text-[var(--prakruti-grey-mid)]">{harvestLabel}</span>
       {source ? (

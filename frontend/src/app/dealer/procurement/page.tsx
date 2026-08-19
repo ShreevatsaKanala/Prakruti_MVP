@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { DealerAnalytics } from "@/components/dealer/dealer-analytics";
 import { MetricCard } from "@/components/design-system/metric-card";
 import { PageHeader } from "@/components/design-system/page-header";
 import { SectionHeader } from "@/components/design-system/section-header";
 import { SourceLabel } from "@/components/farmer/source-label";
+import { CropIcon } from "@/components/icons/crop-icons";
 import { IconBarChart, IconPackage, IconTrendingUp } from "@/components/icons/prakruti-icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -46,7 +48,10 @@ export default function DealerProcurementPage() {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold capitalize">{item.crop}</span>
+                  <span className="inline-flex items-center gap-2 font-semibold capitalize">
+                    <CropIcon crop={item.crop} size={20} />
+                    {item.crop}
+                  </span>
                   <span className="text-sm font-bold text-[var(--prakruti-brown)]">{item.percent}%</span>
                 </div>
                 <div className="mt-2 h-2 rounded-full bg-[var(--prakruti-grey)]">
@@ -119,6 +124,8 @@ export default function DealerProcurementPage() {
           </div>
         ) : null}
       </div>
+
+      <DealerAnalytics />
     </div>
   );
 }

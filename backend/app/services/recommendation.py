@@ -97,7 +97,15 @@ class RecommendationService:
 
     def list_recommendations(self, *, user_id: UUID, limit: int = 10) -> list[RecommendationResponse]:
         records = self.repo.list_for_user(user_id=user_id, limit=limit)
-        return [self._record_to_response(record) for record in records]
+        seen: set[str] = set()
+        unique: list[RecommendationResponse] = []
+        for record in records:
+            key = str(record.id)
+            if key in seen:
+                continue
+            seen.add(key)
+            unique.append(self._record_to_response(record))
+        return unique
 
     def get_recommendation(self, *, user_id: UUID, recommendation_id: UUID) -> RecommendationResponse:
         record = self.repo.get_by_id(user_id=user_id, recommendation_id=recommendation_id)
@@ -200,7 +208,7 @@ class RecommendationService:
                 for item in (payload.get("top_crops") or [])
             ],
             alternatives=list(payload.get("alternatives") or []),
-            notes=str(payload.get("notes") or "Rule-based MVP recommendation using farm profile only. Not ML-based."),
+            notes=str(payload.get("notes") or "Rule-based recommendation using farm profile. Not ML-based."),
             weather=WeatherContext.model_validate(weather_payload),
             market=MarketContext.model_validate(market_payload),
         )
@@ -262,7 +270,6 @@ class RecommendationService:
             explanation_parts.append(f"weather risk is {weather_risk}")
         if market_context.available:
             explanation_parts.append(f"market signal is {market_risk}")
-        explanation_parts.append("in a deterministic rule-based MVP model")
 
         return {
             "crop_name": profile.name,

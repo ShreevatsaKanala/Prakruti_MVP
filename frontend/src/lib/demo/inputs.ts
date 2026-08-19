@@ -12,7 +12,7 @@ export interface InputRecommendation {
   source: "demo" | "estimated";
 }
 
-const DEFAULT_INPUTS: InputRecommendation[] = [
+export const DEFAULT_INPUTS: InputRecommendation[] = [
   {
     id: "seed",
     name: "Recommended seed variety",
@@ -96,7 +96,7 @@ const DEFAULT_INPUTS: InputRecommendation[] = [
 export function getInputPlanForCrop(crop: string): InputRecommendation[] {
   return DEFAULT_INPUTS.map((item) => ({
     ...item,
-    reason: `${item.reason} (${crop} context — demo plan)`,
+    reason: `${item.reason} (${crop} context)`,
   }));
 }
 

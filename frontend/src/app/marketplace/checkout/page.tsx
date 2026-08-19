@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 
+import { PaymentCheckout } from "@/components/payments/payment-checkout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -23,10 +25,10 @@ function createDemoTimestamp(): string {
 
 export default function MarketplaceCheckoutPage() {
   const router = useRouter();
-  const cart = getMarketplaceCart();
+  const cart = useMemo(() => getMarketplaceCart(), []);
   const totals = calcMarketplaceTotals(cart);
 
-  function pay() {
+  async function pay() {
     const order: MarketplaceOrder = {
       id: createDemoOrderId(),
       items: cart,
@@ -52,11 +54,22 @@ export default function MarketplaceCheckoutPage() {
   }
 
   return (
-    <Card className="p-6 space-y-4">
-      <h1 className="text-2xl font-bold">Demo checkout</h1>
-      <p className="text-sm text-[var(--prakruti-grey-dark)]">Prototype payment — not a real gateway.</p>
-      <p className="font-bold">Total: ₹{totals.total.toLocaleString("en-IN")}</p>
-      <Button onClick={pay}>Confirm demo payment</Button>
-    </Card>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <header>
+        <h1 className="text-2xl font-bold">Checkout</h1>
+        <p className="text-sm text-[var(--prakruti-grey-dark)]">Review totals and pay with Prakruti Pay.</p>
+      </header>
+      <PaymentCheckout
+        payee="Marketplace purchase"
+        amount={totals.total}
+        feeRate={totals.feeRate}
+        feeAmount={totals.platformFee}
+        lines={cart.map((item) => ({
+          label: `${item.title} · ${item.quantityQuintals} q`,
+          amount: item.pricePerQuintal * item.quantityQuintals,
+        }))}
+        onConfirm={pay}
+      />
+    </div>
   );
 }

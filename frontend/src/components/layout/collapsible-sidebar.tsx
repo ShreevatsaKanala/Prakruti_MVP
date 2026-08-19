@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-import { PrakrutiLogo } from "@/components/design-system/prakruti-logo";
+import { PrakrutiHeaderLockup } from "@/components/design-system/prakruti-header-lockup";
+import { PrakrutiMark } from "@/components/design-system/prakruti-mark";
 import {
   IconEye,
   IconFileText,
@@ -39,7 +40,7 @@ export function CollapsibleSidebar({ items, variant = "farmer" }: {
   return (
     <aside
       className={cn(
-        "hidden shrink-0 flex-col border-r border-[var(--prakruti-grey)] bg-[var(--prakruti-surface)] transition-all duration-200 md:flex",
+        "hidden shrink-0 flex-col border-r border-white/60 bg-white/70 backdrop-blur-md transition-all duration-200 md:flex",
         expanded ? "w-[17rem]" : "w-[4.5rem]",
       )}
       onMouseEnter={() => setExpanded(true)}
@@ -47,11 +48,7 @@ export function CollapsibleSidebar({ items, variant = "farmer" }: {
     >
       <div className="border-b border-[var(--prakruti-grey)] px-3 py-4">
         <Link href={variant === "dealer" ? "/dealer/dashboard" : "/dashboard"}>
-          <PrakrutiLogo
-            size="sm"
-            variant={variant === "dealer" ? "dealer" : "farmer"}
-            showWordmark={expanded}
-          />
+          {expanded ? <PrakrutiHeaderLockup /> : <PrakrutiMark size={36} />}
         </Link>
       </div>
       <nav className="flex flex-1 flex-col gap-0.5 px-2 py-4">
@@ -108,18 +105,18 @@ export function CollapsibleSidebar({ items, variant = "farmer" }: {
 
 export function farmerNavItems(t: ReturnType<typeof useFarmerT>): NavItem[] {
   return [
-    { href: "/dashboard", label: "Dashboard", Icon: IconHome },
+    { href: "/dashboard", label: t("dashboard"), Icon: IconHome },
     { href: "/chat", label: t("chat"), Icon: IconMessage },
     { href: "/market", label: t("market"), Icon: IconTrendingUp },
-    { href: "/market/intelligence", label: "Price Intelligence", Icon: IconLineChart },
-    { href: "/marketplace", label: "Marketplace", Icon: IconShoppingCart },
+    { href: "/market/intelligence", label: t("priceIntelligence"), Icon: IconLineChart },
+    { href: "/marketplace", label: t("marketplace"), Icon: IconShoppingCart },
     { href: "/season", label: t("season"), Icon: IconSprout },
-    { href: "/recommendations", label: "Recommendations", Icon: IconSparkles },
+    { href: "/recommendations", label: t("recommendations"), Icon: IconSparkles },
     { href: "/dealers", label: t("dealers"), Icon: IconStore },
     { href: "/contracts", label: t("contracts"), Icon: IconFileText },
-    { href: "/credit", label: "Credit", Icon: IconWallet },
+    { href: "/credit", label: t("credit"), Icon: IconWallet },
     { href: "/observe", label: t("observe"), Icon: IconEye },
     { href: "/profile", label: t("profile"), Icon: IconUser },
-    { href: "/settings", label: "Settings", Icon: IconSettings },
+    { href: "/settings", label: t("settings"), Icon: IconSettings },
   ];
 }

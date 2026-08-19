@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     jwt_access_token_ttl_minutes: int = 15
     jwt_refresh_token_ttl_days: int = 7
     environment: str = "development"
-    weather_provider: str = "mock"
-    market_provider: str = "mock"
+    weather_provider: str = "openweather"
+    market_provider: str = "data_gov_in"
     openweather_api_key: str | None = None
     data_gov_in_api_key: str | None = None
     weather_cache_ttl_seconds: int = 3600
@@ -27,6 +27,20 @@ class Settings(BaseSettings):
     openrouter_api_key: str | None = None
     openrouter_model: str = "google/gemma-4-26b-a4b-it:free"
     openrouter_fallback_model: str = "google/gemma-4-31b-it:free"
+    sarvam_api_key: str | None = None
+    assistant_provider: str = "groq"
+    groq_api_key: str | None = None
+    groq_model: str = "openai/gpt-oss-20b"
+    gemini_api_key: str | None = None
+    plantnet_api_key: str | None = None
+    maptiler_api_key: str | None = None
+    locationiq_api_key: str | None = None
+    openaq_api_key: str | None = None
+    copernicus_client_id: str | None = None
+    copernicus_client_secret: str | None = None
+    copernicus_token_url: str = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
+    copernicus_base_url: str = "https://sh.dataspace.copernicus.eu"
+    cors_origins: str = ""
 
 
 settings = Settings()

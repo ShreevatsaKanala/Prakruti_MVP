@@ -1,12 +1,23 @@
 "use client";
 
+import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { GeoPlace, PincodeOffice, PrakrutiApiClient } from "@/lib/api";
 import { KARNATAKA_DISTRICTS, getTalukOptionsForDistrict } from "@/lib/karnataka-locations";
 import type { LocationFieldErrors } from "@/lib/location-validation";
 
 const selectClassName =
   "mt-1 w-full rounded-xl border-2 border-transparent bg-[var(--prakruti-grey)] px-4 py-3 text-[var(--foreground)]";
+
+function matchDistrict(value: string | null | undefined): string {
+  if (!value) return "";
+  const normalized = value.toLowerCase().replace("mysore", "mysuru").replace("bangalore", "bengaluru");
+  const exact = KARNATAKA_DISTRICTS.find((district) => district.toLowerCase() === normalized);
+  if (exact) return exact;
+  return KARNATAKA_DISTRICTS.find((district) => normalized.includes(district.toLowerCase())) ?? "";
+}
 
 export function LocationFields({
   district,
@@ -19,7 +30,9 @@ export function LocationFields({
   onTalukChange,
   onHobliChange,
   onVillageChange,
+  onCoordinatesChange,
   onUseDeviceLocation,
+  api,
   labels,
   errors,
   villageRequired = true,
@@ -35,7 +48,9 @@ export function LocationFields({
   onTalukChange: (value: string) => void;
   onHobliChange: (value: string) => void;
   onVillageChange: (value: string) => void;
+  onCoordinatesChange?: (latitude: string, longitude: string) => void;
   onUseDeviceLocation: () => void;
+  api?: Pick<PrakrutiApiClient, "geocode" | "lookupPincode">;
   labels: {
     district: string;
     taluk: string;
@@ -52,9 +67,119 @@ export function LocationFields({
 }) {
   const talukOptions = getTalukOptionsForDistrict(district);
   const useTalukDropdown = talukOptions.length > 0;
+  const [placeQuery, setPlaceQuery] = useState("");
+  const [pincode, setPincode] = useState("");
+  const [places, setPlaces] = useState<GeoPlace[]>([]);
+  const [offices, setOffices] = useState<PincodeOffice[]>([]);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
+  async function searchPlace() {
+    if (!api || placeQuery.trim().length < 2) return;
+    setLookupBusy(true);
+    setLookupError(null);
+    try {
+      const result = await api.geocode(placeQuery.trim());
+      setPlaces(result.places);
+      if (result.places[0]) applyPlace(result.places[0]);
+    } catch {
+      setLookupError("Place search is unavailable right now.");
+    } finally {
+      setLookupBusy(false);
+    }
+  }
+
+  async function searchPin() {
+    const digits = pincode.replace(/\D/g, "");
+    if (!api || digits.length !== 6) return;
+    setLookupBusy(true);
+    setLookupError(null);
+    try {
+      const result = await api.lookupPincode(digits);
+      setOffices(result.offices);
+      const office = result.offices[0];
+      if (office) {
+        const matched = matchDistrict(office.district);
+        if (matched) onDistrictChange(matched);
+        if (office.taluk) onTalukChange(office.taluk);
+        if (office.office) onVillageChange(office.office);
+      }
+    } catch {
+      setLookupError("PIN lookup is unavailable right now.");
+    } finally {
+      setLookupBusy(false);
+    }
+  }
+
+  function applyPlace(place: GeoPlace) {
+    const matched = matchDistrict(place.district) || matchDistrict(place.name);
+    if (matched) onDistrictChange(matched);
+    if (place.taluk) onTalukChange(place.taluk);
+    onVillageChange(place.name);
+    onCoordinatesChange?.(place.latitude.toFixed(6), place.longitude.toFixed(6));
+  }
 
   return (
     <div className="space-y-4">
+      {api ? (
+        <div className="space-y-3 rounded-2xl bg-[var(--prakruti-green-light)]/50 p-3">
+          <label className="block">
+            <span className="text-sm font-medium">Search place</span>
+            <div className="mt-1 flex gap-2">
+              <Input
+                value={placeQuery}
+                onChange={(e) => setPlaceQuery(e.target.value)}
+                placeholder="Mysore, Mandya, village name"
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void searchPlace();
+                  }
+                }}
+              />
+              <Button type="button" variant="secondary" onClick={() => void searchPlace()} disabled={lookupBusy}>
+                Find
+              </Button>
+            </div>
+          </label>
+          {places.length > 1 ? (
+            <div className="flex flex-wrap gap-2">
+              {places.map((place) => (
+                <button
+                  key={`${place.source}-${place.latitude}-${place.longitude}`}
+                  type="button"
+                  className="rounded-full bg-white px-3 py-1 text-xs font-medium"
+                  onClick={() => applyPlace(place)}
+                >
+                  {place.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <label className="block">
+            <span className="text-sm font-medium">PIN code</span>
+            <div className="mt-1 flex gap-2">
+              <Input
+                inputMode="numeric"
+                maxLength={6}
+                value={pincode}
+                onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="570001"
+              />
+              <Button type="button" variant="secondary" onClick={() => void searchPin()} disabled={lookupBusy}>
+                Lookup
+              </Button>
+            </div>
+          </label>
+          {offices.length > 1 ? (
+            <p className="text-xs text-[var(--prakruti-grey-dark)]">
+              {offices[0].district}, {offices[0].state} · {offices.length} post offices
+            </p>
+          ) : null}
+          {lookupError ? <p className="text-sm text-red-600">{lookupError}</p> : null}
+        </div>
+      ) : null}
+
       <label className="block">
         <span className="text-sm font-medium">{labels.district}</span>
         <select

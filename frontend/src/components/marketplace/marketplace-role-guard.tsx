@@ -9,14 +9,6 @@ function subscribe() {
   return () => {};
 }
 
-function isFarmerBuyerRoute(pathname: string): boolean {
-  if (pathname === "/marketplace") return true;
-  if (pathname.startsWith("/marketplace/product/")) return true;
-  if (pathname.startsWith("/marketplace/cart")) return true;
-  if (pathname.startsWith("/marketplace/checkout")) return true;
-  return false;
-}
-
 export function MarketplaceRoleGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -27,19 +19,10 @@ export function MarketplaceRoleGuard({ children }: { children: React.ReactNode }
   }, []);
 
   useEffect(() => {
-    if (role === "dealer") {
-      router.replace("/dealer/dashboard");
-      return;
-    }
-
-    if (role === "farmer" && isFarmerBuyerRoute(pathname)) {
-      router.replace("/marketplace/sell");
+    if (role === "dealer" && pathname.startsWith("/marketplace/sell")) {
+      router.replace("/dealer/inventory");
     }
   }, [role, pathname, router]);
-
-  if (role === "dealer") {
-    return null;
-  }
 
   return children;
 }

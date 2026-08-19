@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { IconLeaf } from "@/components/icons/prakruti-icons";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { MarketContext, Recommendation, WeatherContext } from "@/lib/api";
@@ -39,7 +40,10 @@ export function RecommendationCard({
                 {crop.rank}
               </span>
               <div>
-                <p className="font-semibold capitalize text-[var(--foreground)]">{crop.crop_name}</p>
+                <p className="flex items-center gap-1.5 font-semibold capitalize text-[var(--foreground)]">
+                  <IconLeaf size={14} className="text-[var(--prakruti-green)]" />
+                  {crop.crop_name}
+                </p>
                 <p className="text-xs text-[var(--prakruti-grey-dark)]">Score {crop.score}</p>
               </div>
             </div>

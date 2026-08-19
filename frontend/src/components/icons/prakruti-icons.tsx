@@ -293,3 +293,174 @@ export function IconInfo({ className, size }: IconProps) {
     </IconBase>
   );
 }
+
+export function IconRupee({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M7 5h10" />
+      <path d="M7 9h10" />
+      <path d="M9 5c4 0 6 2 6 4s-2 4-6 4" />
+      <path d="M9 13l8 6" />
+    </IconBase>
+  );
+}
+
+export function IconShield({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M12 3l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z" />
+      <path d="M9 12l2 2 4-4" />
+    </IconBase>
+  );
+}
+
+export function IconRain({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M18 10a4 4 0 0 0-7.8-1A4.5 4.5 0 0 0 6 14.5H5a3 3 0 0 0 0 6h13a3.5 3.5 0 0 0 .5-7" />
+      <path d="M8 20v2M12 19v3M16 20v2" />
+    </IconBase>
+  );
+}
+
+export function IconCheck({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M5 12l5 5L20 7" />
+    </IconBase>
+  );
+}
+
+export function IconGrid({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </IconBase>
+  );
+}
+
+export function IconGrain({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M12 21c0-8 6-10 6-16-4 1-6 5-6 8 0-3-2-7-6-8 0 6 6 8 6 16z" />
+    </IconBase>
+  );
+}
+
+export function IconPulseCrop({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <ellipse cx="12" cy="14" rx="5" ry="7" />
+      <path d="M12 7V4" />
+    </IconBase>
+  );
+}
+
+export function IconVegetable({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M8 20c-2-4 0-10 4-12 4 2 6 8 4 12" />
+      <path d="M12 8c0-3 2-5 4-6" />
+    </IconBase>
+  );
+}
+
+export function IconFruit({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <circle cx="12" cy="13" r="7" />
+      <path d="M12 6c1-2 3-3 5-3" />
+    </IconBase>
+  );
+}
+
+export function IconSpice({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M8 21c0-6 8-6 8 0" />
+      <path d="M10 11c0-4 4-7 4-7s4 3 4 7-2 6-4 6-4-2-4-6z" />
+    </IconBase>
+  );
+}
+
+export function IconOilseed({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <circle cx="8" cy="14" r="3" />
+      <circle cx="14" cy="10" r="3" />
+      <circle cx="16" cy="16" r="2.5" />
+    </IconBase>
+  );
+}
+
+export function IconFibre({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M5 20c3-8 4-14 7-16 3 2 4 8 7 16" />
+      <path d="M8 14h8" />
+    </IconBase>
+  );
+}
+
+export function IconMic({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" />
+      <path d="M5 11a7 7 0 0 0 14 0" />
+      <path d="M12 18v3" />
+    </IconBase>
+  );
+}
+
+export function IconVolume({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M4 10v4h3l4 3V7L7 10H4z" />
+      <path d="M16 9a4 4 0 0 1 0 6" />
+    </IconBase>
+  );
+}
+
+export function IconPaperclip({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M21.44 11.05l-8.49 8.49a6 6 0 0 1-8.49-8.49l8.49-8.49a4 4 0 0 1 5.66 5.66l-8.49 8.49a2 2 0 0 1-2.83-2.83l7.07-7.07" />
+    </IconBase>
+  );
+}
+
+export function IconCamera({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M4 8h3l2-2h6l2 2h3v12H4z" />
+      <circle cx="12" cy="14" r="3.2" />
+    </IconBase>
+  );
+}
+
+export function IconPlus({ className, size }: IconProps) {
+  return (
+    <IconBase className={className} size={size}>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </IconBase>
+  );
+}
+
+export function WeatherGlyph({
+  condition,
+  className,
+  size = 36,
+}: IconProps & { condition?: string }) {
+  const key = (condition ?? "").toLowerCase();
+  if (key.includes("rain") || key.includes("drizzle") || key.includes("thunder")) {
+    return <IconRain className={cn("animate-cloud", className)} size={size} />;
+  }
+  if (key.includes("cloud") || key.includes("overcast") || key.includes("mist") || key.includes("fog")) {
+    return <IconCloud className={cn("animate-cloud", className)} size={size} />;
+  }
+  return <IconSun className={className} size={size} />;
+}

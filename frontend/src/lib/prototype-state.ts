@@ -1,4 +1,4 @@
-import { PLATFORM_FEE_RATE } from "@/lib/constants";
+import { calcFee, PLATFORM_FEE_RATE } from "@/lib/constants";
 
 const KEYS = {
   cart: "prakruti_cart",
@@ -67,6 +67,7 @@ export interface ContractInterest {
   submittedAt: string;
   resolvedAt?: string;
   agreedPricePerQuintal?: number;
+  priceProposed?: boolean;
   advancePaymentPaid?: boolean;
   advancePaymentAmount?: number;
   advancePaymentRef?: string;
@@ -134,7 +135,7 @@ export function calcSubtotal(items: CartItem[]): number {
 
 export function calcOrderTotals(items: CartItem[]): { subtotal: number; platformFee: number; total: number } {
   const subtotal = calcSubtotal(items);
-  const platformFee = Math.round(subtotal * PLATFORM_FEE_RATE);
+  const platformFee = calcFee(subtotal, PLATFORM_FEE_RATE);
   return { subtotal, platformFee, total: subtotal + platformFee };
 }
 
@@ -155,7 +156,16 @@ export function setLastOrder(order: DemoOrder): void {
 }
 
 export function getContractInterests(): ContractInterest[] {
-  return readJson<ContractInterest[]>(KEYS.contractInterests, []);
+  const raw = readJson<ContractInterest[]>(KEYS.contractInterests, []);
+  const seen = new Set<string>();
+  const unique: ContractInterest[] = [];
+  for (const item of raw) {
+    if (!item?.opportunityId || seen.has(item.opportunityId)) continue;
+    seen.add(item.opportunityId);
+    unique.push(item);
+  }
+  if (unique.length !== raw.length) writeJson(KEYS.contractInterests, unique);
+  return unique;
 }
 
 export function getContractInterest(opportunityId: string): ContractInterest | undefined {
@@ -200,5 +210,11 @@ export function addDealerOffer(offer: DealerOffer): void {
 
 export function isUncertainDiagnosis(issue: string): boolean {
   const lower = issue.toLowerCase();
-  return lower.includes("stress") || lower.includes("inspection") || lower.includes("uncertain");
+  return (
+    lower.includes("stress")
+    || lower.includes("inspection")
+    || lower.includes("uncertain")
+    || issue.includes("ಒತ್ತಡ")
+    || issue.includes("ಪರಿಶೀಲನೆ")
+  );
 }

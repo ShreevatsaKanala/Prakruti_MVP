@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 
+import { PaymentCheckout } from "@/components/payments/payment-checkout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PLATFORM_FEE_RATE } from "@/lib/constants";
 import { useFarmerT } from "@/lib/i18n/use-farmer-t";
 import {
   calcOrderTotals,
@@ -18,8 +20,6 @@ export default function PaymentPage() {
   const t = useFarmerT();
   const router = useRouter();
   const cart = useMemo(() => getCart(), []);
-  const [method, setMethod] = useState<"upi" | "card" | "pickup">("upi");
-  const [paying, setPaying] = useState(false);
   const orderIdRef = useRef(0);
 
   if (!cart) {
@@ -35,7 +35,6 @@ export default function PaymentPage() {
 
   async function pay() {
     if (!cart) return;
-    setPaying(true);
     await new Promise((r) => setTimeout(r, 800));
     const order: DemoOrder = {
       id: `ORD-${(++orderIdRef.current).toString(36).toUpperCase()}`,
@@ -45,7 +44,7 @@ export default function PaymentPage() {
       subtotal,
       platformFee,
       total,
-      paymentMethod: method,
+      paymentMethod: "card",
       createdAt: new Date().toISOString(),
     };
     setLastOrder(order);
@@ -54,53 +53,26 @@ export default function PaymentPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <header>
         <h1 className="text-2xl font-bold">Payment</h1>
         <p className="text-sm text-[var(--prakruti-grey-dark)]">
-          Complete your order securely.
+          Complete your input order with Prakruti Pay.
         </p>
       </header>
 
-      <Card className="p-5">
-        <p className="text-sm text-[var(--prakruti-grey-mid)]">Order for</p>
-        <p className="text-lg font-semibold">{cart.dealerName}</p>
-        <ul className="mt-4 space-y-2 text-sm">
-          {cart.items.map((item) => (
-            <li key={item.productId} className="flex justify-between">
-              <span>{item.name} × {item.quantity}</span>
-              <span>₹{(item.price * item.quantity).toLocaleString("en-IN")}</span>
-            </li>
-          ))}
-        </ul>
-        <dl className="mt-4 space-y-2 border-t border-[var(--prakruti-grey)] pt-4 text-sm">
-          <div className="flex justify-between">
-            <dt>{t("subtotal")}</dt>
-            <dd>₹{subtotal.toLocaleString("en-IN")}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt>{t("platformFee")}</dt>
-            <dd>₹{platformFee.toLocaleString("en-IN")}</dd>
-          </div>
-          <div className="flex justify-between text-lg font-bold">
-            <dt>{t("youPay")}</dt>
-            <dd>₹{total.toLocaleString("en-IN")}</dd>
-          </div>
-        </dl>
-      </Card>
-
-      <Card className="p-5 space-y-3">
-        <p className="font-semibold">Payment method</p>
-        {(["upi", "card", "pickup"] as const).map((m) => (
-          <label key={m} className="flex items-center gap-3 rounded-xl border border-[var(--prakruti-grey)] p-3">
-            <input type="radio" checked={method === m} onChange={() => setMethod(m)} />
-            <span className="capitalize">{m === "pickup" ? "Cash / Dealer Pickup (demo)" : `${m} (demo)`}</span>
-          </label>
-        ))}
-        <Button className="w-full" disabled={paying} onClick={() => void pay()}>
-          {paying ? "Processing..." : `Pay ₹${total.toLocaleString("en-IN")}`}
-        </Button>
-      </Card>
+      <PaymentCheckout
+        payee={cart.dealerName}
+        amount={total}
+        feeRate={PLATFORM_FEE_RATE}
+        feeAmount={platformFee}
+        lines={cart.items.map((item) => ({
+          label: `${item.name} × ${item.quantity}`,
+          amount: item.price * item.quantity,
+        }))}
+        onConfirm={pay}
+        confirmLabel={`${t("youPay")} ₹${total.toLocaleString("en-IN")}`}
+      />
     </div>
   );
 }
