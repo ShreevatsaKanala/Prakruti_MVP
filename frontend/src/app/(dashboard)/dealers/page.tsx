@@ -14,10 +14,10 @@ export default function DealersPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--prakruti-green)]">Inputs</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--prakruti-green)]">{t("dealersEyebrow")}</p>
         <h1 className="text-2xl font-bold">{t("findDealer")}</h1>
         <p className="mt-1 flex items-center gap-2 text-sm text-[var(--prakruti-grey-dark)]">
-          Partner dealers near your farm
+          {t("dealersSubtitle")}
         </p>
       </header>
 
@@ -28,9 +28,9 @@ export default function DealersPage() {
               <div>
                 <h2 className="text-lg font-semibold">{dealer.name}</h2>
                 <p className="text-sm text-[var(--prakruti-grey-dark)]">{dealer.location}</p>
-                <p className="mt-1 text-sm">{dealer.distanceKm} km away</p>
+                <p className="mt-1 text-sm">{dealer.distanceKm} {t("kmAway")}</p>
               </div>
-              {dealer.verified ? <Badge tone="green">Verified Partner</Badge> : null}
+              {dealer.verified ? <Badge tone="green">{t("verifiedPartner")}</Badge> : null}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {dealer.categories.map((c) => (
@@ -39,9 +39,15 @@ export default function DealersPage() {
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               <a href={`tel:${dealer.phone}`}>
-                <Button size="sm" variant="secondary">Call</Button>
+                <Button size="sm" variant="secondary">{t("call")}</Button>
               </a>
-              <Button size="sm" variant="secondary">Directions</Button>
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dealer.location)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Button size="sm" variant="secondary">{t("directions")}</Button>
+              </a>
               <Link href={`/dealers/${dealer.id}/buy`}>
                 <Button size="sm">{t("buyViaPrakruti")}</Button>
               </Link>

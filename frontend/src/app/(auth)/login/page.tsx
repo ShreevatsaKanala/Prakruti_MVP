@@ -8,8 +8,9 @@ import { EntryBrand, EntryPanel } from "@/components/entry/entry-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { authErrorMessage, normalizePhone } from "@/lib/auth-phone";
+import { authErrorMessage, maskPhone, normalizePhone } from "@/lib/auth-phone";
 import { getSelectedRole, setSelectedRole } from "@/lib/entry-state";
+import { useFarmerT } from "@/lib/i18n/use-farmer-t";
 
 type Step = "phone" | "otp";
 
@@ -19,6 +20,7 @@ function subscribe() {
 
 export default function LoginPage() {
   const router = useRouter();
+  const t = useFarmerT();
   const { requestOtp, verifyOtp, isAuthenticated, user } = useAuth();
   const role = useSyncExternalStore(subscribe, getSelectedRole, () => null);
   const [step, setStep] = useState<Step>("phone");
@@ -59,7 +61,7 @@ export default function LoginPage() {
       }
       const normalized = normalizePhone(phone);
       if (!normalized || normalized.length < 7) {
-        setError("Enter a valid mobile number.");
+        setError(t("invalidPhone"));
         return;
       }
       const response = await requestOtp(normalized);
@@ -96,7 +98,7 @@ export default function LoginPage() {
       const normalizedPhone = normalizePhone(authPhone || phone);
       const normalizedOtp = otp.replace(/\D/g, "").slice(0, 6);
       if (normalizedOtp.length !== 6) {
-        setError("Enter the 6-digit sign-in code shown on this screen.");
+        setError(t("invalidOtp"));
         return;
       }
       const tokens = await verifyOtp(normalizedPhone, normalizedOtp);
@@ -112,46 +114,46 @@ export default function LoginPage() {
     <>
       <EntryBrand compact role="farmer" />
       <EntryPanel
-        title={step === "phone" ? "Farmer sign in" : "Enter sign-in code"}
+        title={step === "phone" ? t("loginTitle") : t("otpTitle")}
         subtitle={
           step === "phone"
-            ? "Enter your mobile number. A sign-in code will appear on this screen — SMS is not used."
-            : `Use the code for ${authPhone || phone}. It is shown below; no text message is sent.`
+            ? t("loginSubtitle")
+            : t("otpSubtitle").replace("{phone}", authPhone || phone)
         }
       >
         {step === "phone" ? (
           <form className="mt-6 space-y-4" onSubmit={(event) => void handleRequestOtp(event)}>
             <Input
               inputMode="tel"
-              placeholder="10-digit mobile number"
+              placeholder={t("phonePlaceholder")}
               value={phone}
-              onChange={(event) => setPhone(event.target.value)}
+              onChange={(event) => setPhone(maskPhone(event.target.value))}
               required
             />
             <Button className="w-full" size="lg" disabled={loading} type="submit">
-              {loading ? "Signing in..." : "Continue"}
+              {loading ? t("signingIn") : t("continue")}
             </Button>
           </form>
         ) : (
           <form className="mt-6 space-y-4" onSubmit={(event) => void handleVerifyOtp(event)}>
             <Input
               inputMode="numeric"
-              placeholder="6-digit code"
+              placeholder={t("otpPlaceholder")}
               value={otp}
-              onChange={(event) => setOtp(event.target.value)}
+              onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
               required
             />
             {debugOtp ? (
               <p className="rounded-xl bg-[var(--prakruti-orange-light)] px-4 py-3 text-sm text-[var(--prakruti-orange)]">
-                Your sign-in code: <strong className="text-lg tracking-widest">{debugOtp}</strong>
+                {t("codeShown")} <strong className="text-lg tracking-widest">{debugOtp}</strong>
               </p>
             ) : (
               <p className="rounded-xl bg-[var(--prakruti-grey)] px-4 py-3 text-sm text-[var(--prakruti-grey-dark)]">
-                No SMS is sent. Go back and tap Continue again so the code can be shown here.
+                {t("noSmsNote")}
               </p>
             )}
             <Button className="w-full" size="lg" disabled={loading} type="submit">
-              {loading ? "Verifying..." : "Verify and continue"}
+              {loading ? t("verifying") : t("verifyContinue")}
             </Button>
             <Button
               className="w-full"
@@ -165,7 +167,7 @@ export default function LoginPage() {
                 setError(null);
               }}
             >
-              Change number
+              {t("changeNumber")}
             </Button>
           </form>
         )}

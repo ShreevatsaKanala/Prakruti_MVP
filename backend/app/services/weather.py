@@ -130,6 +130,19 @@ class WeatherService:
         if feels_like is None and temperature is not None:
             feels_like = temperature + Decimal("2")
 
+        derived = self._derive_extended(
+            extended=extended,
+            temperature=temperature,
+            humidity=self._decimal(snapshot.get("humidity")),
+            rainfall=self._decimal(snapshot.get("rainfall")),
+            forecast=forecast_models,
+            latitude=latitude,
+        )
+        et0_mm = self._decimal(derived.get("et0"))
+        soil_moisture = self._decimal(derived.get("soil_moisture"))
+        vpd = self._decimal(derived.get("vpd"))
+        rainfall_confidence = self._decimal(derived.get("rainfall_confidence"))
+
         rain_probability = forecast_models[1].rain_probability if len(forecast_models) > 1 else (
             forecast_models[0].rain_probability if forecast_models else None
         )
@@ -151,11 +164,11 @@ class WeatherService:
             humidity=self._decimal(snapshot.get("humidity")),
             rainfall_mm=self._decimal(snapshot.get("rainfall")),
             rain_probability=rain_probability,
-            rainfall_confidence=self._decimal(extended.get("rainfall_confidence")),
+            rainfall_confidence=rainfall_confidence,
             wind_speed=self._decimal(snapshot.get("wind_speed")),
-            et0_mm=self._decimal(extended.get("et0") or snapshot.get("et0")),
-            soil_moisture=self._decimal(extended.get("soil_moisture") or snapshot.get("soil_moisture")),
-            vpd=self._decimal(extended.get("vpd") or snapshot.get("vpd")),
+            et0_mm=et0_mm,
+            soil_moisture=soil_moisture,
+            vpd=vpd,
             trend=trend,
             interpretation=interpretation,
             spraying_window=spraying,
@@ -197,6 +210,104 @@ class WeatherService:
             condition=str(payload.get("condition") or "unknown"),
             et0_mm=self._decimal(payload.get("et0_mm")),
         )
+
+    def _derive_extended(
+        self,
+        *,
+        extended: dict[str, object],
+        temperature: Decimal | None,
+        humidity: Decimal | None,
+        rainfall: Decimal | None,
+        forecast: list[WeatherForecastDay],
+        latitude,
+    ) -> dict[str, object]:
+        """Fill missing weather-intelligence fields with clearly-derived estimates."""
+        out: dict[str, object] = dict(extended)
+
+        et0 = self._decimal(out.get("et0") or out.get("et0_mm"))
+        if et0 is None and temperature is not None:
+            tmax = float(temperature)
+            tmin = None
+            if forecast:
+                low = forecast[0].low
+                tmin = float(low) if low is not None else None
+            if tmin is None:
+                tmin = tmax - 5.0
+            et0 = self._hargreaves_et0(tmax, tmin, latitude)
+            if et0 is not None:
+                out["et0"] = str(et0)
+
+        vpd = self._decimal(out.get("vpd"))
+        if vpd is None and temperature is not None and humidity is not None:
+            vpd = self._vpd(float(temperature), float(humidity))
+            if vpd is not None:
+                out["vpd"] = str(vpd)
+
+        soil_moisture = self._decimal(out.get("soil_moisture"))
+        if soil_moisture is None:
+            soil_moisture = self._soil_moisture_index(
+                humidity=float(humidity) if humidity is not None else None,
+                rainfall=float(rainfall) if rainfall is not None else None,
+                forecast=forecast,
+            )
+            out["soil_moisture"] = str(soil_moisture)
+
+        confidence = self._decimal(out.get("rainfall_confidence"))
+        if confidence is None:
+            pops = [day.rain_probability for day in forecast if day.rain_probability is not None]
+            if pops:
+                pops_f = [float(p) for p in pops]
+                pop_avg = sum(pops_f[:3]) / min(len(pops_f), 3)
+                confidence = Decimal(str(round(max(0, min(100, pop_avg)), 1)))
+                out["rainfall_confidence"] = str(confidence)
+
+        return out
+
+    @staticmethod
+    def _hargreaves_et0(tmax: float, tmin: float, latitude) -> Decimal | None:
+        try:
+            lat_f = float(latitude)
+        except (TypeError, ValueError):
+            lat_f = 12.30  # fall back to Karnataka's latitude band
+        if tmax < tmin:
+            return None
+        from math import acos, cos, pi, radians, sin, sqrt, tan
+
+        doy = datetime.now(timezone.utc).timetuple().tm_yday
+        decl = 0.409 * sin(2 * pi / 365 * doy - 1.39)
+        phi = radians(lat_f)
+        dr = 1 + 0.033 * cos(2 * pi * doy / 365)
+        prod = max(-1.0, min(1.0, -tan(phi) * tan(decl)))
+        ws = acos(prod)
+        ra = 15.0 * dr * (ws * sin(phi) * sin(decl) + cos(phi) * cos(decl) * sin(ws))
+        tmean = (tmax + tmin) / 2
+        et0 = 0.0023 * ra * (tmean + 17.8) * sqrt(max(tmax - tmin, 0.5))
+        return Decimal(str(round(et0, 2)))
+
+    @staticmethod
+    def _vpd(temp_c: float, humidity_pct: float) -> Decimal | None:
+        try:
+            es = 0.6108 * __import__("math").exp(17.27 * temp_c / (temp_c + 237.3))
+            ea = es * max(0.0, min(100.0, humidity_pct)) / 100.0
+            vpd_kpa = max(0.0, es - ea)
+            return Decimal(str(round(vpd_kpa, 2)))
+        except (ValueError, OverflowError, ZeroDivisionError):
+            return None
+
+    @staticmethod
+    def _soil_moisture_index(
+        *, humidity: float | None, rainfall: float | None, forecast: list[WeatherForecastDay]
+    ) -> Decimal:
+        moisture = 25.0
+        if humidity is not None:
+            moisture += (humidity - 50.0) * 0.35
+        if rainfall is not None:
+            moisture += min(rainfall * 2.0, 15.0)
+        if forecast:
+            recent_rain = forecast[0].rainfall_mm
+            if recent_rain is not None:
+                moisture += min(float(recent_rain) * 1.5, 10.0)
+        return Decimal(str(round(max(8.0, min(60.0, moisture)), 1)))
 
     def _agricultural_interpretation(
         self,

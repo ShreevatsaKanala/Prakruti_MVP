@@ -253,8 +253,9 @@ class OnboardingService:
 
     def update_season(self, user_id: UUID, payload: OnboardingSeasonRequest) -> OnboardingStatusResponse:
         profile = self.repo.get_or_create_profile(user_id)
-        self._ensure_not_completed(profile)
-        farm = self._get_farm_or_400(user_id)
+        farm = self.repo.get_primary_farm(user_id)
+        if farm is None:
+            raise HTTPException(status_code=400, detail="farm must be saved before season details")
         profile.has_sown_this_season = payload.has_sown_this_season
 
         if payload.has_sown_this_season:

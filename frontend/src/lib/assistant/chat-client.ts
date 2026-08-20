@@ -12,6 +12,7 @@ export async function resolveAnkurReply(
   ctx: AssistantContext,
   farmId?: string | null,
   history: Array<{ role: "user" | "assistant"; text: string }> = [],
+  conversationId?: string | null,
 ): Promise<AssistantMessage> {
   const trimmed = prompt.trim();
   const language = getStoredLocale();
@@ -24,12 +25,15 @@ export async function resolveAnkurReply(
       message: trimmed,
       farm_id: farmId ?? undefined,
       language,
+      conversation_id: conversationId ?? undefined,
       history: prior.slice(-12).map((turn) => ({ role: turn.role, content: turn.text })),
     });
     return {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       role: "assistant",
       text: response.text,
+      conversationId: response.conversation_id ?? undefined,
+      conversationTitle: response.conversation_title ?? undefined,
     };
   } catch {
     return buildAssistantReply(trimmed, ctx, language);

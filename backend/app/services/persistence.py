@@ -21,6 +21,7 @@ from app.schemas.persistence import (
     DiagnosisReportResponse,
     FarmerSubscriptionResponse,
 )
+from app.services.llm import run_completion
 
 
 class DealerSubscriptionService:
@@ -58,15 +59,39 @@ class DiagnosisService:
         return [self._to_response(record) for record in self.repo.list_for_user(user_id)]
 
     def create_report(self, user_id: UUID, payload: DiagnosisReportCreateRequest) -> DiagnosisReportResponse:
+        analysis, recommendations, confidence = self._analyze(payload)
         record = self.repo.create(
             user_id=user_id,
             farm_id=payload.farm_id,
             farm_name=payload.farm_name,
             issue=payload.issue,
             observation=payload.observation,
+            analysis=analysis,
+            recommendations=recommendations,
+            confidence=confidence,
+            analysis_source="llm" if analysis else "rule-based",
         )
         self.db.commit()
         return self._to_response(record)
+
+    def _analyze(self, payload: DiagnosisReportCreateRequest) -> tuple[str | None, str | None, str | None]:
+        if not payload.issue or not payload.observation:
+            return None, None, None
+        system = (
+            "You are Prakruti's crop-disease and agronomy diagnostician. Based on the farmer's issue and "
+            "observation, give a concise assessment in plain English under 220 words: likely causes (1-3), "
+            "and practical immediate steps. Do not mention being an AI, demo, or prototype. "
+            "Do not use headings, lists, or markdown tables — write flowing prose with short sentences."
+        )
+        user = (
+            f"Farm: {payload.farm_name}\n"
+            f"Issue reported: {payload.issue[:400]}\n"
+            f"Farmer's observation: {payload.observation[:4000]}"
+        )
+        text = run_completion(system=system, user=user, temperature=0.3, max_tokens=500)
+        if not text:
+            return None, None, None
+        return text, None, None
 
     @staticmethod
     def _to_response(record) -> DiagnosisReportResponse:
@@ -79,6 +104,10 @@ class DiagnosisService:
             issue=record.issue,
             observation=record.observation,
             created_at=created_at,
+            analysis=record.analysis,
+            recommendations=record.recommendations,
+            confidence=record.confidence,
+            analysis_source=record.analysis_source,
         )
 
 

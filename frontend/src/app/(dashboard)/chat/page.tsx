@@ -16,9 +16,18 @@ import {
 } from "@/lib/assistant/engine";
 import { SpeakButton } from "@/components/voice/speak-button";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
+import { Markdown } from "@/components/ui/markdown";
 import { resolveAnkurReply } from "@/lib/assistant/chat-client";
 import { useFarmerT, useLocale } from "@/lib/i18n/use-farmer-t";
 import { getContractInterests, getCropDecision, getLastOrder } from "@/lib/prototype-state";
+import type { ChatConversation } from "@/lib/api";
+
+function formatConversationTime(iso?: string): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
 
 export default function ChatPage() {
   const t = useFarmerT();
@@ -30,8 +39,13 @@ export default function ChatPage() {
   const [sending, setSending] = useState(false);
   const [farmId, setFarmId] = useState<string | undefined>();
   const [ctx, setCtx] = useState<AssistantContext>({});
+  const [conversations, setConversations] = useState<ChatConversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const messageIdRef = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const signedIn = Boolean(user);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,6 +105,56 @@ export default function ChatPage() {
     };
   }, [api, user?.full_name]);
 
+  useEffect(() => {
+    if (!signedIn) return;
+    let cancelled = false;
+    api
+      .listChatConversations()
+      .then((list) => {
+        if (!cancelled) setConversations(list);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [api, signedIn, activeConversationId]);
+
+  async function openConversation(conversationId: string) {
+    setActiveConversationId(conversationId);
+    setLoadingHistory(true);
+    try {
+      const items = await api.listChatConversationMessages(conversationId);
+      const loaded: AssistantMessage[] = items.map((item) => ({
+        id: `h-${item.id}`,
+        role: item.role,
+        text: item.content,
+        conversationId,
+      }));
+      messageIdRef.current = Math.max(messageIdRef.current, loaded.length);
+      setMessages(loaded);
+      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    } catch {
+      setMessages([]);
+    } finally {
+      setLoadingHistory(false);
+    }
+  }
+
+  function startNewChat() {
+    setActiveConversationId(null);
+    setMessages([]);
+  }
+
+  async function deleteConversation(conversationId: string) {
+    try {
+      await api.deleteChatConversation(conversationId);
+    } catch {
+      return;
+    }
+    setConversations((prev) => prev.filter((c) => c.id !== conversationId));
+    if (activeConversationId === conversationId) startNewChat();
+  }
+
   const decision = useMemo(() => getCropDecision(), []);
   const effectiveCtx = useMemo(
     () => ({ ...ctx, crop: decision?.crop ?? ctx.crop }),
@@ -106,11 +170,20 @@ export default function ChatPage() {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
     const userMsg: AssistantMessage = { id: `u-${++messageIdRef.current}`, role: "user", text: trimmed };
-    setMessages((prev) => [...prev, userMsg]);
+    const history = [...messages, userMsg];
+    setMessages(history);
     setInput("");
     setSending(true);
     try {
-      const reply = await resolveAnkurReply(api, trimmed, effectiveCtx, farmId, [...messages, userMsg]);
+      const reply = await resolveAnkurReply(api, trimmed, effectiveCtx, farmId, history, activeConversationId);
+      const conversationId = reply.conversationId ?? activeConversationId;
+      if (conversationId) {
+        setActiveConversationId(conversationId);
+        api
+          .listChatConversations()
+          .then((list) => setConversations(list))
+          .catch(() => undefined);
+      }
       setMessages((prev) => [...prev, reply]);
     } finally {
       setSending(false);
@@ -119,118 +192,179 @@ export default function ChatPage() {
 
   if (loading) return <Spinner />;
 
+  const conversationList = (
+    <Card className="flex max-h-[560px] flex-col overflow-hidden p-0 lg:sticky lg:top-4">
+      <div className="flex items-center justify-between border-b border-[var(--prakruti-grey)] px-3 py-3">
+        <p className="text-sm font-bold">Chats</p>
+        <Button size="sm" variant="secondary" onClick={startNewChat}>
+          + New chat
+        </Button>
+      </div>
+      <div className="flex-1 space-y-1 overflow-y-auto p-2">
+        {conversations.length === 0 ? (
+          <p className="px-2 py-6 text-center text-xs text-[var(--prakruti-grey-mid)]">
+            No saved conversations yet.
+          </p>
+        ) : (
+          conversations.map((conversation) => (
+            <div
+              key={conversation.id}
+              className={`group flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition ${
+                activeConversationId === conversation.id
+                  ? "bg-[var(--prakruti-purple-light)]/60 font-semibold"
+                  : "hover:bg-[var(--prakruti-grey)]/50"
+              }`}
+            >
+              <button
+                type="button"
+                className="flex-1 truncate text-left"
+                onClick={() => void openConversation(conversation.id)}
+              >
+                <span className="block truncate">{conversation.title}</span>
+                <span className="block text-[11px] font-normal text-[var(--prakruti-grey-mid)]">
+                  {formatConversationTime(conversation.updated_at)} · {conversation.message_count} messages
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-label="Delete conversation"
+                onClick={() => void deleteConversation(conversation.id)}
+                className="hidden text-[var(--prakruti-grey-mid)] transition group-hover:inline"
+              >
+                ✕
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+    </Card>
+  );
+
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-4 animate-fade-up">
+    <div className="mx-auto max-w-5xl pb-4 animate-fade-up">
       <PageHeader eyebrow="Ankur" title={t("chat")} subtitle={t("ankurSubtitle")} />
 
-      <Card className="flex min-h-[420px] flex-col overflow-hidden p-0">
-        <div className="flex items-center gap-3 border-b border-[var(--prakruti-grey)] bg-[var(--prakruti-purple-light)]/40 px-4 py-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--prakruti-purple)]/15 text-[var(--prakruti-purple)]">
-            <IconBrain size={22} />
-          </div>
-          <div>
-            <p className="text-sm font-semibold">{t("chat")}</p>
-            <p className="text-xs text-[var(--prakruti-grey-mid)]">{t("ankurSubtitle")}</p>
-          </div>
-        </div>
-        <div className="flex flex-1 flex-col p-4">
-          <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto">
-            <div className="flex gap-2 justify-start">
-              <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--prakruti-purple-light)] text-[var(--prakruti-purple)]">
-                <IconMessage size={14} />
-              </span>
-              <div className="max-w-[85%] rounded-2xl border border-[var(--prakruti-grey)] bg-[var(--background)] px-4 py-3 text-sm">
-                <p>{t("ankurWelcome")}</p>
-                <SpeakButton api={api} text={t("ankurWelcome")} />
-              </div>
+      <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+        {signedIn ? conversationList : null}
+
+        <Card className="flex min-h-[420px] flex-col overflow-hidden p-0">
+          <div className="flex items-center gap-3 border-b border-[var(--prakruti-grey)] bg-[var(--prakruti-purple-light)]/40 px-4 py-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--prakruti-purple)]/15 text-[var(--prakruti-purple)]">
+              <IconBrain size={22} />
             </div>
-            {messages.map((m, index) => (
-              <div
-                key={m.id}
-                className={`flex gap-2 animate-message-in ${m.role === "user" ? "justify-end" : "justify-start"}`}
-                style={{ animationDelay: `${Math.min(index * 40, 200)}ms` }}
-              >
-                {m.role === "assistant" ? (
+            <div>
+              <p className="text-sm font-semibold">{t("chat")}</p>
+              <p className="text-xs text-[var(--prakruti-grey-mid)]">{t("ankurSubtitle")}</p>
+            </div>
+          </div>
+          <div className="flex flex-1 flex-col p-4">
+            <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto">
+              {loadingHistory ? (
+                <Spinner />
+              ) : messages.length === 0 ? (
+                <div className="flex gap-2 justify-start">
                   <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--prakruti-purple-light)] text-[var(--prakruti-purple)]">
                     <IconMessage size={14} />
                   </span>
-                ) : null}
-                <div
-                  className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
-                    m.role === "user"
-                      ? "bg-[var(--prakruti-green)] text-white"
-                      : "border border-[var(--prakruti-grey)] bg-[var(--background)] text-[var(--foreground)]"
-                  }`}
-                >
-                  <p>{m.text}</p>
-                  {m.role === "assistant" ? <SpeakButton api={api} text={m.text} /> : null}
-                  {m.cardType === "weather" && m.cardData?.summary ? (
-                    <p className="mt-2 rounded-xl bg-white/80 p-2 text-xs">Weather: {m.cardData.summary}</p>
-                  ) : null}
-                  {m.cardType === "market" && m.cardData ? (
-                    <p className="mt-2 rounded-xl bg-white/80 p-2 text-xs">
-                      {m.cardData.crop}: {m.cardData.price}
-                    </p>
-                  ) : null}
-                  {m.cardType === "recommendation" && m.cardData ? (
-                    <p className="mt-2 rounded-xl bg-white/80 p-2 text-xs">
-                      {m.cardData.crop}
-                      {m.cardData.confidence ? ` · ${m.cardData.confidence} confidence` : ""}
-                    </p>
-                  ) : null}
-                  {m.cardType === "input" && m.cardData ? (
-                    <p className="mt-2 rounded-xl bg-white/80 p-2 text-xs">
-                      {m.cardData.dealer ?? m.cardData.action}
-                    </p>
-                  ) : null}
-                  {m.cardType === "dealer" && m.cardData ? (
-                    <p className="mt-2 rounded-xl bg-white/80 p-2 text-xs">
-                      {m.cardData.dealer} · {m.cardData.distance}
-                    </p>
-                  ) : null}
+                  <div className="max-w-[85%] rounded-2xl border border-[var(--prakruti-grey)] bg-[var(--background)] px-4 py-3 text-sm">
+                    <p>{t("ankurWelcome")}</p>
+                    <SpeakButton api={api} text={t("ankurWelcome")} />
+                  </div>
                 </div>
-              </div>
-            ))}
+              ) : (
+                messages.map((m, index) => (
+                  <div
+                    key={m.id}
+                    className={`flex gap-2 animate-message-in ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                    style={{ animationDelay: `${Math.min(index * 40, 200)}ms` }}
+                  >
+                    {m.role === "assistant" ? (
+                      <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--prakruti-purple-light)] text-[var(--prakruti-purple)]">
+                        <IconMessage size={14} />
+                      </span>
+                    ) : null}
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
+                        m.role === "user"
+                          ? "bg-[var(--prakruti-green)] text-white"
+                          : "border border-[var(--prakruti-grey)] bg-[var(--background)] text-[var(--foreground)]"
+                      }`}
+                    >
+                      {m.role === "assistant" ? (
+                        <Markdown text={m.text} />
+                      ) : (
+                        <p className="whitespace-pre-wrap">{m.text}</p>
+                      )}
+                      {m.role === "assistant" ? <SpeakButton api={api} text={m.text} /> : null}
+                      {m.cardType === "weather" && m.cardData?.summary ? (
+                        <p className="mt-2 rounded-xl bg-white/80 p-2 text-xs">Weather: {m.cardData.summary}</p>
+                      ) : null}
+                      {m.cardType === "market" && m.cardData ? (
+                        <p className="mt-2 rounded-xl bg-white/80 p-2 text-xs">
+                          {m.cardData.crop}: {m.cardData.price}
+                        </p>
+                      ) : null}
+                      {m.cardType === "recommendation" && m.cardData ? (
+                        <p className="mt-2 rounded-xl bg-white/80 p-2 text-xs">
+                          {m.cardData.crop}
+                          {m.cardData.confidence ? ` · ${m.cardData.confidence} confidence` : ""}
+                        </p>
+                      ) : null}
+                      {m.cardType === "input" && m.cardData ? (
+                        <p className="mt-2 rounded-xl bg-white/80 p-2 text-xs">
+                          {m.cardData.dealer ?? m.cardData.action}
+                        </p>
+                      ) : null}
+                      {m.cardType === "dealer" && m.cardData ? (
+                        <p className="mt-2 rounded-xl bg-white/80 p-2 text-xs">
+                          {m.cardData.dealer} · {m.cardData.distance}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {suggested.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => void send(p)}
+                  className="rounded-full bg-[var(--prakruti-green-light)] px-3 py-1 text-xs font-semibold text-[var(--prakruti-green)] transition hover:bg-[var(--prakruti-green)]/15"
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+            <form
+              className="mt-3 flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send(input);
+              }}
+            >
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={t("askAnkur")}
+                className="flex-1 rounded-2xl border border-[var(--prakruti-grey)] px-4 py-3 text-sm"
+                disabled={sending}
+              />
+              <Button type="submit" disabled={sending}>{t("send")}</Button>
+            </form>
+            <div className="mt-2">
+              <VoiceMicButton
+                api={api}
+                disabled={sending}
+                onTranscript={(transcript) => void send(transcript)}
+              />
+            </div>
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {suggested.map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => void send(p)}
-                className="rounded-full bg-[var(--prakruti-green-light)] px-3 py-1 text-xs font-semibold text-[var(--prakruti-green)] transition hover:bg-[var(--prakruti-green)]/15"
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-          <form
-            className="mt-3 flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void send(input);
-            }}
-          >
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={t("askAnkur")}
-              className="flex-1 rounded-2xl border border-[var(--prakruti-grey)] px-4 py-3 text-sm"
-              disabled={sending}
-            />
-            <Button type="submit" disabled={sending}>{t("send")}</Button>
-          </form>
-          <div className="mt-2">
-            <VoiceMicButton
-              api={api}
-              disabled={sending}
-              onTranscript={(transcript) => void send(transcript)}
-            />
-          </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         <Link href="/dealers">
           <Button variant="secondary" size="sm">
             {t("dealers")}

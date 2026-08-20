@@ -54,6 +54,10 @@ class DiagnosisRepository:
         farm_name: str,
         issue: str,
         observation: str,
+        analysis: str | None = None,
+        recommendations: str | None = None,
+        confidence: str | None = None,
+        analysis_source: str | None = None,
     ) -> CropDiagnosisReport:
         record = CropDiagnosisReport(
             user_id=user_id,
@@ -61,6 +65,10 @@ class DiagnosisRepository:
             farm_name=farm_name,
             issue=issue,
             observation=observation,
+            analysis=analysis,
+            recommendations=recommendations,
+            confidence=confidence,
+            analysis_source=analysis_source,
         )
         self.db.add(record)
         self.db.flush()

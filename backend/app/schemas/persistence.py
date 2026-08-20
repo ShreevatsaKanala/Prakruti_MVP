@@ -24,6 +24,10 @@ class DiagnosisReportResponse(BaseModel):
     observation: str
     created_at: str
     farm_id: UUID | None = None
+    analysis: str | None = None
+    recommendations: str | None = None
+    confidence: str | None = None
+    analysis_source: str | None = None
 
 
 class DiagnosisReportCreateRequest(BaseModel):

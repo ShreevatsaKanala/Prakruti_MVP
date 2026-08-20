@@ -17,6 +17,7 @@ from app.schemas.recommendation import (
     RecommendationResponse,
     WeatherContext,
 )
+from app.services.llm import run_completion
 from app.services.market import MarketService
 from app.services.weather import WeatherService
 
@@ -76,6 +77,9 @@ class RecommendationService:
             weather_context,
             market_context,
         )
+        llm_fields = self._llm_enrich(farm_snapshot, weather_context, market_context, structured_result)
+        if llm_fields:
+            structured_result["llm"] = llm_fields
         record = self.repo.create(
             user_id=user_id,
             farm_id=farm.id,
@@ -215,7 +219,56 @@ class RecommendationService:
             notes=str(payload.get("notes") or "Rule-based recommendation using farm profile. Not ML-based."),
             weather=WeatherContext.model_validate(weather_payload),
             market=MarketContext.model_validate(market_payload),
+            llm_summary=self._llm_summary(payload),
         )
+
+    def _llm_summary(self, payload: dict[str, object]) -> str | None:
+        llm = payload.get("llm")
+        if isinstance(llm, dict):
+            summary = llm.get("summary")
+            if isinstance(summary, str) and summary.strip():
+                return summary.strip()
+        return None
+
+    def _llm_enrich(
+        self,
+        farm_snapshot: FarmSnapshot,
+        weather_context: WeatherContext,
+        market_context: MarketContext,
+        structured_result: dict[str, object],
+    ) -> dict[str, object]:
+        top = structured_result.get("top_crops")
+        if not isinstance(top, list) or not top:
+            return {}
+        crop_lines: list[str] = []
+        for item in top[:3]:
+            if isinstance(item, dict):
+                crop_lines.append(
+                    f"- {item.get('crop_name')} (score {item.get('score')}): {item.get('explanation')}"
+                )
+        if not crop_lines:
+            return {}
+        farm = farm_snapshot.model_dump(mode="json")
+        weather_summary = weather_context.summary if weather_context.available else "Weather data unavailable."
+        market_summary = market_context.summary if market_context.available else "Market data unavailable."
+        system = (
+            "You are Prakruti's crop-advisory engine. Produce a concise, specific recommendation summary "
+            "for one farmer, in plain English, under 180 words, as a single paragraph. "
+            "Do not mention being an AI, demo, prototype, or placeholder. "
+            "Do not use headings, lists, or markdown tables."
+        )
+        user = (
+            f"Farm: {farm.get('farm_name')}, soil {farm.get('soil_type')}, water {farm.get('water_source')}, "
+            f"irrigation {farm.get('irrigation')}, area {farm.get('area')} {farm.get('unit') or 'acres'}.\n"
+            f"Weather: {weather_summary}\n"
+            f"Market: {market_summary}\n"
+            f"Ranked crops:\n{chr(10).join(crop_lines)}\n"
+            "Give a 2–3 sentence summary, then one short specific next action for each ranked crop."
+        )
+        text = run_completion(system=system, user=user, temperature=0.4)
+        if not text:
+            return {}
+        return {"summary": text}
 
     def _score_crop(
         self,

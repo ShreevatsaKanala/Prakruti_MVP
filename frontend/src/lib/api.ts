@@ -373,11 +373,30 @@ export interface ChatAssistantRequest {
   farm_id?: string | null;
   language?: "en" | "kn";
   history?: Array<{ role: "user" | "assistant"; content: string }>;
+  conversation_id?: string | null;
 }
 
 export interface ChatAssistantResponse {
   text: string;
   source: "llm" | "template";
+  conversation_id?: string | null;
+  conversation_title?: string | null;
+}
+
+export interface ChatConversation {
+  id: string;
+  title: string;
+  farm_id?: string | null;
+  created_at: string;
+  updated_at: string;
+  message_count: number;
+}
+
+export interface ChatMessageItem {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
 }
 
 export interface DiagnosisReportApi {
@@ -387,6 +406,10 @@ export interface DiagnosisReportApi {
   observation: string;
   created_at: string;
   farm_id?: string | null;
+  analysis?: string | null;
+  recommendations?: string | null;
+  confidence?: string | null;
+  analysis_source?: string | null;
 }
 
 export interface DiagnosisReportCreateRequest {
@@ -664,6 +687,10 @@ export class PrakrutiApiClient {
     });
   }
 
+  getMapTileTemplate(): string {
+    return apiUrl("/api/v1/location/map-tiles/{z}/{x}/{y}");
+  }
+
   async getMapStatic(lat: number, lon: number): Promise<Blob> {
     const path = `/api/v1/location/map-static?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lon))}`;
     this.hydrateAccessTokenFromStorage();
@@ -695,6 +722,22 @@ export class PrakrutiApiClient {
       requiresAuth: Boolean(this.accessToken),
       timeoutMs: 45000,
     });
+  }
+
+  async listChatConversations(): Promise<ChatConversation[]> {
+    return this.request("/api/v1/chat/conversations", { requiresAuth: true });
+  }
+
+  async createChatConversation(payload: { farm_id?: string | null; title?: string }): Promise<ChatConversation> {
+    return this.request("/api/v1/chat/conversations", { method: "POST", body: payload, requiresAuth: true });
+  }
+
+  async listChatConversationMessages(conversationId: string): Promise<ChatMessageItem[]> {
+    return this.request(`/api/v1/chat/conversations/${conversationId}/messages`, { requiresAuth: true });
+  }
+
+  async deleteChatConversation(conversationId: string): Promise<void> {
+    return this.request(`/api/v1/chat/conversations/${conversationId}`, { method: "DELETE", requiresAuth: true });
   }
 
   async transcribeSpeech(

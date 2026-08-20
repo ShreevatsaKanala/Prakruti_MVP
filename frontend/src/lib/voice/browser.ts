@@ -108,12 +108,36 @@ export function speakWithBrowser(text: string, locale: Locale): Promise<void> {
     return Promise.reject(new Error("no-tts"));
   }
   return new Promise((resolve, reject) => {
-    window.speechSynthesis.cancel();
+    let settled = false;
+    const targetLang = recognitionLang(locale);
+    const voices = window.speechSynthesis.getVoices();
+    const preferred =
+      voices.find((v) => v.lang && v.lang.replace("_", "-").toLowerCase() === targetLang.toLowerCase()) ??
+      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(targetLang.toLowerCase().slice(0, 2))) ??
+      voices[0];
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = recognitionLang(locale);
+    if (preferred) utterance.voice = preferred;
+    utterance.lang = preferred?.lang ?? targetLang;
     utterance.rate = 1;
-    utterance.onend = () => resolve();
-    utterance.onerror = () => reject(new Error("tts-error"));
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      window.speechSynthesis.cancel();
+      resolve();
+    }, 30_000);
+    utterance.onend = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve();
+    };
+    utterance.onerror = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      reject(new Error("tts-error"));
+    };
+    window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
   });
 }

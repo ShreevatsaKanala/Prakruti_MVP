@@ -73,15 +73,31 @@ export function LocationFields({
   const [offices, setOffices] = useState<PincodeOffice[]>([]);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  const [placeNote, setPlaceNote] = useState<string | null>(null);
+  const [pinNote, setPinNote] = useState<string | null>(null);
 
   async function searchPlace() {
     if (!api || placeQuery.trim().length < 2) return;
     setLookupBusy(true);
     setLookupError(null);
+    setPlaceNote(null);
     try {
       const result = await api.geocode(placeQuery.trim());
       setPlaces(result.places);
-      if (result.places[0]) applyPlace(result.places[0]);
+      if (result.places.length === 0) {
+        setPlaceNote(`No places found for "${placeQuery.trim()}".`);
+        return;
+      }
+      applyPlace(result.places[0]);
+      setPlaceNote(
+        `Filled ${result.places[0].name}${result.places[0].district ? `, ${result.places[0].district}` : ""}${
+          result.places[0].taluk ? `, ${result.places[0].taluk}` : ""
+        }. ${
+          result.places.length > 1
+            ? `${result.places.length - 1} more match${result.places.length > 2 ? "es" : ""} below — tap to switch.`
+            : ""
+        }`,
+      );
     } catch {
       setLookupError("Place search is unavailable right now.");
     } finally {
@@ -94,6 +110,7 @@ export function LocationFields({
     if (!api || digits.length !== 6) return;
     setLookupBusy(true);
     setLookupError(null);
+    setPinNote(null);
     try {
       const result = await api.lookupPincode(digits);
       setOffices(result.offices);
@@ -103,6 +120,11 @@ export function LocationFields({
         if (matched) onDistrictChange(matched);
         if (office.taluk) onTalukChange(office.taluk);
         if (office.office) onVillageChange(office.office);
+        setPinNote(
+          `Filled district, taluk and village from PIN ${digits} (${office.office}).`,
+        );
+      } else {
+        setPinNote(`No post office found for PIN ${digits}. Enter details manually.`);
       }
     } catch {
       setLookupError("PIN lookup is unavailable right now.");
@@ -142,7 +164,7 @@ export function LocationFields({
               </Button>
             </div>
           </label>
-          {places.length > 1 ? (
+          {places.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {places.map((place) => (
                 <button
@@ -156,6 +178,7 @@ export function LocationFields({
               ))}
             </div>
           ) : null}
+          {placeNote ? <p className="text-xs text-[var(--prakruti-grey-dark)]">{placeNote}</p> : null}
           <label className="block">
             <span className="text-sm font-medium">PIN code</span>
             <div className="mt-1 flex gap-2">
@@ -171,11 +194,12 @@ export function LocationFields({
               </Button>
             </div>
           </label>
-          {offices.length > 1 ? (
+          {offices.length > 0 ? (
             <p className="text-xs text-[var(--prakruti-grey-dark)]">
               {offices[0].district}, {offices[0].state} · {offices.length} post offices
             </p>
           ) : null}
+          {pinNote ? <p className="text-xs text-[var(--prakruti-grey-dark)]">{pinNote}</p> : null}
           {lookupError ? <p className="text-sm text-red-600">{lookupError}</p> : null}
         </div>
       ) : null}

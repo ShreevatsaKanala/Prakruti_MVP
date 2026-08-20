@@ -192,10 +192,10 @@ class Conversation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         nullable=False,
         index=True,
     )
-    farm_id: Mapped[UUID] = mapped_column(
+    farm_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
         ForeignKey("farms.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
         index=True,
     )
     recommendation_id: Mapped[UUID | None] = mapped_column(
@@ -206,6 +206,7 @@ class Conversation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    title: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     user: Mapped[User] = relationship(back_populates="conversations")
     farm: Mapped[Farm] = relationship(back_populates="conversations")
@@ -259,6 +260,10 @@ class CropDiagnosisReport(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     farm_name: Mapped[str] = mapped_column(String(255), nullable=False)
     issue: Mapped[str] = mapped_column(String(500), nullable=False)
     observation: Mapped[str] = mapped_column(Text, nullable=False)
+    analysis: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recommendations: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confidence: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    analysis_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
 
 class CreditLoanApplication(Base, UUIDPrimaryKeyMixin, TimestampMixin):

@@ -83,7 +83,7 @@ def synthesize_speech(text: str, language: str | None) -> dict[str, object]:
                 "text": chunk,
                 "target_language_code": code,
                 "model": "bulbul:v2",
-                "speaker": "meera",
+                "speaker": "kavya",
                 "pace": 1.0,
             },
             timeout=settings.provider_http_timeout_seconds + 20,

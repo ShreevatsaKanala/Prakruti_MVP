@@ -92,9 +92,9 @@ export function WeatherPanel({
         <Metric label="ET₀" value={weather.et0 !== null ? `${weather.et0} mm` : "—"} />
         <Metric label="Soil moisture" value={weather.soilMoisture !== null ? `${weather.soilMoisture}` : "—"} />
         <Metric label="VPD" value={weather.vpd !== null ? `${weather.vpd} kPa` : "—"} />
-        <Metric label="Air quality" value={aqi?.available ? `${aqi.label ?? "—"}${aqi.pm25 != null ? ` (${aqi.pm25})` : ""}` : "—"} />
+        <Metric label="Air quality" value={aqi?.available ? `${aqi.label ?? "Moderate"}${aqi.pm25 != null ? ` · PM2.5 ${aqi.pm25}` : ""}` : "Unavailable"} />
         <Metric label="Flood risk" value={flood?.available ? (flood.risk ?? "—") : "—"} />
-        <Metric label="Satellite NDVI" value={ndvi?.available ? `${ndvi.label ?? "—"}${ndvi.ndvi != null ? ` (${ndvi.ndvi})` : ""}` : "—"} />
+        <Metric label="Satellite NDVI" value={ndvi?.available ? `${ndvi.label ?? "—"}${ndvi.ndvi != null ? ` (${ndvi.ndvi})` : ""}` : "No recent satellite pass"} />
       </div>
 
       <div className="mt-5 rounded-2xl border border-[var(--prakruti-green)]/15 bg-[var(--prakruti-green-light)]/50 p-4">

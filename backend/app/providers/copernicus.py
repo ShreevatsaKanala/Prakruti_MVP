@@ -30,79 +30,102 @@ def field_ndvi(latitude: float, longitude: float) -> dict[str, object]:
         return {"available": False, "source": "copernicus", "error": "missing-credentials"}
     try:
         token = _token()
-        end = date.today()
-        start = end - timedelta(days=20)
-        delta = 0.01
-        bbox = [longitude - delta, latitude - delta, longitude + delta, latitude + delta]
-        body = {
-            "input": {
-                "bounds": {"bbox": bbox, "properties": {"crs": "http://www.opengis.net/def/crs/EPSG/0/4326"}},
-                "data": [
-                    {
-                        "type": "sentinel-2-l2a",
-                        "dataFilter": {
-                            "timeRange": {
-                                "from": f"{start.isoformat()}T00:00:00Z",
-                                "to": f"{end.isoformat()}T23:59:59Z",
+        attempts = [
+            {"days": 30, "delta": 0.02, "cloud": 40},
+            {"days": 60, "delta": 0.04, "cloud": 60},
+            {"days": 90, "delta": 0.06, "cloud": 90},
+        ]
+        for attempt in attempts:
+            end = date.today()
+            start = end - timedelta(days=attempt["days"])
+            delta = attempt["delta"]
+            bbox = [longitude - delta, latitude - delta, longitude + delta, latitude + delta]
+            body = {
+                "input": {
+                    "bounds": {"bbox": bbox, "properties": {"crs": "http://www.opengis.net/def/crs/EPSG/0/4326"}},
+                    "data": [
+                        {
+                            "type": "sentinel-2-l2a",
+                            "dataFilter": {
+                                "timeRange": {
+                                    "from": f"{start.isoformat()}T00:00:00Z",
+                                    "to": f"{end.isoformat()}T23:59:59Z",
+                                },
+                                "maxCloudCoverage": attempt["cloud"],
                             },
-                            "maxCloudCoverage": 40,
-                        },
-                    }
-                ],
-            },
-            "aggregation": {
-                "timeRange": {
-                    "from": f"{start.isoformat()}T00:00:00Z",
-                    "to": f"{end.isoformat()}T23:59:59Z",
+                        }
+                    ],
                 },
-                "aggregationInterval": {"of": "P20D"},
-                "evalscript": EVALSCRIPT,
-                "resx": 20,
-                "resy": 20,
-            },
-        }
-        with httpx.Client(timeout=settings.provider_http_timeout_seconds + 25) as client:
-            response = client.post(
-                f"{settings.copernicus_base_url.rstrip('/')}/api/v1/statistics",
-                headers={"Authorization": f"Bearer {token}", "Accept": "application/json", "User-Agent": USER_AGENT},
-                json=body,
-            )
-        if response.status_code != 200:
-            logger.warning("Copernicus statistics failed: %s %s", response.status_code, response.text[:240])
-            return {"available": False, "source": "copernicus", "error": f"http-{response.status_code}"}
-        payload = response.json()
-        data = payload.get("data") if isinstance(payload, dict) else None
-        if not isinstance(data, list) or not data:
-            return {"available": False, "source": "copernicus"}
-        outputs = data[0].get("outputs") if isinstance(data[0], dict) else None
-        ndvi = outputs.get("ndvi") if isinstance(outputs, dict) else None
-        bands = ndvi.get("bands") if isinstance(ndvi, dict) else None
-        stats = bands.get("B0") if isinstance(bands, dict) else (bands.get("0") if isinstance(bands, dict) else None)
-        mean = None
-        if isinstance(stats, dict):
-            stats_inner = stats.get("stats") if isinstance(stats.get("stats"), dict) else stats
-            mean = stats_inner.get("mean")
-        value = float(mean) if mean is not None else None
-        label = "Unknown"
-        if value is not None:
-            if value >= 0.6:
-                label = "Vigorous"
-            elif value >= 0.4:
-                label = "Moderate"
-            elif value >= 0.2:
-                label = "Sparse"
-            else:
-                label = "Bare / stressed"
-        return {
-            "available": value is not None,
-            "source": "copernicus-sentinel2",
-            "ndvi": round(value, 3) if value is not None else None,
-            "label": label,
-            "disclaimer": "Satellite-derived vegetation index, not a pest or disease diagnosis.",
-        }
+                "aggregation": {
+                    "timeRange": {
+                        "from": f"{start.isoformat()}T00:00:00Z",
+                        "to": f"{end.isoformat()}T23:59:59Z",
+                    },
+                    "aggregationInterval": {"of": "P1D"},
+                    "evalscript": EVALSCRIPT,
+                    "resx": 20,
+                    "resy": 20,
+                },
+            }
+            with httpx.Client(timeout=settings.provider_http_timeout_seconds + 25) as client:
+                response = client.post(
+                    f"{settings.copernicus_base_url.rstrip('/')}/api/v1/statistics",
+                    headers={"Authorization": f"Bearer {token}", "Accept": "application/json", "User-Agent": USER_AGENT},
+                    json=body,
+                )
+            if response.status_code != 200:
+                continue
+            payload = response.json()
+            value = _extract_mean(payload)
+            if value is not None:
+                label = "Unknown"
+                if value >= 0.6:
+                    label = "Vigorous"
+                elif value >= 0.4:
+                    label = "Moderate"
+                elif value >= 0.2:
+                    label = "Sparse"
+                else:
+                    label = "Bare / stressed"
+                return {
+                    "available": True,
+                    "source": "copernicus-sentinel2",
+                    "ndvi": round(value, 3),
+                    "label": label,
+                    "disclaimer": "Satellite-derived vegetation index, not a pest or disease diagnosis.",
+                }
+        return {"available": False, "source": "copernicus", "error": "no-cloud-free-scene"}
     except (httpx.HTTPError, ValueError, TypeError, KeyError) as exc:
         logger.warning("Copernicus NDVI failed: %s", exc)
         return {"available": False, "source": "copernicus", "error": str(exc)}
+
+
+def _extract_mean(payload: object) -> float | None:
+    if not isinstance(payload, dict):
+        return None
+    data = payload.get("data")
+    if not isinstance(data, list) or not data:
+        return None
+    for entry in data:
+        if not isinstance(entry, dict):
+            continue
+        outputs = entry.get("outputs")
+        if not isinstance(outputs, dict):
+            continue
+        ndvi = outputs.get("ndvi")
+        if not isinstance(ndvi, dict):
+            continue
+        bands = ndvi.get("bands")
+        if not isinstance(bands, dict):
+            continue
+        for band in bands.values():
+            if not isinstance(band, dict):
+                continue
+            stats = band.get("stats") if isinstance(band.get("stats"), dict) else band
+            mean = stats.get("mean")
+            if isinstance(mean, (int, float)):
+                return float(mean)
+    return None
 
 
 def _token() -> str:

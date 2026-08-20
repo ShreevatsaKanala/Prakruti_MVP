@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useRef } from "react";
 
-import { PaymentCheckout } from "@/components/payments/payment-checkout";
+import { PaymentCheckout, type PaymentMethod } from "@/components/payments/payment-checkout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PLATFORM_FEE_RATE } from "@/lib/constants";
@@ -33,7 +33,7 @@ export default function PaymentPage() {
 
   const { subtotal, platformFee, total } = calcOrderTotals(cart.items);
 
-  async function pay() {
+  async function pay(method: PaymentMethod) {
     if (!cart) return;
     await new Promise((r) => setTimeout(r, 800));
     const order: DemoOrder = {
@@ -44,7 +44,7 @@ export default function PaymentPage() {
       subtotal,
       platformFee,
       total,
-      paymentMethod: "card",
+      paymentMethod: method,
       createdAt: new Date().toISOString(),
     };
     setLastOrder(order);
@@ -55,9 +55,9 @@ export default function PaymentPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <header>
-        <h1 className="text-2xl font-bold">Payment</h1>
+        <h1 className="text-2xl font-bold">{t("paymentTitle")}</h1>
         <p className="text-sm text-[var(--prakruti-grey-dark)]">
-          Complete your input order with Prakruti Pay.
+          {t("paymentSubtitle")}
         </p>
       </header>
 

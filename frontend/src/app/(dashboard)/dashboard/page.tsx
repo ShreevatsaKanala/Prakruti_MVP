@@ -45,7 +45,6 @@ export default function DashboardPage() {
   useEffect(() => {
     if (isLoading) return;
     if (!isAuthenticated) {
-      setLoading(false);
       return;
     }
 
@@ -143,7 +142,7 @@ export default function DashboardPage() {
     [api],
   );
 
-  if (loading) {
+  if (loading && isAuthenticated !== false) {
     return <DashboardSkeleton />;
   }
 

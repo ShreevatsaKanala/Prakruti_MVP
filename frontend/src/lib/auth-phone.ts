@@ -15,6 +15,11 @@ export function normalizePhone(phone: string): string {
   return digits;
 }
 
+/** Mask a phone number while typing: digits only, up to 10, so backspace and editing stay natural. */
+export function maskPhone(value: string): string {
+  return value.replace(/\D/g, "").slice(0, 10);
+}
+
 export function authErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 0) {

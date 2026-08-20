@@ -85,13 +85,15 @@ export function VoiceMicButton({
         const transcript = await session.done;
         setRecording(false);
         browserStopRef.current = null;
-        if (transcript.trim()) onTranscript(transcript.trim());
-        else setError(t("voiceError"));
-        return;
+        if (transcript.trim()) {
+          onTranscript(transcript.trim());
+          return;
+        }
       } catch {
-        setRecording(false);
-        browserStopRef.current = null;
+        /* browser speech failed or was aborted — fall through to recorder */
       }
+      setRecording(false);
+      browserStopRef.current = null;
     }
     await startRecorder();
   }

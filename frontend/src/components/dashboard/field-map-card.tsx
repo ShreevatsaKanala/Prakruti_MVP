@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import "maplibre-gl/dist/maplibre-gl.css";
+import type { StyleSpecification } from "maplibre-gl";
 
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/components/auth/auth-provider";
+import { getStoredAccessToken } from "@/lib/auth-storage";
 
 type Zone = {
   id: string;
@@ -15,6 +19,9 @@ type Zone = {
   top: string;
   left: string;
 };
+
+const DEFAULT_CENTER: [number, number] = [76.6529, 12.3041];
+const DEFAULT_ZOOM = 13;
 
 export function FieldMapCard({
   farmName,
@@ -28,7 +35,8 @@ export function FieldMapCard({
   longitude?: string | null;
 }) {
   const { api } = useAuth();
-  const [tileUrl, setTileUrl] = useState<string | null>(null);
+  const [mapError, setMapError] = useState(false);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
   const primary = crop || "ragi";
   const zones: Zone[] = [
     { id: "z1", name: "Block A", crop: primary, health: 87, top: "28%", left: "32%" },
@@ -37,22 +45,53 @@ export function FieldMapCard({
   ];
 
   useEffect(() => {
+    if (!mapContainerRef.current) return;
+    let map: import("maplibre-gl").Map | null = null;
+    let marker: import("maplibre-gl").Marker | null = null;
+    let cancelled = false;
+
     const lat = latitude ? Number(latitude) : NaN;
     const lon = longitude ? Number(longitude) : NaN;
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-    let objectUrl: string | null = null;
-    let cancelled = false;
-    void api
-      .getMapStatic(lat, lon)
-      .then((blob) => {
-        if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        setTileUrl(objectUrl);
-      })
-      .catch(() => undefined);
+    const center: [number, number] = Number.isFinite(lat) && Number.isFinite(lon) ? [lon, lat] : DEFAULT_CENTER;
+
+    void import("maplibre-gl").then((maplibregl) => {
+      if (cancelled || !mapContainerRef.current) return;
+      try {
+        const token = getStoredAccessToken();
+        const style: StyleSpecification = {
+          version: 8,
+          sources: {
+            satellite: {
+              type: "raster",
+              tiles: [api.getMapTileTemplate()],
+              tileSize: 256,
+              attribution: "MapTiler",
+              maxzoom: 20,
+            },
+          },
+          layers: [{ id: "satellite", type: "raster", source: "satellite" }],
+        };
+        map = new maplibregl.Map({
+          container: mapContainerRef.current,
+          style,
+          center,
+          zoom: Number.isFinite(lat) && Number.isFinite(lon) ? DEFAULT_ZOOM : 12,
+          transformRequest: (url: string) =>
+            token ? { url, headers: { Authorization: `Bearer ${token}` } } : { url },
+        });
+        map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          marker = new maplibregl.Marker({ color: "#1a7f37" }).setLngLat([lon, lat]).addTo(map);
+        }
+      } catch {
+        setMapError(true);
+      }
+    });
+
     return () => {
       cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      marker?.remove();
+      map?.remove();
     };
   }, [api, latitude, longitude]);
 
@@ -67,10 +106,17 @@ export function FieldMapCard({
           Manage →
         </Link>
       </div>
-      <div
-        className="relative mx-4 mb-4 h-56 overflow-hidden rounded-2xl field-aerial bg-cover bg-center"
-        style={tileUrl ? { backgroundImage: `url(${tileUrl})` } : undefined}
-      >
+      <div className="relative mx-4 mb-4 h-56 overflow-hidden rounded-2xl field-aerial bg-cover bg-center">
+        {mapError ? (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center">
+            <p className="text-sm font-semibold text-[var(--foreground)]">Satellite map is loading…</p>
+            <p className="text-xs text-[var(--prakruti-grey-mid)]">
+              Drag to explore the field. Refresh if the map stays blank.
+            </p>
+          </div>
+        ) : (
+          <div ref={mapContainerRef} className="absolute inset-0" />
+        )}
         {zones.map((z) => (
           <div
             key={z.id}

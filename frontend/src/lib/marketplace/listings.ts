@@ -22,6 +22,7 @@ export interface MarketplaceListing {
   forecastHigh?: number;
   source: "listed";
   imageUrl?: string;
+  postedAt?: string;
 }
 
 export const DEMO_LISTINGS: MarketplaceListing[] = [
@@ -523,9 +524,12 @@ export function getListingById(id: string): MarketplaceListing | undefined {
 
 export { cropPhoto } from "@/lib/marketplace/crop-photos";
 
-export function searchListings(query: string): MarketplaceListing[] {
+export function searchListings(
+  query: string,
+  source: MarketplaceListing[] = DEMO_LISTINGS,
+): MarketplaceListing[] {
   const q = query.toLowerCase();
-  return DEMO_LISTINGS.filter(
+  return source.filter(
     (l) =>
       l.crop.includes(q) ||
       l.title.toLowerCase().includes(q) ||

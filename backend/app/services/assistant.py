@@ -34,6 +34,7 @@ class AssistantService:
         user_id: UUID | None,
         language: str = "en",
         history: list[ChatTurn] | None = None,
+        conversation_id: UUID | None = None,
     ) -> ChatResponse:
         if farm_id is not None and user_id is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required for farm context")
@@ -45,11 +46,41 @@ class AssistantService:
             history=history or [],
             signed_in=user_id is not None,
         )
+
+        conversation: Any = None
+        if user_id is not None:
+            from app.repositories.chat import ChatHistoryRepository
+            from app.repositories.farms import FarmRepository
+
+            chat_repo = ChatHistoryRepository(self.db)
+            if conversation_id is not None:
+                conversation = chat_repo.get_for_user(conversation_id=conversation_id, user_id=user_id)
+            if conversation is None:
+                resolved_farm = farm_id
+                if resolved_farm is None:
+                    farms = FarmRepository(self.db).list_for_user(user_id=user_id)
+                    resolved_farm = farms[0].id if farms else None
+                title = (message.strip().splitlines() or [""])[0][:80] or "Conversation"
+                conversation = chat_repo.create(
+                    user_id=user_id,
+                    farm_id=resolved_farm,
+                    title=title,
+                )
+            chat_repo.add_message(conversation, role="user", content=message.strip()[:4000])
+
         llm_text = self._run_agent(messages=messages, tools=tools)
         if llm_text:
-            return ChatResponse(text=llm_text, source="llm")
-        fallback = self._offline_reply(message, language, signed_in=user_id is not None)
-        return ChatResponse(text=fallback, source="template")
+            response = ChatResponse(text=llm_text, source="llm")
+        else:
+            fallback = self._offline_reply(message, language, signed_in=user_id is not None)
+            response = ChatResponse(text=fallback, source="template")
+
+        if conversation is not None:
+            chat_repo.add_message(conversation, role="assistant", content=response.text[:4000])
+            self.db.commit()
+            response.conversation_id = conversation.id
+            response.conversation_title = conversation.title
+        return response
 
     def _seed_messages(
         self,

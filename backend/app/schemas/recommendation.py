@@ -66,3 +66,4 @@ class RecommendationResponse(BaseModel):
     notes: str
     weather: WeatherContext | None = None
     market: MarketContext | None = None
+    llm_summary: str | None = None

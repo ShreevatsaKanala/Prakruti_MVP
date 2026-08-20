@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getListingById } from "@/lib/marketplace/listings";
+import { getFarmerListings } from "@/lib/marketplace/state";
 import { isLargeContract } from "@/lib/demo/contracts";
 import { getSelectedRole, syncEntryCookiesFromStorage } from "@/lib/entry-state";
 import { addContractInterest } from "@/lib/prototype-state";
@@ -23,7 +24,7 @@ import {
 export default function MarketplaceProductPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const listing = getListingById(params.id);
+  const listing = getListingById(params.id) ?? getFarmerListings().find((l) => l.id === params.id);
   const role = getSelectedRole();
   const maxQty = listingAvailability(listing?.availableQuintals ?? 0, listing?.quantityQuintals);
   const [quantity, setQuantity] = useState(1);

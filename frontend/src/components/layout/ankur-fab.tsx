@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { IconBrain, IconMessage, IconX } from "@/components/icons/prakruti-icons";
+import { Markdown } from "@/components/ui/markdown";
 import { Button } from "@/components/ui/button";
 import { SpeakButton } from "@/components/voice/speak-button";
 import { VoiceMicButton } from "@/components/voice/voice-mic-button";
@@ -95,7 +96,11 @@ export function AnkurFab({ ctx = {} }: { ctx?: AssistantContext }) {
                       : "mr-4 border border-[var(--prakruti-grey)] bg-[var(--background)]"
                   }`}
                 >
-                  {m.text}
+                  {m.role === "assistant" ? (
+                    <Markdown text={m.text} compact />
+                  ) : (
+                    <p className="whitespace-pre-wrap">{m.text}</p>
+                  )}
                   {m.role === "assistant" ? <SpeakButton api={api} text={m.text} /> : null}
                 </div>
               ))}

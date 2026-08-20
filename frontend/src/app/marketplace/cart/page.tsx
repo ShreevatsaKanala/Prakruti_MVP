@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { feePercentLabel } from "@/lib/constants";
 import { getListingById } from "@/lib/marketplace/listings";
+import { useFarmerT } from "@/lib/i18n/use-farmer-t";
 import {
   calcMarketplaceTotals,
   getMarketplaceCart,
@@ -24,6 +25,7 @@ function maxForItem(item: MarketplaceCartItem): number {
 }
 
 export default function MarketplaceCartPage() {
+  const t = useFarmerT();
   const [cart, setCart] = useState<MarketplaceCartItem[]>(() => getMarketplaceCart());
   const totals = useMemo(() => calcMarketplaceTotals(cart), [cart]);
   const feePct = feePercentLabel(totals.feeRate);
@@ -40,12 +42,12 @@ export default function MarketplaceCartPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Cart</h1>
+      <h1 className="text-2xl font-bold">{t("cart")}</h1>
       {cart.length === 0 ? (
         <Card className="p-6">
-          <p>Your cart is empty.</p>
+          <p>{t("yourCartIsEmpty")}</p>
           <Link href="/marketplace" className="mt-3 inline-block">
-            <Button variant="secondary" size="sm">Browse marketplace</Button>
+            <Button variant="secondary" size="sm">{t("browse")}</Button>
           </Link>
         </Card>
       ) : (
@@ -58,10 +60,10 @@ export default function MarketplaceCartPage() {
                   <div>
                     <p className="font-semibold">{item.title}</p>
                     <p className="text-sm flex items-center gap-1 text-[var(--prakruti-grey-dark)]">
-                      ₹{item.pricePerQuintal.toLocaleString("en-IN")}/q · {item.listingType}
+                      ₹{item.pricePerQuintal.toLocaleString("en-IN")}/q · {item.listingType === "forward" ? t("forward") : t("active")}
                       {item.listingType === "forward" ? <ForwardContractTooltip /> : null}
                     </p>
-                    <p className="mt-1 text-xs text-[var(--prakruti-grey-mid)]">{max} q available</p>
+                    <p className="mt-1 text-xs text-[var(--prakruti-grey-mid)]">{t("qAvailable").replace("{max}", String(max))}</p>
                   </div>
                   <p className="font-bold tabular-nums">
                     ₹{(item.pricePerQuintal * item.quantityQuintals).toLocaleString("en-IN")}
@@ -79,17 +81,17 @@ export default function MarketplaceCartPage() {
                     className="text-sm font-semibold text-[var(--prakruti-red)]"
                     onClick={() => remove(item.listingId)}
                   >
-                    Remove
+                    {t("remove")}
                   </button>
                 </div>
               </Card>
             );
           })}
           <Card className="p-5 text-sm space-y-2">
-            <div className="flex justify-between"><span>Produce value</span><span>₹{totals.subtotal.toLocaleString("en-IN")}</span></div>
-            <div className="flex justify-between"><span>Platform fee ({feePct}%)</span><span>₹{totals.platformFee.toLocaleString("en-IN")}</span></div>
-            <div className="flex justify-between font-bold"><span>Total</span><span>₹{totals.total.toLocaleString("en-IN")}</span></div>
-            <Link href="/marketplace/checkout"><Button className="w-full mt-4">Checkout</Button></Link>
+            <div className="flex justify-between"><span>{t("produceValue")}</span><span>₹{totals.subtotal.toLocaleString("en-IN")}</span></div>
+            <div className="flex justify-between"><span>{t("platformFee")} ({feePct}%)</span><span>₹{totals.platformFee.toLocaleString("en-IN")}</span></div>
+            <div className="flex justify-between font-bold"><span>{t("total")}</span><span>₹{totals.total.toLocaleString("en-IN")}</span></div>
+            <Link href="/marketplace/checkout"><Button className="w-full mt-4">{t("checkoutTitle")}</Button></Link>
           </Card>
         </>
       )}

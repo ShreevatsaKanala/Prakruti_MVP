@@ -34,6 +34,7 @@ import {
   searchListings,
 } from "@/lib/marketplace/listings";
 import { useFarmerT } from "@/lib/i18n/use-farmer-t";
+import { getFarmerListings } from "@/lib/marketplace/state";
 
 const categoryIcons: Record<string, React.ComponentType<{ size?: number }>> = {
   grains: IconGrain,
@@ -52,7 +53,8 @@ export default function MarketplaceHomePage() {
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const results = useMemo(() => {
-    const base = query.trim() ? searchListings(query.trim()) : DEMO_LISTINGS;
+    const allListings = [...getFarmerListings(), ...DEMO_LISTINGS];
+    const base = query.trim() ? searchListings(query.trim(), allListings) : allListings;
     return filterListingsByCategory(base, activeCategory);
   }, [query, activeCategory]);
 
@@ -101,7 +103,7 @@ export default function MarketplaceHomePage() {
               {t("allCategories")}
             </button>
             {MARKETPLACE_CATEGORIES.map((cat) => {
-              const count = DEMO_LISTINGS.filter((l) => l.categoryId === cat.id).length;
+              const count = [...getFarmerListings(), ...DEMO_LISTINGS].filter((l) => l.categoryId === cat.id).length;
               if (count === 0) return null;
               const CatIcon = categoryIcons[cat.id] ?? IconGrid;
               return (

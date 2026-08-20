@@ -112,20 +112,17 @@ export default function ObservePage() {
       else if (fungus) issue = kn ? "ಆರಂಭಿಕ ಎಲೆ ಚುಕ್ಕೆಗೆ ಹೊಂದಿಕೆಯಾಗುತ್ತದೆ" : "Looks consistent with early leaf spot";
     }
     const uncertain = isUncertainDiagnosis(issue) || issue.includes("ಸಾಧ್ಯತೆ") || issue.includes("Possible");
-    setResult({
-      issue,
-      action,
-      urgency: issue.includes("thrips") || issue.includes("ತ್ರಿಪ್ಸ್") ? (kn ? "ಮಧ್ಯಮ" : "Medium") : kn ? "ಕಡಿಮೆ" : "Low",
-      community: kn ? "ಈ ವಾರ 2 ಹತ್ತಿರದ ರೈತರು ಇದೇ ಲಕ್ಷಣ ವರದಿ ಮಾಡಿದ್ದಾರೆ" : "2 nearby farmers reported similar signs this week",
-      uncertain,
-    });
+    let llmAnalysis: string | null = null;
     try {
-      await api.createDiagnosisReport({
+      const report = await api.createDiagnosisReport({
         farm_name: farmName,
         issue,
         observation: text.trim() || (photoPreview ? t("photoAttached") : ""),
         farm_id: farmId ?? null,
       });
+      if (report?.analysis) {
+        llmAnalysis = report.analysis;
+      }
       const reports = await api.listDiagnosisReports();
       setRecents(
         reports.map((r) => ({
@@ -139,6 +136,13 @@ export default function ObservePage() {
     } catch {
       /* analysis UI still shown */
     }
+    setResult({
+      issue: llmAnalysis ? `${issue} — ${llmAnalysis}` : issue,
+      action,
+      urgency: issue.includes("thrips") || issue.includes("ತ್ರಿಪ್ಸ್") ? (kn ? "ಮಧ್ಯಮ" : "Medium") : kn ? "ಕಡಿಮೆ" : "Low",
+      community: kn ? "ಈ ವಾರ 2 ಹತ್ತಿರದ ರೈತರು ಇದೇ ಲಕ್ಷಣ ವರದಿ ಮಾಡಿದ್ದಾರೆ" : "2 nearby farmers reported similar signs this week",
+      uncertain,
+    });
     setProcessing(false);
   }
 

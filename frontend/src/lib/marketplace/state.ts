@@ -31,6 +31,7 @@ export interface MarketplaceOrder {
   total: number;
   createdAt: string;
   status: "demo_confirmed";
+  paymentMethod?: string;
 }
 
 export interface BuyerProfile {

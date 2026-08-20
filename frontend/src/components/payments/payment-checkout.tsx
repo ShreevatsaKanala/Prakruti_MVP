@@ -6,20 +6,21 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { feePercentLabel } from "@/lib/constants";
+import { useFarmerT } from "@/lib/i18n/use-farmer-t";
 
 export type PaymentLine = { label: string; amount: number };
 export type PaymentMethod = "card" | "upi" | "bank" | "neft";
 
 export function PaymentCheckout({
-  headline = "Prakruti Pay",
+  headline: headlineProp,
   payee,
   amount,
   lines,
   feeRate,
   feeAmount,
   onConfirm,
-  confirmLabel = "Pay Now",
-  totalLabel = "You pay",
+  confirmLabel: confirmLabelProp,
+  totalLabel: totalLabelProp,
 }: {
   headline?: string;
   payee: string;
@@ -27,10 +28,14 @@ export function PaymentCheckout({
   lines: PaymentLine[];
   feeRate?: number;
   feeAmount?: number;
-  onConfirm: () => void | Promise<void>;
+  onConfirm: (method: PaymentMethod) => void | Promise<void>;
   confirmLabel?: string;
   totalLabel?: string;
 }) {
+  const t = useFarmerT();
+  const headline = headlineProp ?? t("prakrutiPay");
+  const confirmLabel = confirmLabelProp ?? t("payNow");
+  const totalLabel = totalLabelProp ?? t("youPay");
   const [method, setMethod] = useState<PaymentMethod>("card");
   const [card, setCard] = useState("");
   const [expiry, setExpiry] = useState("");
@@ -53,7 +58,7 @@ export function PaymentCheckout({
   async function submit() {
     if (!ready) return;
     setPaying(true);
-    await onConfirm();
+    await onConfirm(method);
     setPaying(false);
   }
 
@@ -77,10 +82,10 @@ export function PaymentCheckout({
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {([
-            ["card", "Card"],
-            ["upi", "UPI"],
-            ["bank", "Bank"],
-            ["neft", "NEFT"],
+            ["card", t("card")],
+            ["upi", t("upi")],
+            ["bank", t("bank")],
+            ["neft", t("neft")],
           ] as const).map(([id, label]) => (
             <button
               key={id}
@@ -100,7 +105,7 @@ export function PaymentCheckout({
         {method === "card" ? (
           <>
             <label className="block text-sm font-medium">
-              Card number
+              {t("cardNumber")}
               <div className="relative mt-1">
                 <Input
                   inputMode="numeric"
@@ -114,7 +119,7 @@ export function PaymentCheckout({
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-sm font-medium">
-                Expiry
+                {t("expiry")}
                 <Input
                   placeholder="MM / YY"
                   value={expiry}
@@ -123,7 +128,7 @@ export function PaymentCheckout({
                 />
               </label>
               <label className="block text-sm font-medium">
-                CVV
+                {t("cvv")}
                 <Input
                   inputMode="numeric"
                   placeholder="•••"
@@ -138,7 +143,7 @@ export function PaymentCheckout({
 
         {method === "upi" ? (
           <label className="block text-sm font-medium">
-            UPI ID
+            {t("upiId")}
             <Input
               className="mt-1"
               autoComplete="off"
@@ -152,7 +157,7 @@ export function PaymentCheckout({
         {method === "bank" || method === "neft" ? (
           <div className="space-y-3">
             <label className="block text-sm font-medium">
-              Account number
+              {t("accountNumber")}
               <Input
                 className="mt-1"
                 inputMode="numeric"
@@ -162,7 +167,7 @@ export function PaymentCheckout({
               />
             </label>
             <label className="block text-sm font-medium">
-              IFSC
+              {t("ifsc")}
               <Input
                 className="mt-1"
                 autoComplete="off"
@@ -174,16 +179,16 @@ export function PaymentCheckout({
         ) : null}
 
         <p className="text-xs text-[var(--prakruti-grey-mid)]">
-          Payment details stay on this device and are not stored.
+          {t("paymentDetailsNote")}
         </p>
         <Button className="w-full" size="lg" disabled={!ready || paying} onClick={() => void submit()}>
-          {paying ? "Processing…" : confirmLabel}
+          {paying ? t("processing") : confirmLabel}
         </Button>
       </Card>
 
       <Card className="space-y-3 p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--prakruti-green)]">
-          Payment summary
+          {t("paymentSummary")}
         </p>
         <p className="font-semibold">{payee}</p>
         <p className="text-sm text-[var(--prakruti-grey-mid)]">{methodLabel}</p>
@@ -196,7 +201,7 @@ export function PaymentCheckout({
           ))}
           {feeAmount != null && feeRate != null ? (
             <div className="flex justify-between">
-              <dt>Platform fee ({feePercentLabel(feeRate)})</dt>
+              <dt>{t("platformFee")} ({feePercentLabel(feeRate)})</dt>
               <dd>₹{feeAmount.toLocaleString("en-IN")}</dd>
             </div>
           ) : null}

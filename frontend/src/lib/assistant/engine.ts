@@ -25,6 +25,8 @@ export interface AssistantMessage {
   text: string;
   cardType?: "weather" | "market" | "recommendation" | "input" | "dealer";
   cardData?: Record<string, string>;
+  conversationId?: string;
+  conversationTitle?: string;
 }
 
 export interface FarmProfile {

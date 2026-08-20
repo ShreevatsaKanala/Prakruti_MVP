@@ -8,13 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  getSelectedRole,
-  isDealerAuthenticated,
-  isDealerOnboardingComplete,
-  setDealerAuthenticated,
-  setSelectedRole,
-} from "@/lib/entry-state";
+import { getSelectedRole, isDealerAuthenticated, isDealerOnboardingComplete, setDealerAuthenticated, setSelectedRole } from "@/lib/entry-state";
+import { maskPhone } from "@/lib/auth-phone";
+import { useFarmerT } from "@/lib/i18n/use-farmer-t";
 
 type Step = "phone" | "otp";
 
@@ -24,6 +20,7 @@ function subscribe() {
 
 export default function DealerLoginPage() {
   const router = useRouter();
+  const t = useFarmerT();
   const role = useSyncExternalStore(subscribe, getSelectedRole, () => null);
   const dealerAuthed = useSyncExternalStore(subscribe, isDealerAuthenticated, () => false);
   const [step, setStep] = useState<Step>("phone");
@@ -68,7 +65,7 @@ export default function DealerLoginPage() {
     event.preventDefault();
     setError(null);
     if (!debugOtp || otp.trim() !== debugOtp) {
-      setError("Invalid OTP. Use the code shown on this screen.");
+      setError(t("invalidOtpMsg"));
       return;
     }
     setLoading(true);
@@ -82,26 +79,22 @@ export default function DealerLoginPage() {
     <>
       <EntryBrand compact role="dealer" />
       <EntryPanel
-        title={step === "phone" ? "Dealer sign in" : "Verify shop OTP"}
-        subtitle={
-          step === "phone"
-            ? "Sign in with your shop phone number."
-            : "Enter the OTP sent to your shop phone."
-        }
+        title={step === "phone" ? t("dealerLoginTitle") : t("verifyShopOtp")}
+        subtitle={step === "phone" ? t("dealerLoginSubtitle") : t("verifyOtpSubtitle")}
       >
-        <Badge tone="orange" className="mb-4">Shop verification</Badge>
+        <Badge tone="orange" className="mb-4">{t("shopVerification")}</Badge>
 
         {step === "phone" ? (
           <form className="space-y-4" onSubmit={(event) => void handlePhone(event)}>
             <Input
               inputMode="tel"
-              placeholder="Shop phone number"
+              placeholder={t("shopPhonePlaceholder")}
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(maskPhone(e.target.value))}
               required
             />
             <Button className="w-full" size="lg" disabled={loading} type="submit">
-              {loading ? "Sending..." : "Send OTP"}
+              {loading ? t("sending") : t("sendOtp")}
             </Button>
           </form>
         ) : (
@@ -110,17 +103,17 @@ export default function DealerLoginPage() {
               inputMode="numeric"
               placeholder="Enter OTP"
               value={otp}
-              onChange={(e) => setOtp(e.target.value)}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
               required
             />
             <p className="text-xs text-[var(--prakruti-grey-mid)]">
-              Debug OTP (until SMS is connected): <strong>{debugOtp}</strong>
+              {t("debugOtpNote")} <strong>{debugOtp}</strong>
             </p>
             <Button className="w-full" size="lg" disabled={loading} type="submit">
-              {loading ? "Verifying..." : "Verify and continue"}
+              {loading ? t("verifying") : t("verifyContinue")}
             </Button>
             <Button className="w-full" type="button" variant="ghost" onClick={() => setStep("phone")}>
-              Change number
+              {t("changeNumber")}
             </Button>
           </form>
         )}
