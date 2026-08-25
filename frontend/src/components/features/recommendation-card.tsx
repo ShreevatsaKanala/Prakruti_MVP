@@ -28,7 +28,7 @@ export function RecommendationCard({
             {new Date(recommendation.generated_at).toLocaleString()}
           </p>
         </div>
-        <Badge tone="green">Confidence {formatConfidencePercent(recommendation.confidence)}</Badge>
+        <Badge tone="green">Strength {formatConfidencePercent(recommendation.confidence)}</Badge>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         {recommendation.top_crops.map((crop, index) => (
@@ -52,10 +52,10 @@ export function RecommendationCard({
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <Badge tone={recommendation.weather?.available ? "green" : "grey"}>
-          Weather {recommendation.weather?.available ? recommendation.weather.risk : "unavailable"}
+          Weather {recommendation.weather?.available ? recommendation.weather.risk : "pending"}
         </Badge>
         <Badge tone={recommendation.market?.available ? "orange" : "grey"}>
-          Market {recommendation.market?.available ? recommendation.market.risk : "unavailable"}
+          Market {recommendation.market?.available ? recommendation.market.risk : "pending"}
         </Badge>
       </div>
     </Card>
@@ -83,7 +83,7 @@ export function RecommendationDetail({ recommendation }: { recommendation: Recom
               {new Date(recommendation.generated_at).toLocaleString()}
             </p>
           </div>
-          <Badge tone="green">Confidence {formatConfidencePercent(recommendation.confidence)}</Badge>
+          <Badge tone="green">Strength {formatConfidencePercent(recommendation.confidence)}</Badge>
         </div>
         <p className="mt-4 text-sm leading-6 text-[var(--prakruti-grey-dark)]">{recommendation.notes}</p>
       </Card>
@@ -135,8 +135,8 @@ export function WeatherContextCard({ context }: { context: WeatherContext | null
       title="Weather context"
       available={context?.available ?? false}
       stale={context?.stale ?? false}
-      risk={context?.risk ?? "unavailable"}
-      summary={context?.summary ?? "Weather data unavailable."}
+      risk={context?.risk ?? "pending"}
+      summary={context?.summary ?? "Weather data on the way."}
     >
       {snapshot ? (
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
@@ -160,8 +160,8 @@ export function MarketContextCard({ context }: { context: MarketContext | null }
       title="Market context"
       available={context?.available ?? false}
       stale={context?.stale ?? false}
-      risk={context?.risk ?? "unavailable"}
-      summary={context?.summary ?? "Market data unavailable."}
+      risk={context?.risk ?? "pending"}
+      summary={context?.summary ?? "Market data on the way."}
     >
       {records.length > 0 ? (
         <div className="mt-4 space-y-3">
@@ -205,7 +205,7 @@ function ContextCard({
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-semibold text-[var(--foreground)]">{title}</h3>
         <Badge tone={available ? (stale ? "orange" : "green") : "grey"}>
-          {available ? (stale ? "stale" : risk) : "unavailable"}
+          {available ? (stale ? "stale" : risk) : "pending"}
         </Badge>
       </div>
       <p className="mt-3 text-sm leading-6 text-[var(--prakruti-grey-dark)]">{summary}</p>

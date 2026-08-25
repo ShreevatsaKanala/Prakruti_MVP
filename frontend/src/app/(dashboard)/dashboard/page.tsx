@@ -41,6 +41,11 @@ export default function DashboardPage() {
   const [weatherIntel, setWeatherIntel] = useState<Awaited<ReturnType<typeof api.getWeatherIntelligence>> | null>(null);
   const [marketIntel, setMarketIntel] = useState<Awaited<ReturnType<typeof api.getMarketIntelligence>> | null>(null);
   const [cacheNote, setCacheNote] = useState<string | null>(null);
+  const [weatherSupp, setWeatherSupp] = useState<{
+    aqi: { label?: string; pm25?: number | null; available?: boolean } | null;
+    flood: { risk?: string; available?: boolean } | null;
+    ndvi: { label?: string; ndvi?: number | null; available?: boolean; disclaimer?: string } | null;
+  }>({ aqi: null, flood: null, ndvi: null });
 
   useEffect(() => {
     if (isLoading) return;
@@ -72,11 +77,14 @@ export default function DashboardPage() {
           onboardingStatus.previous_season_crop ??
           "ragi";
 
-        const [weatherLive, marketLive] = await Promise.all([
+        const [weatherLive, marketLive, aqiLive, floodLive, ndviLive] = await Promise.all([
           primaryFarmId ? api.getWeatherIntelligence(primaryFarmId).catch(() => null) : Promise.resolve(null),
           primaryFarmId
             ? api.getMarketIntelligence(defaultCrop, primaryFarmId).catch(() => null)
             : Promise.resolve(null),
+          primaryFarmId ? api.getAirQuality(primaryFarmId).catch(() => null) : Promise.resolve(null),
+          primaryFarmId ? api.getFloodRisk(primaryFarmId).catch(() => null) : Promise.resolve(null),
+          primaryFarmId ? api.getNdvi(primaryFarmId).catch(() => null) : Promise.resolve(null),
         ]);
         if (cancelled) return;
 
@@ -110,6 +118,7 @@ export default function DashboardPage() {
 
         setWeatherIntel(weather);
         setMarketIntel(market);
+        setWeatherSupp({ aqi: aqiLive, flood: floodLive, ndvi: ndviLive });
         setCacheNote(notes.length ? notes.join(" · ") : null);
       } catch (err) {
         if (!cancelled) {
@@ -172,18 +181,21 @@ export default function DashboardPage() {
           </button>
         </p>
       ) : null}
-      {cacheNote ? <p className="text-sm text-[var(--prakruti-orange)]">{cacheNote} — not live.</p> : null}
+      {cacheNote ? <p className="text-sm text-[var(--prakruti-orange)]">{cacheNote}</p> : null}
 
       <IntelligenceHero hero={viewModel.hero} />
 
-      <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="stagger-children grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
         <FieldMapCard
           farmName={viewModel.farm?.farmName}
-          crop={viewModel.farm?.currentCrop}
           latitude={viewModel.farm?.latitude}
           longitude={viewModel.farm?.longitude}
+          area={farms[0]?.area ?? null}
+          unit={farms[0]?.unit ?? null}
+          farmId={viewModel.farm?.id}
+          allFarms={farms.map((f) => ({ id: f.id, farm_name: f.farm_name, latitude: f.latitude, longitude: f.longitude, area: f.area, unit: f.unit }))}
         />
-        <Card elevated className="flex flex-col items-center justify-center p-5">
+        <Card elevated className="hover-lift flex flex-col items-center justify-center p-5">
           <ArcGauge
             value={
               viewModel.profitability.confidence <= 1
@@ -200,8 +212,15 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_320px] lg:gap-6">
-        <div className="flex flex-col gap-5 sm:gap-6">
-          <WeatherPanel weather={viewModel.weather} farmId={viewModel.farm?.id} loadClimate={loadClimate} />
+        <div className="stagger-children flex flex-col gap-5 sm:gap-6">
+          <WeatherPanel
+            weather={viewModel.weather}
+            farmId={viewModel.farm?.id}
+            loadClimate={loadClimate}
+            aqi={weatherSupp.aqi}
+            flood={weatherSupp.flood}
+            ndvi={weatherSupp.ndvi}
+          />
           <MarketPanel market={viewModel.market} />
           <ProfitabilityPanel profitability={viewModel.profitability} />
           {viewModel.recommendation ? (
@@ -214,7 +233,7 @@ export default function DashboardPage() {
           )}
         </div>
 
-        <aside className="flex flex-col gap-5 sm:gap-6">
+        <aside className="stagger-children flex flex-col gap-5 sm:gap-6">
           {viewModel.farm ? <FarmStatusCard farm={viewModel.farm} /> : null}
           <TodayActionsPanel actions={viewModel.actions} />
           <AlertsPanel alerts={viewModel.alerts} />

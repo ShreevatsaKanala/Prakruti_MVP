@@ -126,7 +126,7 @@ export function Markdown({ text, compact }: { text: string; compact?: boolean })
 
   function paragraph(linesIn: string[]): Node {
     return (
-      <p key={index++} className={compact ? "whitespace-pre-wrap" : "whitespace-pre-wrap leading-relaxed"}>
+      <p key={index++} className={compact ? "whitespace-pre-wrap" : "whitespace-pre-wrap leading-relaxed"} style={{ overflowWrap: "break-word", wordBreak: "break-word" }}>
         {renderInline(linesIn.join("\n"))}
       </p>
     );

@@ -59,7 +59,10 @@ class RecommendationResponse(BaseModel):
     farm: FarmSnapshot
     engine_type: str
     rule_version: str
+    # Legacy name kept for API compatibility. Semantics: rule-score strength of
+    # the top-3 crop matches (0–1), NOT statistical confidence.
     confidence: Decimal
+    recommendation_strength: Decimal | None = None
     generated_at: datetime
     top_crops: list[CropRecommendationItem]
     alternatives: list[str]

@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -138,3 +138,38 @@ def test_new_request_replaces_previous_otp(client: TestClient) -> None:
 
     valid = client.post("/api/v1/auth/verify-otp", json={"phone": phone, "otp": second_otp})
     assert valid.status_code == 200
+
+
+
+
+def _sign_in(client: TestClient, phone: str) -> dict[str, str]:
+    otp = client.post("/api/v1/auth/request-otp", json={"phone": phone}).json()["debug_otp"]
+    verify = client.post("/api/v1/auth/verify-otp", json={"phone": phone, "otp": otp}).json()
+    return {"Authorization": f"Bearer {verify['access_token']}"}
+
+
+def test_update_me_can_change_phone(client: TestClient) -> None:
+    headers = _sign_in(client, "9400000001")
+    response = client.patch("/api/v1/auth/me", json={"phone": "+91 94000 11122"}, headers=headers)
+    assert response.status_code == 200
+    assert response.json()["phone"] == "9400011122"
+
+    me = client.get("/api/v1/auth/me", headers=headers)
+    assert me.json()["phone"] == "9400011122"
+
+
+def test_update_me_rejects_phone_owned_by_another_user(client: TestClient) -> None:
+    first = _sign_in(client, "9400000002")
+    second = _sign_in(client, "9400000003")
+
+    taken = client.patch("/api/v1/auth/me", json={"phone": "9400000003"}, headers=first)
+    assert taken.status_code == 409
+
+    ok = client.patch("/api/v1/auth/me", json={"phone": "9400000002"}, headers=second)
+    assert ok.status_code == 409
+
+
+def test_update_me_rejects_invalid_phone(client: TestClient) -> None:
+    headers = _sign_in(client, "9400000004")
+    response = client.patch("/api/v1/auth/me", json={"phone": "abc"}, headers=headers)
+    assert response.status_code == 422

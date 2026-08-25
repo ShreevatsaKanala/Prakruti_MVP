@@ -127,8 +127,8 @@ class WeatherService:
                     )
 
         temperature = self._decimal(snapshot.get("temperature"))
-        if feels_like is None and temperature is not None:
-            feels_like = temperature + Decimal("2")
+        # NOTE: no synthetic feels_like. When the provider does not report one we
+        # return None instead of inventing temperature + 2.
 
         derived = self._derive_extended(
             extended=extended,
@@ -142,6 +142,13 @@ class WeatherService:
         soil_moisture = self._decimal(derived.get("soil_moisture"))
         vpd = self._decimal(derived.get("vpd"))
         rainfall_confidence = self._decimal(derived.get("rainfall_confidence"))
+
+        et0_source: str = "calculated" if et0_mm is not None else "unavailable"
+        if extended.get("et0_provider") == "live":
+            et0_source = "live"
+        vpd_source: str = "calculated" if vpd is not None else "unavailable"
+        soil_moisture_source: str = "estimated" if soil_moisture is not None else "unavailable"
+        rainfall_confidence_source: str = "estimated" if rainfall_confidence is not None else "unavailable"
 
         rain_probability = forecast_models[1].rain_probability if len(forecast_models) > 1 else (
             forecast_models[0].rain_probability if forecast_models else None
@@ -169,6 +176,10 @@ class WeatherService:
             et0_mm=et0_mm,
             soil_moisture=soil_moisture,
             vpd=vpd,
+            et0_source=et0_source,  # type: ignore[arg-type]
+            vpd_source=vpd_source,  # type: ignore[arg-type]
+            soil_moisture_source=soil_moisture_source,  # type: ignore[arg-type]
+            rainfall_confidence_source=rainfall_confidence_source,  # type: ignore[arg-type]
             trend=trend,
             interpretation=interpretation,
             spraying_window=spraying,
@@ -221,7 +232,16 @@ class WeatherService:
         forecast: list[WeatherForecastDay],
         latitude,
     ) -> dict[str, object]:
-        """Fill missing weather-intelligence fields with clearly-derived estimates."""
+        """Fill missing weather-intelligence fields.
+
+        PROVENANCE of each derived field (exposed to clients via *_source fields):
+        - et0: CALCULATED (Hargreaves from live temperature; latitude fallback is
+          Karnataka's band when the farm has no coordinates).
+        - vpd: CALCULATED from live temperature + humidity.
+        - soil_moisture: ESTIMATED heuristic index — NOT a sensor measurement.
+        - rainfall_confidence: ESTIMATED (average of forecast rain probabilities;
+          the ensemble endpoint provides the ensemble-derived confidence instead).
+        """
         out: dict[str, object] = dict(extended)
 
         et0 = self._decimal(out.get("et0") or out.get("et0_mm"))
@@ -298,6 +318,12 @@ class WeatherService:
     def _soil_moisture_index(
         *, humidity: float | None, rainfall: float | None, forecast: list[WeatherForecastDay]
     ) -> Decimal:
+        """ESTIMATED soil-moisture proxy on a 0–60 index.
+
+        This is NOT a measured value: there is no physical sensor. It is a
+        heuristic blend of live humidity/rainfall used only for relative
+        guidance and must be displayed as "Estimated soil moisture".
+        """
         moisture = 25.0
         if humidity is not None:
             moisture += (humidity - 50.0) * 0.35
@@ -326,8 +352,21 @@ class WeatherService:
             return "Active rainfall", "Heavy rainfall observed — protect young crops and delay irrigation.", None
         if temperature is not None and temperature > Decimal("34"):
             return "Heat stress risk", "High temperature — irrigate in early morning or evening.", None
-        spraying = "Friday 6–9 AM" if len(forecast) >= 5 else "Early morning when winds are low"
+        spraying = self._spraying_window(forecast)
         return "Stable conditions", "Weather supports routine field operations. Monitor soil moisture.", spraying
+
+    @staticmethod
+    def _spraying_window(forecast: list[WeatherForecastDay]) -> str | None:
+        """Pick the earliest upcoming day with a low rain chance.
+
+        PROVENANCE: CALCULATED from the live forecast — no hardcoded weekday.
+        """
+        for day in forecast[:5]:
+            prob = day.rain_probability
+            if prob is not None and prob <= Decimal("35"):
+                label = day.day or "an upcoming day"
+                return f"{label} early morning (rain chance {prob}%)"
+        return "Early morning when winds are low"
 
     def _fresh(self, updated_at: datetime) -> bool:
         if self.cache_ttl_seconds <= 0:
@@ -363,6 +402,7 @@ class WeatherService:
         return snapshot
 
     def climate_bundle(self, *, latitude, longitude) -> dict[str, object]:
+        """Unused legacy helper (kept for API compatibility; no current caller)."""
         return self._enrich_climate(latitude=latitude, longitude=longitude, extended={})
 
     def _enrich_climate(self, *, latitude, longitude, extended: dict[str, object]) -> dict[str, object]:

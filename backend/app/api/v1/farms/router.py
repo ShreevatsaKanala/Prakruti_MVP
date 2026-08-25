@@ -47,6 +47,19 @@ def get_farm(
     return service.get_farm(user_id=user[0], farm_id=farm_id)
 
 
+@router.get("/{farm_id}/twin", status_code=status.HTTP_200_OK)
+def get_farm_twin(
+    farm_id: UUID,
+    user: tuple[UUID, str] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    from app.services.digital_twin import DigitalTwinService
+    service = DigitalTwinService(db)
+    result = service.get_twin(user_id=user[0], farm_id=farm_id)
+    from dataclasses import asdict
+    return asdict(result)
+
+
 @router.patch("/{farm_id}", status_code=status.HTTP_200_OK, response_model=FarmResponse)
 def update_farm(
     farm_id: UUID,

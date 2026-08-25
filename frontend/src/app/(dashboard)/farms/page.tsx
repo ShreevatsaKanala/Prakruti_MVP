@@ -117,12 +117,12 @@ export default function FarmsPage() {
               </div>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link href={`/farms/${farm.id}`}>
-                  <Button variant="secondary" size="sm">
-                    View & edit
+                  <Button size="sm">
+                    Open Digital Farm
                   </Button>
                 </Link>
                 <Link href={`/recommendations?farmId=${farm.id}`}>
-                  <Button size="sm">Recommend</Button>
+                  <Button variant="secondary" size="sm">Recommend</Button>
                 </Link>
               </div>
             </Card>

@@ -66,6 +66,14 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
         back_populates="user",
         cascade="all, delete-orphan",
     )
+    season_tasks: Mapped[list["SeasonTask"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    season_journal_entries: Mapped[list["SeasonJournalEntry"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
 
 
 class FarmerProfile(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
@@ -147,6 +155,22 @@ class Farm(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
         cascade="all, delete-orphan",
     )
     conversations: Mapped[list["Conversation"]] = relationship(
+        back_populates="farm",
+        cascade="all, delete-orphan",
+    )
+    satellite_observations: Mapped[list["SatelliteObservation"]] = relationship(
+        back_populates="farm",
+        cascade="all, delete-orphan",
+    )
+    alerts: Mapped[list["FarmAlert"]] = relationship(
+        back_populates="farm",
+        cascade="all, delete-orphan",
+    )
+    season_tasks: Mapped[list["SeasonTask"]] = relationship(
+        back_populates="farm",
+        cascade="all, delete-orphan",
+    )
+    season_journal_entries: Mapped[list["SeasonJournalEntry"]] = relationship(
         back_populates="farm",
         cascade="all, delete-orphan",
     )
@@ -338,6 +362,105 @@ class MarketPrice(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     mandi: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
     district: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
     price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    min_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    max_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     arrival: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     msp: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    variety: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    grade: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    price_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     source: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+
+class SatelliteObservation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "satellite_observations"
+    __table_args__ = (
+        Index("ix_satellite_farm_date", "farm_id", "observation_date"),
+    )
+
+    farm_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("farms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    latitude: Mapped[Decimal] = mapped_column(Numeric(9, 6), nullable=False)
+    longitude: Mapped[Decimal] = mapped_column(Numeric(9, 6), nullable=False)
+    ndvi: Mapped[Decimal | None] = mapped_column(Numeric(5, 3), nullable=True)
+    ndwi: Mapped[Decimal | None] = mapped_column(Numeric(5, 3), nullable=True)
+    label: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    cloud_coverage: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    observation_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    source: Mapped[str] = mapped_column(String(100), nullable=False, default="copernicus-sentinel2")
+
+    farm: Mapped["Farm"] = relationship(back_populates="satellite_observations")
+
+
+class FarmAlert(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "farm_alerts"
+
+    farm_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("farms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    alert_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    severity: Mapped[str] = mapped_column(String(20), nullable=False, default="info")
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    data_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    farm: Mapped["Farm"] = relationship(back_populates="alerts")
+
+
+class SeasonTask(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "season_tasks"
+
+    user_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    farm_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("farms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    due_date: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    user: Mapped["User"] = relationship(back_populates="season_tasks")
+    farm: Mapped["Farm"] = relationship(back_populates="season_tasks")
+
+
+class SeasonJournalEntry(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "season_journal_entries"
+
+    user_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    farm_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("farms.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    crop: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    season: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    entry_date: Mapped[str] = mapped_column(String(30), nullable=False)
+    note: Mapped[str] = mapped_column(Text, nullable=False)
+    image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    stage_label: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+    user: Mapped["User"] = relationship(back_populates="season_journal_entries")
+    farm: Mapped["Farm"] = relationship(back_populates="season_journal_entries")

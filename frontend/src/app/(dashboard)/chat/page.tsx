@@ -160,6 +160,10 @@ export default function ChatPage() {
     () => ({ ...ctx, crop: decision?.crop ?? ctx.crop }),
     [ctx, decision?.crop],
   );
+  const activeConversation = useMemo(
+    () => conversations.find((c) => c.id === activeConversationId) ?? null,
+    [conversations, activeConversationId],
+  );
   const suggested = useMemo(() => buildSuggestedPrompts(effectiveCtx, locale), [effectiveCtx, locale]);
 
   useEffect(() => {
@@ -193,7 +197,7 @@ export default function ChatPage() {
   if (loading) return <Spinner />;
 
   const conversationList = (
-    <Card className="flex max-h-[560px] flex-col overflow-hidden p-0 lg:sticky lg:top-4">
+    <Card className="flex max-h-[560px] flex-col overflow-hidden p-0 lg:sticky lg:top-24">
       <div className="flex items-center justify-between border-b border-[var(--prakruti-grey)] px-3 py-3">
         <p className="text-sm font-bold">Chats</p>
         <Button size="sm" variant="secondary" onClick={startNewChat}>
@@ -247,18 +251,23 @@ export default function ChatPage() {
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         {signedIn ? conversationList : null}
 
-        <Card className="flex min-h-[420px] flex-col overflow-hidden p-0">
+        <Card className="flex min-h-[600px] flex-col overflow-hidden p-0">
           <div className="flex items-center gap-3 border-b border-[var(--prakruti-grey)] bg-[var(--prakruti-purple-light)]/40 px-4 py-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--prakruti-purple)]/15 text-[var(--prakruti-purple)]">
               <IconBrain size={22} />
             </div>
-            <div>
-              <p className="text-sm font-semibold">{t("chat")}</p>
-              <p className="text-xs text-[var(--prakruti-grey-mid)]">{t("ankurSubtitle")}</p>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{activeConversation?.title ?? t("chat")}</p>
+              <p className="truncate text-xs text-[var(--prakruti-grey-mid)]">{t("ankurSubtitle")}</p>
             </div>
+            {conversations.length > 0 ? (
+              <Button className="ml-auto shrink-0" size="sm" variant="secondary" onClick={startNewChat}>
+                + New
+              </Button>
+            ) : null}
           </div>
           <div className="flex flex-1 flex-col p-4">
-            <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto">
+            <div ref={scrollRef} className="max-h-[52vh] min-h-[280px] flex-1 space-y-3 overflow-y-auto pr-1">
               {loadingHistory ? (
                 <Spinner />
               ) : messages.length === 0 ? (
@@ -289,6 +298,7 @@ export default function ChatPage() {
                           ? "bg-[var(--prakruti-green)] text-white"
                           : "border border-[var(--prakruti-grey)] bg-[var(--background)] text-[var(--foreground)]"
                       }`}
+                      style={{ overflowWrap: "break-word", wordBreak: "break-word" }}
                     >
                       {m.role === "assistant" ? (
                         <Markdown text={m.text} />
@@ -338,28 +348,43 @@ export default function ChatPage() {
               ))}
             </div>
             <form
-              className="mt-3 flex gap-2"
+              className="mt-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 void send(input);
               }}
             >
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={t("askAnkur")}
-                className="flex-1 rounded-2xl border border-[var(--prakruti-grey)] px-4 py-3 text-sm"
-                disabled={sending}
-              />
-              <Button type="submit" disabled={sending}>{t("send")}</Button>
+              <div className="flex items-end gap-2 rounded-2xl border border-[var(--prakruti-grey)] bg-white p-2 focus-within:border-[var(--prakruti-purple)]/50">
+                <textarea
+                  value={input}
+                  onChange={(e) => {
+                    setInput(e.target.value);
+                    const el = e.target as HTMLTextAreaElement;
+                    el.style.height = "auto";
+                    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void send(input);
+                    }
+                  }}
+                  placeholder={t("askAnkur")}
+                  rows={2}
+                  className="max-h-40 min-h-[52px] flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none"
+                  disabled={sending}
+                />
+                <div className="flex shrink-0 items-center gap-1 pb-0.5">
+                  <VoiceMicButton
+                    api={api}
+                    compact
+                    disabled={sending}
+                    onTranscript={(transcript) => setInput((prev) => (prev ? `${prev} ${transcript}` : transcript))}
+                  />
+                  <Button type="submit" disabled={sending || !input.trim()}>{t("send")}</Button>
+                </div>
+              </div>
             </form>
-            <div className="mt-2">
-              <VoiceMicButton
-                api={api}
-                disabled={sending}
-                onTranscript={(transcript) => void send(transcript)}
-              />
-            </div>
           </div>
         </Card>
       </div>

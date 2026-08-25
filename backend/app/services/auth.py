@@ -124,5 +124,13 @@ class AuthService:
             user.full_name = payload.full_name.strip()
         if payload.preferred_language is not None:
             user.preferred_language = payload.preferred_language
+        if payload.phone is not None:
+            normalized_phone = normalize_phone(payload.phone)
+            if not normalized_phone or len(normalized_phone) < 7:
+                raise HTTPException(status_code=422, detail="Enter a valid phone number.")
+            existing = self.repo.get_user_by_phone(normalized_phone)
+            if existing is not None and existing.id != user.id:
+                raise HTTPException(status_code=409, detail="This phone number is already registered.")
+            user.phone = normalized_phone
         self.db.commit()
         return self._user_response(user)

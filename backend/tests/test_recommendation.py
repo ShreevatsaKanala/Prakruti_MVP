@@ -81,8 +81,13 @@ def db_session(tmp_path: Path):
                 mandi TEXT,
                 district TEXT,
                 price NUMERIC,
+                min_price NUMERIC,
+                max_price NUMERIC,
                 arrival NUMERIC,
                 msp NUMERIC,
+                variety TEXT,
+                grade TEXT,
+                price_date TEXT,
                 source TEXT
             )
             """
@@ -607,3 +612,66 @@ def test_existing_farm_and_auth_tests_remain_green(client: TestClient) -> None:
 
     assert farm_response.status_code == 200
     assert recommendation_response.status_code == 200
+
+def test_recommendations_differ_across_substantially_different_farms(client: TestClient, db_session) -> None:
+    """Two farms with materially different soil/irrigation/area must not get
+    identical rankings — the rule engine must respond to farm inputs."""
+    auth_a = authenticate(client, "9100000031")
+    auth_b = authenticate(client, "9100000032")
+    insert_context(db_session, weather=True, market=True)
+
+    farm_small_sandy = create_farm(
+        client,
+        str(auth_a["access_token"]),
+        soil_type="sandy",
+        irrigation="rainfed",
+        water_source="rain",
+        area="1.00",
+    )
+    farm_large_clay = create_farm(
+        client,
+        str(auth_b["access_token"]),
+        soil_type="clay",
+        irrigation="canal",
+        water_source="canal",
+        area="12.00",
+    )
+
+    resp_a = client.post(
+        "/api/v1/recommendation",
+        json={"farm_id": farm_small_sandy},
+        headers=auth_headers(str(auth_a["access_token"])),
+    )
+    resp_b = client.post(
+        "/api/v1/recommendation",
+        json={"farm_id": farm_large_clay},
+        headers=auth_headers(str(auth_b["access_token"])),
+    )
+    assert resp_a.status_code == 200 and resp_b.status_code == 200
+    body_a = resp_a.json()
+    body_b = resp_b.json()
+
+    top_a = [(c["crop_name"], c["score"]) for c in body_a["top_crops"]]
+    top_b = [(c["crop_name"], c["score"]) for c in body_b["top_crops"]]
+
+    # The number-one crop must respond to the different farm profiles.
+    assert top_a[0][0] != top_b[0][0], (top_a, top_b)
+    # Scores themselves must differ too (not just ordering).
+    assert [s for _, s in top_a] != [s for _, s in top_b]
+
+
+def test_recommendation_strength_matches_confidence(client: TestClient) -> None:
+    """recommendation_strength mirrors confidence and both are 0..1."""
+    auth = authenticate(client, "9100000033")
+    farm_id = create_farm(client, str(auth["access_token"]))
+    response = client.post(
+        "/api/v1/recommendation",
+        json={"farm_id": farm_id},
+        headers=auth_headers(str(auth["access_token"])),
+    )
+    assert response.status_code == 200
+    body = response.json()
+    strength = float(body["recommendation_strength"])
+    conf = float(body["confidence"])
+    assert strength == conf
+    assert 0.0 <= strength <= 1.0

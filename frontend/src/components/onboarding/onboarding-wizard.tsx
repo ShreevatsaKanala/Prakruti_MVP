@@ -67,7 +67,7 @@ export function OnboardingWizard() {
   const { api, refreshUser } = useAuth();
   const [locale, setLocale] = useState<Locale>(() => getStoredLocale());
   const [step, setStep] = useState<StepId>("language");
-  const [status, setStatus] = useState<OnboardingStatus | null>(null);
+  const [, setStatus] = useState<OnboardingStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +75,7 @@ export function OnboardingWizard() {
   const [locationPermissionError, setLocationPermissionError] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [district, setDistrict] = useState("");
   const [taluk, setTaluk] = useState("");
   const [hobli, setHobli] = useState("");
@@ -116,6 +117,7 @@ export function OnboardingWizard() {
       storeLocale(data.preferred_language);
     }
     if (data.full_name) setFullName(data.full_name);
+    if (data.phone) setPhone(data.phone);
     if (data.district) setDistrict(data.district);
     if (data.taluk) setTaluk(data.taluk);
     if (data.hobli) setHobli(data.hobli);
@@ -191,6 +193,16 @@ export function OnboardingWizard() {
         return;
       }
       if (step === "profile") {
+        const digits = phone.replace(/\D/g, "");
+        if (digits.length >= 7) {
+          try {
+            await api.updateCurrentUser({ phone: phone.trim() });
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not update phone number.");
+            setSaving(false);
+            return;
+          }
+        }
         const data = await api.updateOnboardingProfile({
           full_name: fullName.trim(),
           preferred_language: locale,
@@ -384,7 +396,13 @@ export function OnboardingWizard() {
               </label>
               <label className="block">
                 <span className="text-sm font-medium text-[var(--prakruti-grey-dark)]">{t.phoneLabel}</span>
-                <Input className="mt-1" value={status?.phone ?? ""} readOnly />
+                <Input
+                  className="mt-1"
+                  inputMode="tel"
+                  placeholder="Your phone number"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
               </label>
             </div>
           </>

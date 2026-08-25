@@ -63,13 +63,16 @@ export function MarketRow({
       >
         {positive ? "+" : ""}{changePercent.toFixed(1)}%
       </span>
-      <span className={cn("rounded-md px-2 py-0.5 text-[10px] font-bold tabular-nums", confidenceTone)}>
+      <span
+        className={cn("rounded-md px-2 py-0.5 text-[10px] font-bold tabular-nums", confidenceTone)}
+        title="Indicative confidence — heuristic, not statistical"
+      >
         {confidencePercent != null ? `${confidencePercent}%` : confidence}
       </span>
       <span className="text-xs text-[var(--prakruti-grey-mid)]">{harvestLabel}</span>
       {source ? (
-        <span className="col-span-full mt-1 hidden group-hover:block">
-          <SourceLabel source={source} />
+        <span className="col-span-full mt-1 flex items-center gap-1 text-[10px] text-[var(--prakruti-grey-mid)] group-hover:flex">
+          Indicative estimate <SourceLabel source={source} />
         </span>
       ) : null}
     </button>
@@ -85,7 +88,7 @@ export function MarketRowHeader() {
       <span>Current</span>
       <span>Forecast</span>
       <span>Change</span>
-      <span>Conf.</span>
+      <span title="Indicative confidence — heuristic, not statistical">Indicative</span>
       <span>Harvest</span>
     </div>
   );

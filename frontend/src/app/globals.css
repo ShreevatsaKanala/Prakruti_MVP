@@ -64,6 +64,11 @@ select {
   touch-action: manipulation;
 }
 
+p, span, div, td, th, li, dd, dt, label, h1, h2, h3, h4, h5, h6 {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
 @media (max-width: 767px) {
   .ds-card-hover:hover {
     transform: none;
@@ -328,3 +333,16 @@ html.dark .prakruti-header-name {
     animation: none !important;
   }
 }
+
+.stagger-children > *:nth-child(7) { animation-delay: 0.32s; }
+.stagger-children > *:nth-child(8) { animation-delay: 0.37s; }
+.stagger-children > *:nth-child(9) { animation-delay: 0.42s; }
+
+.hover-lift { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.hover-lift:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(31, 61, 44, 0.12); }
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-pop-in { animation: pop-in 0.28s ease-out both; }

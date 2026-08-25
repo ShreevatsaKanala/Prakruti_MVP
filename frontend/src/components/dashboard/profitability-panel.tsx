@@ -29,14 +29,20 @@ export function ProfitabilityPanel({ profitability }: { profitability: Profitabi
         <ProfitBlock label="Estimated profit" value={formatInr(profitability.estimatedProfit)} accent />
       </div>
 
-      <dl className="grid gap-3 border-t border-[var(--prakruti-grey)] p-5 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Profit / acre" value={formatInr(profitability.profitPerAcre)} />
-        <Field label="Total farm profit" value={formatInr(profitability.totalFarmProfit)} />
-        <Field label="Break-even price" value={`${formatInr(profitability.breakEvenPrice)}/qtl`} />
-        <Field label="Confidence" value={formatConfidencePercent(profitability.confidence)} />
-        <Field label="Price sensitivity" value={profitability.priceSensitivity} />
-        <Field label="Yield sensitivity" value={profitability.yieldSensitivity} />
-      </dl>
+      <div className="border-t border-[var(--prakruti-grey)] p-5">
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Profit / acre" value={formatInr(profitability.profitPerAcre)} />
+          <Field label="Total farm profit" value={formatInr(profitability.totalFarmProfit)} />
+          <Field label="Break-even price" value={`${formatInr(profitability.breakEvenPrice)}/qtl`} />
+          <Field label="Indicative confidence" value={formatConfidencePercent(profitability.confidence)} />
+          <Field label="Price sensitivity" value={profitability.priceSensitivity} />
+          <Field label="Yield sensitivity" value={profitability.yieldSensitivity} />
+        </dl>
+        <p className="mt-3 text-xs text-[var(--prakruti-grey-mid)]">
+          Based on your farm profile, reference yields, typical input costs, and the latest mandi
+          rates. Actual results depend on your practices and the season.
+        </p>
+      </div>
     </Card>
   );
 }

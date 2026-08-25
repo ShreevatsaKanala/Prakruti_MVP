@@ -95,6 +95,7 @@ export function AnkurFab({ ctx = {} }: { ctx?: AssistantContext }) {
                       ? "ml-8 bg-[var(--prakruti-green)] text-white"
                       : "mr-4 border border-[var(--prakruti-grey)] bg-[var(--background)]"
                   }`}
+                  style={{ overflowWrap: "break-word", wordBreak: "break-word" }}
                 >
                   {m.role === "assistant" ? (
                     <Markdown text={m.text} compact />

@@ -45,6 +45,7 @@ class UserResponse(BaseModel):
 class UserUpdateRequest(BaseModel):
     full_name: str | None = Field(default=None, min_length=1, max_length=255)
     preferred_language: str | None = Field(default=None, pattern="^(en|kn)$")
+    phone: str | None = Field(default=None, min_length=7, max_length=20)
 
 
 class TokenResponse(BaseModel):

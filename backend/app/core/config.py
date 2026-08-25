@@ -21,6 +21,13 @@ class Settings(BaseSettings):
     market_provider: str = "data_gov_in"
     openweather_api_key: str | None = None
     data_gov_in_api_key: str | None = None
+    # data.gov.in resource IDs (dataset identifiers — NOT the API key):
+    #   current: "Current Daily Price of Various Commodities from Various Markets (Mandi)"
+    #   variety: "Variety-wise Daily Market Prices Data of Commodity" (full Agmarknet dump)
+    data_gov_in_current_resource_id: str = "9ef84268-d588-465a-a308-a864a43d0070"
+    data_gov_in_variety_resource_id: str = "35985678-0d79-46b4-9ed6-6f13308a1d24"
+    # Variety-wise dataset is filtered by state; Prakruti's scope is Karnataka.
+    data_gov_in_state: str = "Karnataka"
     weather_cache_ttl_seconds: int = 3600
     market_cache_ttl_seconds: int = 86400
     provider_http_timeout_seconds: float = 10.0

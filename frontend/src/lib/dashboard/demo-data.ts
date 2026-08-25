@@ -1,5 +1,10 @@
 import type { WeatherDayVM } from "@/lib/dashboard/types";
 
+/**
+ * PROVENANCE: DEMO helpers. `demoWeatherForecast` and `demoMarketHistory` are
+ * currently unused (dead code kept for reference). DEMO_CROP_DEFAULTS feeds the
+ * profitability estimate and must never be shown as live market data.
+ */
 export function demoWeatherForecast(): WeatherDayVM[] {
   const days = ["Today", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   return days.map((day, index) => ({
@@ -21,6 +26,7 @@ export function demoMarketHistory(basePrice: number, points: number): number[] {
   return history;
 }
 
+/** REFERENCE defaults for indicative profitability only — not live prices. */
 export const DEMO_CROP_DEFAULTS: Record<string, { yieldPerAcre: number; price: number; inputCost: number }> = {
   ragi: { yieldPerAcre: 18, price: 3200, inputCost: 12500 },
   maize: { yieldPerAcre: 22, price: 2100, inputCost: 14500 },

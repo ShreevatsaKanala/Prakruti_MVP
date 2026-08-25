@@ -64,7 +64,7 @@ export function ForecastCard({
 
         <div className="rounded-xl border border-[var(--prakruti-grey)] bg-white p-4 shadow-sm">
           <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--prakruti-grey-mid)]">
-            Confidence
+            Indicative confidence
           </p>
           <p className="mt-1 text-xl font-bold text-[var(--foreground)]">
             {forecast.confidencePercent}%

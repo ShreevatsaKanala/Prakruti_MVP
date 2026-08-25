@@ -24,7 +24,7 @@ def db_session(tmp_path: Path):
             wind_speed NUMERIC, source TEXT, ttl INTEGER, extended_data TEXT)""")
         connection.exec_driver_sql("""CREATE TABLE market_prices (
             id TEXT PRIMARY KEY, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, crop TEXT NOT NULL,
-            mandi TEXT, district TEXT, price NUMERIC, arrival NUMERIC, msp NUMERIC, source TEXT)""")
+            mandi TEXT, district TEXT, price NUMERIC, min_price NUMERIC, max_price NUMERIC, arrival NUMERIC, msp NUMERIC, variety TEXT, grade TEXT, price_date TEXT, source TEXT)""")
     session = sessionmaker(bind=engine, autoflush=False, autocommit=False)()
     try:
         yield session
@@ -60,8 +60,8 @@ def weather_record(db_session, *, updated_at, district="Mysuru"):
     db_session.add(record); db_session.commit(); return record
 
 
-def market_record(db_session, *, updated_at, crop="paddy", district="Mysuru"):
-    record = MarketPrice(crop=crop, district=district, mandi="Mandi", price=Decimal("2500"), arrival=Decimal("10"), msp=Decimal("2300"), source="fixture", updated_at=updated_at)
+def market_record(db_session, *, updated_at, crop="paddy", district="Mysuru", msp=Decimal("2300")):
+    record = MarketPrice(crop=crop, district=district, mandi="Mandi", price=Decimal("2500"), arrival=Decimal("10"), msp=msp, source="fixture", updated_at=updated_at)
     db_session.add(record); db_session.commit(); return record
 
 
@@ -144,7 +144,42 @@ def test_market_overview_returns_last_known_for_watchlist(db_session):
     by_crop = {q.crop: q for q in overview.quotes}
     assert by_crop["ragi"].available and by_crop["ragi"].current_price == Decimal("2500")
     assert by_crop["tomato"].available and by_crop["tomato"].current_price == Decimal("2500")
-    assert by_crop["cotton"].available and by_crop["cotton"].current_price == Decimal("5920")
-    assert overview.live_count + overview.last_known_count == 3
-    assert overview.no_report_count == 0
+    # Cotton has no cached print and the stub provider returns nothing:
+    # it must be reported as unavailable rather than fabricated.
+    assert not by_crop["cotton"].available
+    assert by_crop["cotton"].quote_status == "no_report"
+    assert by_crop["cotton"].current_price is None
+    assert overview.live_count + overview.last_known_count == 2
+    assert overview.no_report_count == 1
     assert provider.calls == 1
+
+
+def test_market_intelligence_without_any_data_is_honestly_unavailable(db_session):
+    """No cache, no provider data -> available=False, never a synthetic price."""
+    provider = MarketStub()
+    intel = MarketService(db_session, provider=provider, cache_ttl_seconds=3600).get_intelligence(
+        district="Mysuru", crop="cotton"
+    )
+    assert not intel.available
+    assert intel.current_price is None
+    assert intel.quote_status == "no_report"
+    assert intel.history_7d == []
+    assert intel.mandi is None
+    assert "not configured" in (intel.reporting_note or "") or "No live mandi print" in (intel.reporting_note or "")
+
+
+def test_market_msp_is_labelled_reference_with_season(db_session):
+    market_record(db_session, updated_at=datetime.now(timezone.utc), crop="paddy")
+    service = MarketService(db_session, provider=MarketStub(), cache_ttl_seconds=3600)
+    intel = service.get_intelligence(district="Mysuru", crop="paddy")
+    assert intel.available
+    assert intel.msp_source == "live"  # fixture record carries msp=2300 directly
+    from app.providers.msp_reference import MSP_SEASON_LABEL
+    assert intel.msp_season == MSP_SEASON_LABEL
+
+    market_record(db_session, updated_at=datetime.now(timezone.utc), crop="ragi", msp=None)
+    ragi_intel = service.get_intelligence(district="Mysuru", crop="ragi")
+    assert ragi_intel.available
+    assert ragi_intel.msp_source == "reference"
+    assert ragi_intel.msp == Decimal("4886")
+    assert "(reference MSP" in ragi_intel.price_vs_msp

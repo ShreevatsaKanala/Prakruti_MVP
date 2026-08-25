@@ -519,7 +519,17 @@ export const DEMO_LISTINGS: MarketplaceListing[] = [
 ];
 
 export function getListingById(id: string): MarketplaceListing | undefined {
-  return DEMO_LISTINGS.find((l) => l.id === id);
+  const demo = DEMO_LISTINGS.find((l) => l.id === id);
+  if (demo) return demo;
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.localStorage.getItem("prakruti_farmer_listings");
+    if (!raw) return undefined;
+    const items = JSON.parse(raw) as Record<string, unknown>[];
+    return items.find((e) => e?.id === id) as MarketplaceListing | undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export { cropPhoto } from "@/lib/marketplace/crop-photos";

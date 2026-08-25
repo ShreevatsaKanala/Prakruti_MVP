@@ -15,7 +15,6 @@ import {
   useContractForecast,
 } from "@/components/contracts/contract-forecast-reference";
 import { ContractStatusBadge } from "@/components/contracts/contract-status-badge";
-import { SourceLabel } from "@/components/farmer/source-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -114,7 +113,7 @@ export default function ContractDetailPage() {
           {large ? <Badge tone="orange" className="normal-case tracking-normal">Large contract</Badge> : null}
         </div>
         <p className="mt-1 flex items-center gap-2 text-sm">
-          Buyer: {opp.buyer} <SourceLabel source="demo" />
+          Buyer: {opp.buyer}
         </p>
       </header>
 
@@ -202,7 +201,7 @@ export default function ContractDetailPage() {
             done={interest.advancePaymentPaid === true}
             active={interest.status === "accepted" && !interest.advancePaymentPaid}
             label="Advance payment"
-            detail={interest.advancePaymentPaid ? "IMPS received" : "Available after acceptance"}
+            detail={interest.advancePaymentPaid ? `Payout underway · ref ${interest.advancePaymentRef ?? ""}` : "Request your advance after acceptance"}
           />
         </ol>
       </Card>

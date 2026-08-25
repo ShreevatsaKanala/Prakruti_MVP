@@ -10,7 +10,6 @@ import {
   IconEye,
   IconFileText,
   IconHome,
-  IconLineChart,
   IconMessage,
   IconSettings,
   IconShoppingCart,
@@ -105,11 +104,10 @@ export function CollapsibleSidebar({ items, variant = "farmer" }: {
 
 export function farmerNavItems(t: ReturnType<typeof useFarmerT>): NavItem[] {
   return [
-    { href: "/dashboard", label: t("dashboard"), Icon: IconHome },
-    { href: "/chat", label: t("chat"), Icon: IconMessage },
-    { href: "/market", label: t("market"), Icon: IconTrendingUp },
-    { href: "/market/intelligence", label: t("priceIntelligence"), Icon: IconLineChart },
-    { href: "/marketplace", label: t("marketplace"), Icon: IconShoppingCart },
+{ href: "/dashboard", label: t("dashboard"), Icon: IconHome },
+{ href: "/chat", label: t("chat"), Icon: IconMessage },
+{ href: "/market/intelligence", label: t("priceIntelligence"), Icon: IconTrendingUp },
+{ href: "/marketplace", label: t("marketplace"), Icon: IconShoppingCart },
     { href: "/season", label: t("season"), Icon: IconSprout },
     { href: "/recommendations", label: t("recommendations"), Icon: IconSparkles },
     { href: "/dealers", label: t("dealers"), Icon: IconStore },

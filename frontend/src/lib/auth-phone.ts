@@ -23,16 +23,16 @@ export function maskPhone(value: string): string {
 export function authErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 0) {
-      return "Cannot reach Prakruti backend. Check that the API is running and NEXT_PUBLIC_API_BASE_URL is correct.";
+      return "Could not reach the Prakruti service. Check your internet connection and try again — your data is safe.";
     }
     if (error.status === 422) {
-      return "Invalid phone or OTP format. Use a valid mobile number and 6-digit OTP.";
+      return "Please enter a valid 10-digit mobile number and the 6-digit sign-in code.";
     }
     if (error.status >= 500) {
-      return "Authentication service error. Check backend logs and ensure database migrations are applied.";
+      return "Prakruti is having a temporary problem. Please try again in a few moments.";
     }
-    return error.message || "Authentication failed.";
+    return error.message || "Sign-in failed. Please try again.";
   }
 
-  return "Unable to complete authentication. Please try again.";
+  return "Unable to complete sign-in. Please try again.";
 }

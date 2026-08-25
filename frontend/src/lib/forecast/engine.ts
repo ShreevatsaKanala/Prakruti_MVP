@@ -15,6 +15,11 @@ import {
 } from "./crop-metadata";
 import type { ForecastFactor, PriceForecast, ProfitabilityEstimate } from "./types";
 
+/**
+ * PROVENANCE: DEMO/REFERENCE indicative price levels used ONLY when no live
+ * mandi print exists. Anything built from these must carry source "demo" or
+ * "estimated" and never be presented as a live Agmarknet price.
+ */
 export const DEMO_PRICES: Record<string, number> = {
   tomato: 2850,
   onion: 2780,
@@ -46,7 +51,10 @@ export const DEMO_PRICES: Record<string, number> = {
   "organic tomato": 4200,
 };
 
-/** Distinct last-vs-previous moves used when a mandi print has no real day-over-day change. */
+/**
+ * PROVENANCE: SYNTHETIC day-over-day moves (not recorded trades). Used only to
+ * shape indicative forecasts; never shown as actual mandi change.
+ */
 export const MARKET_MOVES: Record<string, number> = {
   ragi: 2.8,
   maize: -1.6,
@@ -67,6 +75,7 @@ export const MARKET_MOVES: Record<string, number> = {
   mango: -2.8,
 };
 
+/** SYNTHETIC indicative history (sine wobble) — for shaping charts only, never real trades. */
 export function indicativeHistory(last: number, changePct: number, points = 7): number[] {
   const series: number[] = [];
   let value = last / (1 + changePct / 100);

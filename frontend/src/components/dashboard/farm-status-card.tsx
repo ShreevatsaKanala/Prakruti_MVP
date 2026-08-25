@@ -33,7 +33,7 @@ export function FarmStatusCard({ farm }: { farm: FarmStatusVM }) {
           href={`/farms/${farm.id}`}
           className="mt-4 inline-block text-sm font-semibold text-[var(--prakruti-green)]"
         >
-          View farm details →
+          Open Digital Farm →
         </Link>
       ) : null}
     </Card>

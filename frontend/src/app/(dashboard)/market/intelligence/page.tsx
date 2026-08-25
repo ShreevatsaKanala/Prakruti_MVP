@@ -103,7 +103,7 @@ export default function MarketIntelligencePage() {
       <PageHeader
         eyebrow="Price Intelligence"
         title="Harvest-window price forecasts"
-        subtitle="Forecast prices, confidence bands, and timing — ask Ankur why a crop looks attractive."
+        subtitle="Harvest-window price outlook built from crop calendars and the latest mandi rates."
         meta={
           <>
             <span className="flex items-center gap-1.5 rounded-lg bg-[var(--prakruti-grey)] px-2.5 py-1 text-xs font-medium text-[var(--prakruti-grey-dark)]">
@@ -263,10 +263,10 @@ export default function MarketIntelligencePage() {
       <Card className="p-5">
         <SectionHeader
           title="Popular inputs in your area"
-          description={`Trending near ${district}`}
+          description={`What farmers near ${district} are buying this season`}
           icon={<IconPackage size={16} />}
         />
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {DEMO_AREA_INPUTS.map((inp) => (
             <div
               key={inp.id}

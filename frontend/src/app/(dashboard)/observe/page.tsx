@@ -88,6 +88,7 @@ export default function ObservePage() {
     let action = kn
       ? "10+ ಗಿಡಗಳಲ್ಲಿ ಖಚಿತವಾದರೆ ಗುರಿಯಿಟ್ಟ ಸಿಂಪಡಣೆ; ಬಿಸಿಲು ಗರಿಷ್ಠದಲ್ಲಿ ತಪ್ಪಿಸಿ."
       : "Apply targeted spray if confirmed on 10+ plants; avoid during peak heat.";
+    let plantNetNote: string | null = null;
     if (photoFile) {
       try {
         const identified = await api.identifyPlantPhoto(photoFile);
@@ -99,9 +100,15 @@ export default function ObservePage() {
           action = kn
             ? "ಇದು ಜಾತಿ ಗುರುತಿಸುವಿಕೆ, ರೋಗ ನಿರ್ಣಯವಲ್ಲ. ಎಲೆ ಚುಕ್ಕೆ/ಕೀಟಕ್ಕೆ ಹೊಲದಲ್ಲಿ ಖಚಿತಪಡಿಸಿ."
             : "This is species identification, not a disease diagnosis. Confirm leaf spots or pests in the field.";
+        } else {
+          plantNetNote = kn
+            ? "ಫೋಟೊ ಗುರುತಿಸುವಿಕೆ ಈ ಪ್ರದೇಶಕ್ಕೆ ಸಿದ್ಧವಾಗುತ್ತಿದೆ — ಈ ಫಲಿತಾಂಶ ನಿಮ್ಮ ವಿವರಣೆ ಆಧಾರಿತವಾಗಿದೆ."
+            : "Photo identification is being set up for your region — this result is based on your description.";
         }
       } catch {
-        /* keep text heuristic */
+        plantNetNote = kn
+          ? "ಫೋಟೊ ಗುರುತಿಸುವಿಕೆ ಈ ಪ್ರದೇಶಕ್ಕೆ ಸಿದ್ಧವಾಗುತ್ತಿದೆ — ಈ ಫಲಿತಾಂಶ ನಿಮ್ಮ ವಿವರಣೆ ಆಧಾರಿತವಾಗಿದೆ."
+          : "Photo identification is being set up for your region — this result is based on your description.";
       }
     }
     if (!photoFile || issue.startsWith("Possible") || issue.includes("ಒತ್ತಡ")) {
@@ -140,7 +147,10 @@ export default function ObservePage() {
       issue: llmAnalysis ? `${issue} — ${llmAnalysis}` : issue,
       action,
       urgency: issue.includes("thrips") || issue.includes("ತ್ರಿಪ್ಸ್") ? (kn ? "ಮಧ್ಯಮ" : "Medium") : kn ? "ಕಡಿಮೆ" : "Low",
-      community: kn ? "ಈ ವಾರ 2 ಹತ್ತಿರದ ರೈತರು ಇದೇ ಲಕ್ಷಣ ವರದಿ ಮಾಡಿದ್ದಾರೆ" : "2 nearby farmers reported similar signs this week",
+      // Practical guidance instead of fabricated social proof.
+      community:
+        plantNetNote ??
+        (kn ? "ಖಚಿತಪಡಿಸಲು ಹೊಲದಲ್ಲಿ 10+ ಗಿಡಗಳನ್ನು ಪರಿಶೀಲಿಸಿ." : "Tip: check 10+ plants across the field to confirm."),
       uncertain,
     });
     setProcessing(false);

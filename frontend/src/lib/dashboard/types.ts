@@ -1,4 +1,4 @@
-export type DataSource = "live" | "demo" | "estimated";
+export type DataSource = "live" | "demo" | "estimated" | "reference";
 
 export type AlertSeverity = "INFO" | "WATCH" | "IMPORTANT" | "URGENT";
 
@@ -24,6 +24,7 @@ export interface FarmStatusVM {
   farmName: string;
   location: string;
   area: string;
+  unit: string | null;
   soil: string;
   waterSource: string;
   irrigation: string;
@@ -50,10 +51,14 @@ export interface WeatherIntelligenceVM {
   rainfall: number | null;
   rainProbability: number | null;
   rainfallConfidence: number | null;
+  rainfallConfidenceSource?: string | null;
   windSpeed: number | null;
   et0: number | null;
+  et0Source?: string | null;
   soilMoisture: number | null;
+  soilMoistureSource?: string | null;
   vpd: number | null;
+  vpdSource?: string | null;
   trend: string;
   implication: string;
   sprayingWindow: string | null;
@@ -65,9 +70,19 @@ export interface MarketIntelligenceVM {
   source: DataSource;
   crop: string;
   mandi: string;
+  /** When true there is no real mandi print — UI must show "unavailable", not a price. */
+  unavailable: boolean;
   currentPrice: number;
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  variety?: string | null;
+  grade?: string | null;
+  /** Actual Agmarknet arrival date (dd/mm/yyyy string) for the print. */
+  arrivalDate?: string | null;
+  datasetSource?: string | null;
   previousPrice: number;
   msp: number | null;
+  mspSeason?: string | null;
   priceVsMsp: string;
   trend7d: string;
   trend30d: string;

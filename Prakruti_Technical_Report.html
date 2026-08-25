@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Prakruti — Technical Architecture &amp; Feature Report</title>
+<style>
+  :root {
+    --green: #1f6b45;
+    --green-dark: #144a30;
+    --green-light: #e7f2ec;
+    --purple: #6b4fa0;
+    --purple-light: #f0ebf8;
+    --orange: #c1440e;
+    --grey: #f3f4f3;
+    --grey-mid: #6b7280;
+    --line: #d8ded9;
+    --ink: #1c1f1e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    color: var(--ink);
+    background: #fbfcfb;
+    line-height: 1.55;
+  }
+  header.hero {
+    background: linear-gradient(135deg, var(--green-dark), var(--green) 60%, #2e8b57);
+    color: #fff;
+    padding: 48px 24px 40px;
+  }
+  header.hero .inner { max-width: 1080px; margin: 0 auto; }
+  header.hero h1 { margin: 0 0 8px; font-size: 2rem; }
+  header.hero .tagline { font-size: 1.05rem; opacity: .92; }
+  header.hero .meta { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: .85rem; opacity: .9; }
+  nav.toc {
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 10;
+  }
+  nav.toc .inner { max-width: 1080px; margin: 0 auto; padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .82rem; }
+  nav.toc a { color: var(--green); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 24px 60px; }
+  section { margin-top: 40px; }
+  h2 {
+    font-size: 1.4rem;
+    color: var(--green-dark);
+    border-bottom: 3px solid var(--green-light);
+    padding-bottom: 6px;
+    margin-bottom: 16px;
+  }
+  h3 { font-size: 1.1rem; color: var(--green-dark); margin: 22px 0 8px; }
+  p { margin: 8px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .86rem; margin: 10px 0; background: #fff; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--grey); font-weight: 600; color: var(--green-dark); }
+  tr:nth-child(even) td { background: #fafbfa; }
+  code {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    background: var(--green-light);
+    color: var(--green-dark);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: .84em;
+  }
+  pre {
+    background: #14211b; color: #d9efe4;
+    padding: 16px; border-radius: 10px; overflow-x: auto;
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: .82rem; line-height: 1.45;
+  }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 14px 0; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card .num { font-size: 1.7rem; font-weight: 700; color: var(--green); }
+  .card .lbl { font-size: .82rem; color: var(--grey-mid); }
+  .pill { display: inline-block; background: var(--green-light); color: var(--green-dark); border-radius: 999px; padding: 2px 10px; font-size: .75rem; font-weight: 600; margin: 2px 3px 2px 0; }
+  .pill.orange { background: #fdeee6; color: var(--orange); }
+  .pill.purple { background: var(--purple-light); color: var(--purple); }
+  .note { background: var(--green-light); border-left: 4px solid var(--green); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: .87rem; margin: 12px 0; }
+  .warn { background: #fdeee6; border-left: 4px solid var(--orange); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: .87rem; margin: 12px 0; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+  .tag { display:inline-block; font-size:.7rem; font-weight:700; border-radius:4px; padding:1px 7px; margin-right:6px; vertical-align:1px;}
+  .tag.back { background:#dbeafe; color:#1d4ed8; }
+  .tag.front { background:#fde68a; color:#92400e; }
+  .tag.both { background:#dcfce7; color:#166534; }
+  footer { text-align: center; color: var(--grey-mid); font-size: .8rem; padding: 20px; border-top: 1px solid var(--line); margin-top: 40px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="inner">
+    <h1>Prakruti</h1>
+    <div class="tagline">Technical Architecture &amp; Product Report — features, architecture, data, integrations, and everything about the platform</div>
+    <div class="meta">
+      <span>Generated: 20 Aug 2026</span>
+      <span>Backend: FastAPI 0.141</span>
+      <span>Frontend: Next.js 16.3 / React 19</span>
+      <span>Database: PostgreSQL</span>
+      <span>Branch: master · commit d058c1d</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="inner">
+    <a href="#overview">1. Overview</a>
+    <a href="#features">2. Features</a>
+    <a href="#architecture">3. Architecture</a>
+    <a href="#stack">4. Tech Stack</a>
+    <a href="#api">5. Backend API</a>
+    <a href="#data">6. Data Model</a>
+    <a href="#keys">7. API Keys &amp; Providers</a>
+    <a href="#frontend">8. Frontend</a>
+    <a href="#loc">9. Code Statistics</a>
+    <a href="#tests">10. Tests</a>
+    <a href="#security">11. Security</a>
+    <a href="#run">12. Running Locally</a>
+    <a href="#limits">13. Known Limits</a>
+  </div>
+</nav>
+
+<main>
+
+<section id="overview">
+  <h2>1. Product Overview</h2>
+  <p><strong>Prakruti</strong> is a full-stack digital agriculture platform for Indian farmers. It unifies <em>farm advisory</em>, <em>agronomic AI</em>, and <em>commerce</em> in one app: it reads live weather and market data for the farmer's location, produces ranked crop recommendations, lets a farmer diagnose crop problems, runs an AI chat agent ("Ankur") that can call the same live tools, and provides a marketplace for selling produce, forward contracts, credit tracking, and a dealer/procurement side.</p>
+  <p>The system is a monorepo with a <strong>Next.js 16 frontend</strong> (App Router, React 19, client-rendered dashboard) and a <strong>FastAPI backend</strong> (layered API → service → repository → SQLAlchemy models, PostgreSQL, Alembic migrations). Almost every data point is pulled live from external providers through a provider/adapter layer, with caching and graceful offline fallbacks. LLM-powered features (chat, recommendations, diagnosis) are driven by a multi-provider chain (OpenRouter → Groq → Gemini).</p>
+  <div class="note">This report intentionally lists the <strong>names and roles</strong> of every API key / credential used. Actual secret values are <strong>not</strong> printed anywhere in this document or in the repository — see §11.</div>
+</section>
+
+<section id="features">
+  <h2>2. Feature Catalogue</h2>
+
+  <h3>2.1 Onboarding &amp; Profile</h3>
+  <table>
+    <tr><th>Feature</th><th>Description</th><th>Where</th></tr>
+    <tr><td>Language selection</td><td>English / Kannada (ಕನ್ನಡ) picker before onboarding.</td><td>Frontend</td></tr>
+    <tr><td>Phone OTP sign-in</td><td>OTP request + verify (debug OTP in dev), JWT access (15 min) + refresh (7 days) tokens.</td><td>Backend auth</td></tr>
+    <tr><td>Guided onboarding wizard</td><td>Steps: name → location (geocoding + pincode) → land/plots → soil → irrigation → history → season; tracks <code>current_step</code> and completion.</td><td>Frontend + backend</td></tr>
+    <tr><td>Farm CRUD</td><td>Multiple farms per user with plots, coordinates, area, soil, water source, irrigation.</td><td>Backend farms</td></tr>
+    <tr><td>My Season tab</td><td>Shows current crop, age band, condition from backend; reflects onboarding crop and "Plant this" actions.</td><td>Frontend</td></tr>
+  </table>
+
+  <h3>2.2 Weather Intelligence</h3>
+  <table>
+    <tr><th>Feature</th><th>Description</th></tr>
+    <tr><td>Live weather snapshot</td><td>Temperature, feels-like, humidity, rainfall, wind, source live/estimated/stale.</td></tr>
+    <tr><td>Derived agronomy fields</td><td>ET₀ (Hargreaves–Samuelson), VPD, soil-moisture index, rainfall confidence — computed server-side when provider omits them.</td></tr>
+    <tr><td>16-day forecast</td><td>Daily high/low, rain probability, rainfall, condition (provider-limited to what upstream returns).</td></tr>
+    <tr><td>Air quality</td><td>OpenAQ AQI label + PM2.5.</td></tr>
+    <tr><td>Flood risk</td><td>Risk level for the location.</td></tr>
+    <tr><td>Satellite NDVI</td><td>Copernicus Sentinel-2 vegetation index with bbox/time/cloud retries.</td></tr>
+    <tr><td>Climate bundle</td><td>Ensemble rainfall confidence, historical archive, historical forecast, NASA POWER daily series.</td></tr>
+    <tr><td>Agronomic interpretation</td><td>Trend + spraying-window guidance derived from conditions.</td></tr>
+  </table>
+
+  <h3>2.3 Recommendations (AI)</h3>
+  <table>
+    <tr><th>Feature</th><th>Description</th></tr>
+    <tr><td>Rule-based scoring</td><td>Scores 7 crop profiles (paddy, maize, cotton, groundnut, millet, pulses, vegetables) against soil, irrigation, water source, area, live weather, and market/MSP spread.</td></tr>
+    <tr><td>LLM enrichment</td><td><code>llm_summary</code> narrative written by the OpenRouter→Groq→Gemini chain, distinct per recommendation.</td></tr>
+    <tr><td>Decision workflow</td><td>Recommendation → decision (plant this) → inputs → risk; "Plant this" now updates the backend season.</td></tr>
+  </table>
+
+  <h3>2.4 Ankur AI Chat Agent</h3>
+  <table>
+    <tr><th>Feature</th><th>Description</th></tr>
+    <tr><td>Agent loop</td><td>System prompt + tool calling (max 5 rounds) over OpenRouter/Groq/Gemini; tools read LIVE farm data.</td></tr>
+    <tr><td>Tool belt</td><td>Weather, market price, recommendation, diagnosis, AQI, flood, NDVI, credit, dealers, contracts, farm profile, product explainer.</td></tr>
+    <tr><td>Chat history</td><td>Server-side conversations &amp; messages (<code>conversations</code>, <code>chat_messages</code>); sidebar to list/new/open/delete; per-conversation load.</td></tr>
+    <tr><td>Markdown rendering</td><td>Headings, lists, quotes, code, and <strong>tables</strong> in chat output.</td></tr>
+    <tr><td>Voice</td><td>Mic transcription (Sarvam STT) + speak (TTS with browser fallback).</td></tr>
+  </table>
+
+  <h3>2.5 Crop Diagnosis</h3>
+  <table>
+    <tr><th>Feature</th><th>Description</th></tr>
+    <tr><td>Text observation</td><td>Farmer describes the problem; keyword heuristics produce an initial assessment.</td></tr>
+    <tr><td>Photo identification</td><td>PlantNet species match from an uploaded image.</td></tr>
+    <tr><td>LLM analysis</td><td><code>POST /farmer/diagnosis</code> persists an LLM-written analysis (<code>analysis_source=llm</code>), shown in the observe page.</td></tr>
+    <tr><td>Reports list</td><td>Recent diagnosis reports per user.</td></tr>
+  </table>
+
+  <h3>2.6 Market &amp; Price Intelligence</h3>
+  <table>
+    <tr><th>Feature</th><th>Description</th></tr>
+    <tr><td>Mandi prices</td><td>Data.gov.in Agmarknet-based prices per crop/district, cached 24h.</td></tr>
+    <tr><td>MSP reference</td><td>MSP table with estimated-vs-official flag.</td></tr>
+    <tr><td>Price charts</td><td>Last price, forecast band (harvest window), comparison vs MSP, dual-line charts.</td></tr>
+    <tr><td>Plant this</td><td>From a crop's price intelligence page → plant flow (now syncs season).</td></tr>
+  </table>
+
+  <h3>2.7 Marketplace &amp; Commerce</h3>
+  <table>
+    <tr><th>Feature</th><th>Description</th></tr>
+    <tr><td>Listing browse</td><td>Spot + forward listings with crop photos, grade, quality, price/quintal.</td></tr>
+    <tr><td>My Listings</td><td>Farmer's own listings with full details (crop, grade, quality, posted date, window); post-publish lands here.</td></tr>
+    <tr><td>Cart &amp; checkout</td><td>Quantity-aware cart, payment screen, order confirmation.</td></tr>
+    <tr><td>Forward contracts</td><td>Forward-listing interest + contract pages.</td></tr>
+    <tr><td>Credit</td><td>Loan state machine (application → disbursed) with bank reference.</td></tr>
+    <tr><td>Dealer portal</td><td>Dealer login, onboarding, inventory, prices, procurement, farmers, feedback, settings.</td></tr>
+  </table>
+
+  <h3>2.8 Interactive Farm Map</h3>
+  <table>
+    <tr><th>Feature</th><th>Description</th></tr>
+    <tr><td>Satellite map</td><td>MapLibre GL satellite raster tiles rendered interactively (drag/zoom + navigation control).</td></tr>
+    <tr><td>Tile proxy</td><td><code>GET /api/v1/location/map-tiles/{z}/{x}/{y}</code> keeps the MapTiler key server-side (auth required, 24h cache).</td></tr>
+    <tr><td>Farm marker &amp; zone chips</td><td>Marker at farm coordinates (fallback default center) + crop-health block chips overlay.</td></tr>
+  </table>
+
+  <h3>2.9 Misc / Admin</h3>
+  <table>
+    <tr><th>Feature</th><th>Description</th></tr>
+    <tr><td>Dealer subscription tier</td><td>bronze/gold/pro flag via <code>farmer_profiles.subscription_tier</code>.</td></tr>
+    <tr><td>Farmer subscription</td><td>free/pro tier endpoint.</td></tr>
+    <tr><td>Admin health</td><td>Simple admin router placeholder.</td></tr>
+    <tr><td>i18n</td><td>English + Kannada string tables used across the UI.</td></tr>
+  </table>
+</section>
+
+<section id="architecture">
+  <h2>3. System Architecture</h2>
+  <pre>
+ ┌────────────────────────────── FRONTEND (Next.js 16 · React 19 · :3000) ──────────────────────────────┐
+ │  App Router pages (40 routes)                     lib/ (typed API client, state, i18n, engine)       │
+ │  • dashboard / market / recommendations / chat / observe / season / farms / marketplace / dealer    │
+ │  • MapLibre interactive map · Recharts charts · Markdown renderer · Voice (mic + speak)              │
+ │  • Auth provider (JWT in memory + storage) · Design-system components · localStorage demo state     │
+ └───────────────┬───────────────────────────────────────────────────────────────────────────────────┘
+                 │ HTTPS · Authorization: Bearer &lt;JWT&gt;
+ ┌───────────────▼─────────────────────────────── BACKEND (FastAPI · :8000) ───────────────────────────┐
+ │  main.py → 13 routers (59 endpoints) under /api/v1/{auth,farms,recommendation,weather,market,       │
+ │   onboarding,chat,speech,location,dealer,farmer,forward-interest,admin}                             │
+ │  Layers: API router → Service (business logic) → Repository (SQLAlchemy) → Model                    │
+ │  Services: auth, weather, market, recommendation, assistant(+tools), chat_history, diagnosis,       │
+ │   onboarding, speech, persistence, llm, market/location intelligence                                │
+ │  Caching: weather_cache / market_prices tables + TTLs                                                │
+ └──────┬──────────────┬──────────────┬──────────────┬──────────────────┬─────────────────────────────┘
+        │              │              │              │                  │
+   PostgreSQL     LLM providers   Weather/data      Maps/geocode       Voice
+   (SQLAlchemy +  OpenRouter→      OpenWeatherMap    MapTiler           Sarvam STT/TTS
+    Alembic)      Groq→Gemini      Open-Meteo        LocationIQ         (browser fallback)
+   15 tables       (Ankur, recs,    OpenAQ           India Post
+                   diagnosis)       NASA POWER
+                                   data.gov.in
+                                   PlantNet
+                                   Copernicus
+  </pre>
+
+  <h3>Layered backend design</h3>
+  <ul class="tight">
+    <li><strong>API layer</strong> (<code>app/api/v1/*/router.py</code>) — HTTP contract, auth dependency, request validation via Pydantic.</li>
+    <li><strong>Service layer</strong> (<code>app/services/*.py</code>) — business logic, cross-provider aggregation, LLM calls, fallbacks.</li>
+    <li><strong>Repository layer</strong> (<code>app/repositories/*.py</code>) — data access, one class per aggregate.</li>
+    <li><strong>Model layer</strong> (<code>app/models/entities.py</code>) — SQLAlchemy 2 typed ORM; <code>UUIDPrimaryKeyMixin</code>, <code>TimestampMixin</code>, <code>SoftDeleteMixin</code>.</li>
+    <li><strong>Provider layer</strong> (<code>app/providers/*.py</code>) — adapters over every external API, each returning normalized payloads so services never touch vendor formats.</li>
+  </ul>
+
+  <div class="note">The backend restarts cleanly as a single uvicorn worker on <code>127.0.0.1:8000</code>; the frontend runs <code>next dev</code> on <code>localhost:3000</code>. CORS allows localhost dev origins plus a vercel/onrender/railway/fly regex.</div>
+</section>
+
+<section id="stack">
+  <h2>4. Technology Stack</h2>
+  <div class="cards">
+    <div class="card"><div class="num">Next.js 16.3</div><div class="lbl">App Router · Turbopack · React 19</div></div>
+    <div class="card"><div class="num">FastAPI 0.141</div><div class="lbl">Async-ready Python REST framework + Pydantic</div></div>
+    <div class="card"><div class="num">PostgreSQL</div><div class="lbl">SQLAlchemy 2.0 · psycopg2 · Alembic</div></div>
+    <div class="card"><div class="num">MapLibre 6.4</div><div class="lbl">Interactive satellite map</div></div>
+    <div class="card"><div class="num">Recharts 3.10</div><div class="lbl">Price / forecast / rain charts</div></div>
+    <div class="card"><div class="num">httpx</div><div class="lbl">Sync/async HTTP to all providers + LLMs</div></div>
+  </div>
+
+  <h3>Backend dependencies (direct)</h3>
+  <p><span class="pill">fastapi</span><span class="pill">uvicorn</span><span class="pill">sqlalchemy</span><span class="pill">alembic</span><span class="pill">psycopg2-binary</span><span class="pill">pydantic / pydantic-settings</span><span class="pill">PyJWT</span><span class="pill">httpx</span><span class="pill">python-dotenv</span><span class="pill">redis</span><span class="pill">supabase (client libs)</span><span class="pill">cryptography</span><span class="pill">pytest</span></p>
+  <h3>Frontend dependencies</h3>
+  <p><span class="pill">next@16.3.0</span><span class="pill">react@19.2.8</span><span class="pill">react-dom</span><span class="pill">maplibre-gl@6.4.1</span><span class="pill">recharts@3.10.1</span><span class="pill">clsx</span></p>
+</section>
+
+<section id="api">
+  <h2>5. Backend API Surface</h2>
+  <p>59 endpoints across 13 routers, all under <code>/api/v1</code>:</p>
+  <table>
+    <tr><th>Router</th><th>Prefix</th><th>Endpoints</th><th>Purpose</th></tr>
+    <tr><td>auth</td><td>/auth</td><td>6</td><td>OTP request/verify, refresh, logout, /me (GET+PATCH)</td></tr>
+    <tr><td>onboarding</td><td>/onboarding</td><td>9</td><td>Status + steps: profile, location, farm, soil, irrigation, history, season, complete</td></tr>
+    <tr><td>farms</td><td>/farms</td><td>6</td><td>Farm CRUD per user</td></tr>
+    <tr><td>weather</td><td>/weather</td><td>9</td><td>intelligence, historical, historical-forecast, ensemble, nasa-power, air-quality, flood, ndvi</td></tr>
+    <tr><td>market</td><td>/market</td><td>3</td><td>Price intelligence, history, forecast band</td></tr>
+    <tr><td>recommendation</td><td>/recommendation</td><td>4</td><td>Generate, history, get by id (+health)</td></tr>
+    <tr><td>chat</td><td>/chat</td><td>6</td><td>/assistant, /health, conversations CRUD + messages</td></tr>
+    <tr><td>speech</td><td>/speech</td><td>2</td><td>Transcribe (STT), speak (TTS)</td></tr>
+    <tr><td>location</td><td>/location</td><td>4</td><td>geocode, pincode lookup, map-static, map-tiles proxy</td></tr>
+    <tr><td>farmer</td><td>/farmer</td><td>6</td><td>diagnosis (list/create/identify), credit-loan (get/put), subscription</td></tr>
+    <tr><td>dealer</td><td>/dealer</td><td>2</td><td>Dealer subscription get/update</td></tr>
+    <tr><td>forward-interest</td><td>/forward-interest</td><td>1</td><td>Forward contract interest registration</td></tr>
+    <tr><td>admin</td><td>/admin</td><td>1</td><td>Admin placeholder</td></tr>
+  </table>
+  <p>Auth model: <code>HTTPBearer</code> → <code>get_current_user</code> (required) or <code>get_optional_user</code> (chat allows guests). JWT access token 15 min, refresh 7 days; OTP challenges hashed.</p>
+</section>
+
+<section id="data">
+  <h2>6. Data Model — 15 Tables</h2>
+  <table>
+    <tr><th>Table</th><th>Model</th><th>Role</th></tr>
+    <tr><td>otp_challenges</td><td>OTPChallenge</td><td>Hashed OTP + expiry</td></tr>
+    <tr><td>auth_tokens</td><td>AuthToken</td><td>Refresh tokens, revocable</td></tr>
+    <tr><td>users</td><td>User</td><td>Phone, name, language; soft-deletable</td></tr>
+    <tr><td>farmer_profiles</td><td>FarmerProfile</td><td>Location, history, season state, subscription tier</td></tr>
+    <tr><td>farms</td><td>Farm</td><td>Farm + coordinates + area + soil/water/irrigation</td></tr>
+    <tr><td>farm_plots</td><td>FarmPlot</td><td>Per-plot soil, water, irrigation</td></tr>
+    <tr><td>farm_season_crops</td><td>FarmSeasonCrop</td><td>Current sown crop, age band, condition</td></tr>
+    <tr><td>recommendations</td><td>Recommendation</td><td>Rule result JSON + weather/market/soil snapshots</td></tr>
+    <tr><td>conversations</td><td>Conversation</td><td>Chat threads (title, farm)</td></tr>
+    <tr><td>chat_messages</td><td>ChatMessage</td><td>User/assistant turns, tool refs</td></tr>
+    <tr><td>dealer_profiles</td><td>DealerProfile</td><td>Dealer tier / pro flag</td></tr>
+    <tr><td>crop_diagnosis_reports</td><td>CropDiagnosisReport</td><td>Diagnoses + LLM analysis columns</td></tr>
+    <tr><td>credit_loan_applications</td><td>CreditLoanApplication</td><td>Loan state JSON per user</td></tr>
+    <tr><td>weather_cache</td><td>WeatherCache</td><td>Cached weather + extended data (et0, soil, vpd, forecast)</td></tr>
+    <tr><td>market_prices</td><td>MarketPrice</td><td>Mandi prices per crop/district + MSP</td></tr>
+  </table>
+  <p>7 Alembic migrations evolve the schema: <code>20260808_auth_schema → 20260808_initial_schema → 20260814_farms_partial_unique → 20260815_farmer_onboarding → 20260816_weather_extended → 20260817_user_persistence → 20260820_diagnosis_llm</code> (head).</p>
+</section>
+
+<section id="keys">
+  <h2>7. API Keys &amp; External Providers</h2>
+  <p>All credentials are read from <code>backend/.env</code> via <code>app/core/config.py</code> (pydantic-settings). Values are redacted here (<code>••••</code>) on purpose.</p>
+  <table>
+    <tr><th>Env variable</th><th>Provider</th><th>How it contributes</th><th>Consumed by</th><th>Status</th></tr>
+    <tr><td><code>OPENWEATHER_API_KEY</code></td><td>OpenWeatherMap</td><td>Current weather snapshot + 16-day forecast (temperature, rainfall, humidity, wind, conditions) for weather intelligence and recommendations.</td><td><code>providers/weather.py</code></td><td class="pill">Live</td></tr>
+    <tr><td><code>DATA_GOV_IN_API_KEY</code></td><td>data.gov.in (Agmarknet)</td><td>Mandi/agricultural market prices and history used for market intelligence, price charts, and the market signal in recommendations.</td><td><code>providers/market.py</code>, <code>msp_reference.py</code></td><td class="pill">Live</td></tr>
+    <tr><td><code>OPENROUTER_API_KEY</code></td><td>OpenRouter</td><td>Primary LLM for the Ankur chat agent, recommendation summaries, and diagnosis analysis (model + fallback model).</td><td><code>services/assistant.py</code>, <code>services/llm.py</code></td><td class="pill">Live</td></tr>
+    <tr><td><code>GROQ_API_KEY</code></td><td>Groq</td><td>Fast LLM fallback / preferred provider for the agent tool loop and LLM completions.</td><td><code>services/assistant.py</code>, <code>services/llm.py</code></td><td class="pill">Live</td></tr>
+    <tr><td><code>GEMINI_API_KEY</code></td><td>Google Gemini</td><td>Third LLM fallback for chat / recommendation / diagnosis.</td><td><code>services/assistant.py</code>, <code>services/llm.py</code></td><td class="pill">Live</td></tr>
+    <tr><td><code>SARVAM_API_KEY</code></td><td>Sarvam AI</td><td>Speech-to-text (Kannada/English transcription) and text-to-speech voice replies for Ankur.</td><td><code>services/speech.py</code></td><td class="pill orange">No credits</td></tr>
+    <tr><td><code>PLANTNET_API_KEY</code></td><td>PlantNet</td><td>Species identification from farmer photo uploads in the diagnosis flow.</td><td><code>providers/plantnet.py</code></td><td class="pill">Live</td></tr>
+    <tr><td><code>MAPTILER_API_KEY</code></td><td>MapTiler</td><td>Satellite raster tiles (rendered via MapLibre through the backend tile proxy) and geocoding.</td><td><code>providers/geocoding.py</code>, tile proxy in <code>api/v1/location/router.py</code></td><td class="pill">Live (no static-maps entitlement)</td></tr>
+    <tr><td><code>LOCATIONIQ_API_KEY</code></td><td>LocationIQ</td><td>Fallback geocoding + pincode lookup for onboarding location.</td><td><code>providers/locationiq.py</code>, <code>india_post.py</code></td><td class="pill">Live</td></tr>
+    <tr><td><code>OPENAQ_API_KEY</code></td><td>OpenAQ</td><td>Air quality (AQI label + PM2.5) shown in weather intelligence.</td><td><code>providers/openaq.py</code></td><td class="pill">Live</td></tr>
+    <tr><td><code>COPERNICUS_CLIENT_ID</code> / <code>COPERNICUS_CLIENT_SECRET</code></td><td>Copernicus Dataspace (Sentinel-2)</td><td>OAuth client credentials → satellite NDVI vegetation index with retry on bbox/time/cloud windows.</td><td><code>providers/copernicus.py</code></td><td class="pill">Live (data-dependent)</td></tr>
+    <tr><td><code>SUPABASE_URL</code> / <code>SUPABASE_ANON_KEY</code> / <code>SUPABASE_SERVICE_ROLE_KEY</code></td><td>Supabase</td><td>Optional configured keys; primary persistence is direct PostgreSQL via <code>DATABASE_URL</code>.</td><td>config only</td><td class="pill">Configured</td></tr>
+    <tr><td><code>JWT_SECRET_KEY</code> / <code>JWT_REFRESH_SECRET_KEY</code></td><td>Internal</td><td>Signs access (15 min) and refresh (7 day) tokens.</td><td><code>core/security.py</code></td><td class="pill orange">Dev defaults</td></tr>
+    <tr><td><code>DATABASE_URL</code></td><td>PostgreSQL</td><td>Primary relational store for all persistence.</td><td><code>core/database.py</code></td><td class="pill">Live</td></tr>
+  </table>
+
+  <h3>Free/embedded data (no key)</h3>
+  <ul class="tight">
+    <li><strong>Open-Meteo</strong> — historical weather, ensemble rainfall confidence, historical forecast (<code>providers/openmeteo.py</code>).</li>
+    <li><strong>NASA POWER</strong> — 30-day radiation/rainfall climatology (<code>providers/nasa_power.py</code>).</li>
+    <li><strong>India Post</strong> — pincode office lookup (<code>providers/india_post.py</code>).</li>
+  </ul>
+
+  <h3>How the LLM chain works</h3>
+  <p><code>services/llm.py</code> exposes <code>run_completion()</code> / <code>run_json()</code>. It tries providers in the order selected by <code>assistant_provider</code> (default <code>groq</code>: Groq → OpenRouter → Gemini), returning the first non-empty completion; every failure is logged and skipped. The same chain powers the Ankur agent loop (<code>services/assistant.py</code>, up to 5 tool rounds), recommendation summaries, and diagnosis analysis.</p>
+</section>
+
+<section id="frontend">
+  <h2>8. Frontend Architecture</h2>
+  <p>Next.js App Router with route groups: <code>(marketing)</code>, <code>(auth)</code>, <code>(dashboard)</code>, <code>(dealer)</code>, plus top-level <code>marketplace</code>, <code>onboarding</code>, <code>chat</code>, <code>contracts</code>, <code>credit</code>… — <strong>40 routes</strong> total.</p>
+  <h3>Key modules</h3>
+  <table>
+    <tr><th>Module</th><th>Path</th><th>Role</th></tr>
+    <tr><td>Typed API client</td><td><code>lib/api.ts</code> (763 lines)</td><td>All backend calls, auth header injection, retry/timeout, response typing</td></tr>
+    <tr><td>Auth provider</td><td><code>components/auth/auth-provider.tsx</code></td><td>Login state, token lifecycle, exposes <code>api</code> + <code>user</code></td></tr>
+    <tr><td>Dashboard VM</td><td><code>lib/dashboard/build-dashboard-vm.ts</code> (600)</td><td>Aggregates onboarding + weather + market + recs into one typed view model</td></tr>
+    <tr><td>Assistant engine</td><td><code>lib/assistant/</code></td><td>Context building, offline fallback replies, chat client, suggested prompts</td></tr>
+    <tr><td>Planting helper</td><td><code>lib/planting.ts</code></td><td>Records "Plant this" → backend season + local crop decision</td></tr>
+    <tr><td>i18n</td><td><code>lib/i18n/farmer.ts</code> (406)</td><td>English + Kannada strings via <code>useFarmerT</code></td></tr>
+    <tr><td>Marketplace state</td><td><code>lib/marketplace/state.ts</code>, <code>listings.ts</code></td><td>Local listings, cart, order persistence (localStorage)</td></tr>
+    <tr><td>Prototype state</td><td><code>lib/prototype-state.ts</code></td><td>Demo decisions/orders/contracts used by UI until backend feature is used</td></tr>
+    <tr><td>Design system</td><td><code>components/ui/*</code></td><td>Card, Button, Badge, Spinner, Markdown, DataSourceBadge…</td></tr>
+    <tr><td>Charts</td><td><code>components/charts/</code></td><td>Recharts wrappers: price area/dual-line, temp, rain bars</td></tr>
+    <tr><td>Voice</td><td><code>components/voice/</code></td><td>Mic button (Sarvam STT) + speak button (Sarvam TTS → browser fallback)</td></tr>
+  </table>
+  <h3>Charts &amp; maps</h3>
+  <p>Price intelligence renders area charts, dual-line (last vs MSP) comparisons, and harvest-window forecast bands. The farm card renders a MapLibre satellite map (drag/zoom, navigation control, marker) using tiles proxied through the backend so the MapTiler key never reaches the browser.</p>
+</section>
+
+<section id="loc">
+  <h2>9. Code Statistics</h2>
+  <div class="cards">
+    <div class="card"><div class="num">26,258</div><div class="lbl">Backend + frontend source LOC</div></div>
+    <div class="card"><div class="num">297</div><div class="lbl">Source files (py + ts/tsx)</div></div>
+    <div class="card"><div class="num">59</div><div class="lbl">Backend REST endpoints</div></div>
+    <div class="card"><div class="num">40</div><div class="lbl">Frontend routes</div></div>
+  </div>
+  <table>
+    <tr><th>Area</th><th>Files</th><th>Lines</th><th>Details</th></tr>
+    <tr><td>Backend (Python)</td><td>108</td><td>9,053</td><td>APIs, services, repositories, models, providers, tests</td></tr>
+    <tr><td>Frontend (TS/TSX)</td><td>189</td><td>17,154</td><td>Pages, components, lib, UI kit, i18n</td></tr>
+    <tr><td>Frontend CSS</td><td>1</td><td>283</td><td>Global design tokens/theme</td></tr>
+    <tr><td>Config (JS/JSON)</td><td>6</td><td>7,572</td><td>package.json, next/lint/ts config, etc.</td></tr>
+    <tr><td>Documentation (MD)</td><td>7</td><td>2,181</td><td>README + AGENTS + specs</td></tr>
+  </table>
+
+  <h3>Largest backend modules</h3>
+  <table>
+    <tr><th>File</th><th>Lines</th><th>Purpose</th></tr>
+    <tr><td><code>services/assistant_tools.py</code></td><td>491</td><td>Ankur's 12+ live-data tools</td></tr>
+    <tr><td><code>services/recommendation.py</code></td><td>447</td><td>Crop scoring + LLM enrichment</td></tr>
+    <tr><td><code>services/assistant.py</code></td><td>391</td><td>Multi-provider agent loop</td></tr>
+    <tr><td><code>services/weather.py</code></td><td>384</td><td>Weather intelligence + derived fields</td></tr>
+    <tr><td><code>services/market.py</code></td><td>333</td><td>Mandi price intelligence + MSP</td></tr>
+    <tr><td><code>services/onboarding.py</code></td><td>263</td><td>Onboarding state machine</td></tr>
+    <tr><td><code>services/llm.py</code></td><td>195</td><td>Shared LLM completion chain</td></tr>
+  </table>
+
+  <h3>Largest frontend modules</h3>
+  <table>
+    <tr><th>File</th><th>Lines</th><th>Purpose</th></tr>
+    <tr><td><code>lib/api.ts</code></td><td>763</td><td>Full typed API client</td></tr>
+    <tr><td><code>lib/dashboard/build-dashboard-vm.ts</code></td><td>600</td><td>Dashboard view-model builder</td></tr>
+    <tr><td><code>components/onboarding/onboarding-wizard.tsx</code></td><td>597</td><td>Onboarding steps</td></tr>
+    <tr><td><code>lib/marketplace/listings.ts</code></td><td>540</td><td>Listing data + demo listings</td></tr>
+    <tr><td><code>app/(dashboard)/market/page.tsx</code></td><td>490</td><td>Market / price intelligence page</td></tr>
+    <tr><td><code>components/icons/prakruti-icons.tsx</code></td><td>416</td><td>SVG icon set</td></tr>
+    <tr><td><code>lib/i18n/farmer.ts</code></td><td>406</td><td>EN/KN strings</td></tr>
+    <tr><td><code>app/(dashboard)/chat/page.tsx</code></td><td>367</td><td>Ankur chat + history sidebar</td></tr>
+  </table>
+</section>
+
+<section id="tests">
+  <h2>10. Tests &amp; Verification</h2>
+  <div class="cards">
+    <div class="card"><div class="num">95</div><div class="lbl">pytest tests passing</div></div>
+    <div class="card"><div class="num">11</div><div class="lbl">test files</div></div>
+    <div class="card"><div class="num">40/40</div><div class="lbl">routes build OK</div></div>
+    <div class="card"><div class="num">0</div><div class="lbl">tsc / eslint errors</div></div>
+  </div>
+  <ul class="tight">
+    <li>Backend: <code>pytest -q</code> → <strong>95 passed</strong> (auth OTP, farms, onboarding, recommendations, intelligence endpoints, climate APIs, speech).</li>
+    <li>Frontend: <code>npx tsc --noEmit</code>, <code>npm run lint</code>, <code>npm run build</code> all clean.</li>
+    <li>Live smoke tests: season update, weather derived fields, chat history CRUD + persistence, LLM diagnosis, LLM recommendation summary, tile proxy.</li>
+  </ul>
+</section>
+
+<section id="security">
+  <h2>11. Security</h2>
+  <ul class="tight">
+    <li><strong>Secrets never leave the server.</strong> Map tiles, geocoding, weather, LLM, and plant keys are used server-side only; the tile proxy attaches the MapTiler key in backend requests, never in the browser bundle.</li>
+    <li><strong>JWT auth</strong> with short-lived access tokens, revocable refresh tokens, and hashed OTP challenges.</li>
+    <li><strong>Owner-scoped queries</strong> — repositories filter by <code>user_id</code> (farms, recommendations, conversations, diagnosis, credit).</li>
+    <li><strong>Validation</strong> — Pydantic request/response schemas everywhere; length limits on chat, diagnosis, OTP fields.</li>
+    <li><strong>CORS</strong> restricted to localhost dev + allowed host regexes.</li>
+    <li><strong>No secrets in git</strong> — the previous <code>Prakruti_Technical_Architecture_Report.txt</code> (a raw 4.2 MB environment dump) is intentionally left untracked; this report lists only key <em>names</em>.</li>
+  </ul>
+</section>
+
+<section id="run">
+  <h2>12. Running Locally</h2>
+  <pre># backend (port 8000)
+cd backend
+.venv\Scripts\python.exe -m alembic upgrade head
+.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# frontend (port 3000)
+cd frontend
+npm run dev
+
+# verify
+npm run lint && npx tsc --noEmit && npm run build   # frontend
+pytest -q                                            # backend</pre>
+  <p>Environment lives in <code>backend/.env</code> (required: <code>DATABASE_URL</code>; optional but functional: the provider keys in §7). Test login: phone <code>9100000099</code> with the <code>debug_otp</code> returned by <code>/auth/request-otp</code>.</p>
+</section>
+
+<section id="limits">
+  <h2>13. Known Limitations &amp; Pending Work</h2>
+  <ul class="tight">
+    <li>OpenWeatherMap's 5-day API returns at most ~6 forecast days here; the UI labels it accordingly.</li>
+    <li>Sarvam TTS/STT key currently has no credits — voice falls back to the browser <code>speechSynthesis</code>.</li>
+    <li>Copernicus NDVI is data-dependent ("no cloud-free scene" is possible for a given farm/window); retries widen bbox/time/cloud.</li>
+    <li>MapTiler key lacks a static-maps entitlement — solved by the MapLibre raster tile proxy path.</li>
+    <li>Marketplace orders/cart and some dealer flows persist in localStorage rather than the database.</li>
+    <li>Several bug fixes and UI polish items are queued for a follow-up round.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  Prakruti — Technical Architecture &amp; Feature Report · generated 20 Aug 2026 · repo master @ d058c1d
+</footer>
+
+</body>
+</html>

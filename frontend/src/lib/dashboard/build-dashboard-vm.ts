@@ -8,7 +8,6 @@ import type {
   WeatherIntelligence,
 } from "@/lib/api";
 import { DEMO_CROP_DEFAULTS } from "@/lib/dashboard/demo-data";
-import { DEMO_PRICES, indicativeHistory, MARKET_MOVES } from "@/lib/forecast/engine";
 import { confidenceToPercent } from "@/lib/format-percent";
 import type {
   AlertVM,
@@ -72,6 +71,7 @@ function buildFarmStatus(farm: Farm | null, onboarding: OnboardingStatus | null)
     farmName: source.farm_name,
     location: locationParts.join(" · ") || "Karnataka",
     area: source.area && source.unit ? `${source.area} ${source.unit}` : "—",
+    unit: source.unit ?? null,
     soil: source.soil_type ?? "—",
     waterSource: source.water_source ?? "—",
     irrigation: source.irrigation ?? "—",
@@ -106,10 +106,14 @@ export function mapWeatherIntelligence(api: WeatherIntelligence): WeatherIntelli
     rainfall: parseNum(api.rainfall_mm),
     rainProbability: parseNum(api.rain_probability),
     rainfallConfidence: parseNum(api.rainfall_confidence ?? null),
+    rainfallConfidenceSource: api.rainfall_confidence_source ?? null,
     windSpeed: parseNum(api.wind_speed),
     et0: parseNum(api.et0_mm ?? null),
+    et0Source: api.et0_source ?? null,
     soilMoisture: parseNum(api.soil_moisture ?? null),
+    soilMoistureSource: api.soil_moisture_source ?? null,
     vpd: parseNum(api.vpd ?? null),
+    vpdSource: api.vpd_source ?? null,
     trend: api.trend,
     implication: api.interpretation,
     sprayingWindow: api.spraying_window,
@@ -129,10 +133,18 @@ export function mapMarketIntelligence(api: MarketIntelligence): MarketIntelligen
   return {
     source: mapApiSource(api.source, api.stale),
     crop: api.crop,
-    mandi: api.mandi ?? "Nearest mandi",
+    mandi: api.mandi ?? "Mandi not reported",
+    unavailable: false,
     currentPrice,
+    minPrice: parseNum(api.min_price ?? null),
+    maxPrice: parseNum(api.max_price ?? null),
+    variety: api.variety ?? null,
+    grade: api.grade ?? null,
+    arrivalDate: api.arrival_date ?? null,
+    datasetSource: api.dataset_source ?? null,
     previousPrice,
     msp: parseNum(api.msp),
+    mspSeason: api.msp_season ?? null,
     priceVsMsp: api.price_vs_msp,
     trend7d: api.trend_7d,
     trend30d: api.trend_30d,
@@ -141,7 +153,8 @@ export function mapMarketIntelligence(api: MarketIntelligence): MarketIntelligen
     history7d: history7d.length > 0 ? history7d : [currentPrice],
     history30d: history30d.length > 0 ? history30d : [currentPrice],
     distanceKm: parseNum(api.distance_km ?? null),
-    reportedAt: api.last_sale_at ?? api.last_updated,
+    // Prefer the actual Agmarknet arrival date over cache timestamps.
+    reportedAt: api.arrival_date ?? api.last_sale_at ?? api.last_updated,
   };
 }
 
@@ -154,12 +167,14 @@ function extractWeatherFromContext(context: WeatherContext | null | undefined): 
   const wind = parseNum(String(s.wind_speed ?? ""));
 
   return {
-    source: context.stale ? "estimated" : "live",
+    // Snapshot persisted with a past recommendation: real observation, but of
+    // unknown age — never present it as current live data.
+    source: "estimated",
     temperature: temp,
-    feelsLike: temp !== null ? temp + 2 : null,
+    feelsLike: null,
     humidity,
     rainfall,
-    rainProbability: rainfall !== null && rainfall > 3 ? 72 : 25,
+    rainProbability: null,
     rainfallConfidence: null,
     windSpeed: wind,
     et0: null,
@@ -171,7 +186,7 @@ function extractWeatherFromContext(context: WeatherContext | null | undefined): 
       (rainfall !== null && rainfall > 5
         ? "Rain likely — delay irrigation if soil is already wet."
         : "Conditions suitable for routine field work."),
-    sprayingWindow: rainfall !== null && rainfall > 5 ? null : "Morning hours if wind is calm",
+    sprayingWindow: rainfall !== null && rainfall > 5 ? null : "Early morning when winds are low",
     forecast: [],
     lastUpdated: String(s.forecast_date ?? ""),
   };
@@ -199,10 +214,17 @@ function extractMarketFromContext(
     price > prev * 1.02 ? "up" : price < prev * 0.98 ? "down" : "flat";
 
   return {
-    source: context.stale ? "estimated" : "live",
+    source: "estimated",
     crop: String(record.crop ?? crop),
-    mandi: String(record.mandi ?? "Nearest mandi"),
+    mandi: String(record.mandi ?? "Mandi not reported"),
+    unavailable: false,
     currentPrice: price,
+    minPrice: parseNum(String(record.min_price ?? "")),
+    maxPrice: parseNum(String(record.max_price ?? "")),
+    variety: typeof record.variety === "string" ? record.variety : null,
+    grade: typeof record.grade === "string" ? record.grade : null,
+    arrivalDate: typeof record.arrival_date === "string" ? record.arrival_date : null,
+    datasetSource: typeof record.dataset_source === "string" ? record.dataset_source : null,
     previousPrice: prev,
     msp,
     priceVsMsp:
@@ -212,11 +234,17 @@ function extractMarketFromContext(
     trend7d: trendIndicator === "up" ? "Rising" : trendIndicator === "down" ? "Falling" : "Stable",
     trend30d: context.summary || "See Market for history",
     trendIndicator,
-    lastUpdated: new Date().toISOString(),
+    // Snapshot records carry no timestamp — show unknown rather than "now".
+    lastUpdated: typeof record.updated_at === "string" ? record.updated_at : null,
     history7d,
     history30d,
     distanceKm: null,
-    reportedAt: new Date().toISOString(),
+    reportedAt:
+      typeof record.arrival_date === "string"
+        ? record.arrival_date
+        : typeof record.updated_at === "string"
+          ? record.updated_at
+          : null,
   };
 }
 
@@ -233,8 +261,8 @@ function unavailableWeather(): WeatherIntelligenceVM {
     et0: null,
     soilMoisture: null,
     vpd: null,
-    trend: "Weather unavailable",
-    implication: "Live weather will appear once your farm location is available.",
+    trend: "Conditions on the way",
+    implication: "Weather for your farm appears as soon as your location is set up.",
     sprayingWindow: null,
     forecast: [],
     lastUpdated: null,
@@ -242,28 +270,32 @@ function unavailableWeather(): WeatherIntelligenceVM {
 }
 
 function unavailableMarket(crop: string): MarketIntelligenceVM {
-  const last = DEMO_PRICES[cropKey(crop)] ?? 2680;
-  const changePct = MARKET_MOVES[cropKey(crop)] ?? 1.4;
-  const history7d = indicativeHistory(last, changePct, 7);
-  const history30d = indicativeHistory(last, changePct, 30);
-  const previousPrice = Math.round(last / (1 + changePct / 100));
-  const msp = last > 2000 ? Math.round(last * 0.88) : null;
+  // PROVENANCE: no live mandi print is available. We deliberately show NO
+  // price instead of filling gaps with synthetic reference values.
   return {
-    source: "estimated",
+    source: "demo",
     crop,
-    mandi: "District APMC",
-    currentPrice: last,
-    previousPrice,
-    msp,
-    priceVsMsp: msp ? `${(((last - msp) / msp) * 100).toFixed(1)}% vs MSP` : "MSP unavailable",
-    trend7d: changePct > 1 ? "Rising" : changePct < -1 ? "Falling" : "Stable",
-    trend30d: changePct >= 0 ? "Firm over 30 days" : "Soft over 30 days",
-    trendIndicator: changePct > 1 ? "up" : changePct < -1 ? "down" : "flat",
-    lastUpdated: new Date().toISOString(),
-    history7d,
-    history30d,
+    mandi: "Mandi not reported",
+    unavailable: true,
+    currentPrice: 0,
+    minPrice: null,
+    maxPrice: null,
+    variety: null,
+    grade: null,
+    arrivalDate: null,
+    datasetSource: null,
+    previousPrice: 0,
+    msp: null,
+    mspSeason: null,
+    priceVsMsp: "MSP unavailable",
+    trend7d: "",
+    trend30d: "",
+    trendIndicator: "flat",
+    lastUpdated: null,
+    history7d: [],
+    history30d: [],
     distanceKm: null,
-    reportedAt: new Date().toISOString(),
+    reportedAt: null,
   };
 }
 
@@ -271,8 +303,9 @@ function buildProfitability(
   crop: string,
   areaAcres: number,
   recommendation: Recommendation | null,
-  source: "live" | "demo" | "estimated",
 ): ProfitabilityVM {
+  // PROVENANCE: ESTIMATED. Yield/price/cost are reference defaults
+  // (DEMO_CROP_DEFAULTS), not farm measurements — the panel labels this.
   const defaults = DEMO_CROP_DEFAULTS[cropKey(crop)] ?? DEMO_CROP_DEFAULTS.default;
   const yieldQtl = defaults.yieldPerAcre * areaAcres;
   const price = defaults.price;
@@ -280,12 +313,12 @@ function buildProfitability(
   const inputCost = defaults.inputCost * areaAcres;
   const otherCosts = Math.round(inputCost * 0.35);
   const profit = gross - inputCost - otherCosts;
-  const confidence = recommendation
-    ? confidenceToPercent(recommendation.confidence, 78)
+  const strength = recommendation
+    ? confidenceToPercent(recommendation.recommendation_strength ?? recommendation.confidence, 78)
     : 72;
 
   return {
-    source: recommendation?.top_crops[0] ? (source === "live" ? "estimated" : source) : "demo",
+    source: "estimated",
     estimatedYield: `${yieldQtl.toFixed(1)} quintals`,
     sellingPrice: `₹${price.toLocaleString("en-IN")}/quintal`,
     grossRevenue: Math.round(gross),
@@ -295,7 +328,7 @@ function buildProfitability(
     profitPerAcre: Math.round(profit / areaAcres),
     totalFarmProfit: Math.round(profit),
     breakEvenPrice: Math.round((inputCost + otherCosts) / yieldQtl),
-    confidence,
+    confidence: strength,
     priceSensitivity: "−10% price → profit drops ~18%",
     yieldSensitivity: "−10% yield → profit drops ~22%",
   };
@@ -307,6 +340,7 @@ function buildHero(
   recommendation: Recommendation | null,
   crop: string,
   profitability: ProfitabilityVM,
+  market: MarketIntelligenceVM,
 ): IntelligenceHeroVM {
   if (seasonPhase === "pre_sowing") {
     const top = recommendation?.top_crops[0];
@@ -322,14 +356,14 @@ function buildHero(
           source: profitability.source,
         },
         {
-          label: "Confidence",
+          label: "Recommendation strength",
           value: `${profitability.confidence}%`,
-          source: recommendation ? "live" : "demo",
+          source: "estimated",
         },
         {
           label: "Primary reason",
           value: top?.explanation?.slice(0, 48) ?? "Soil + rainfall + market demand",
-          source: top ? "live" : "estimated",
+          source: top ? "estimated" : "demo",
         },
       ],
       ctaLabel: "Generate recommendation",
@@ -345,9 +379,11 @@ function buildHero(
       primaryValue: "12–18 days",
       metrics: [
         {
-          label: "Current mandi price",
-          value: `₹${(DEMO_CROP_DEFAULTS[cropKey(crop)]?.price ?? 2800).toLocaleString("en-IN")}/quintal`,
-          source: "demo",
+          label: "Mandi price",
+          value: market.unavailable
+            ? "Coming with next mandi report"
+            : `₹${market.currentPrice.toLocaleString("en-IN")}/quintal`,
+          source: market.source,
         },
         {
           label: "Expected revenue",
@@ -379,7 +415,8 @@ function buildHero(
       {
         label: "Crop condition",
         value: onboarding?.season_crop?.crop_condition?.replace(/_/g, " ") ?? "monitoring",
-        source: onboarding?.season_crop ? "live" : "estimated",
+        // Farmer-reported during onboarding — user-provided, not a live reading.
+        source: onboarding?.season_crop ? "estimated" : "demo",
       },
     ],
     ctaLabel: "View today's actions",
@@ -477,7 +514,7 @@ function buildActions(
       timing: "This week",
       priority: "high",
       status: "pending",
-      source: "live",
+      source: "estimated",
     });
   }
 
@@ -533,7 +570,7 @@ function buildAlerts(
       title: "Crop alert",
       message: "Serious losses reported — consider advisory follow-up.",
       severity: "URGENT",
-      source: "live",
+      source: "estimated",
     });
   }
 
@@ -572,7 +609,7 @@ function buildRecommendationInsight(
 
   return {
     crop: top.crop_name,
-    confidence: recommendation.confidence,
+    confidence: recommendation.recommendation_strength ?? recommendation.confidence,
     profitBand: top.profit_estimate_band,
     weatherRisk: top.weather_risk,
     marketRisk: recommendation.market?.risk ?? "mixed",
@@ -585,7 +622,8 @@ function buildRecommendationInsight(
     explanation: top.explanation,
     alternatives: recommendation.alternatives,
     recommendationId: recommendation.recommendation_id,
-    source: "live",
+    // Rule-engine output persisted earlier — computed, not a live reading.
+    source: "estimated",
   };
 }
 
@@ -620,14 +658,9 @@ export function buildDashboardViewModel(
     extractMarketFromContext(latestRecommendation?.market, defaultCrop);
   const market = liveMarket ?? unavailableMarket(defaultCrop);
 
-  const profitability = buildProfitability(
-    defaultCrop,
-    areaAcres,
-    latestRecommendation,
-    liveMarket ? (liveMarket.source === "live" ? "live" : "estimated") : "demo",
-  );
+  const profitability = buildProfitability(defaultCrop, areaAcres, latestRecommendation);
 
-  const hero = buildHero(seasonPhase, onboarding, latestRecommendation, defaultCrop, profitability);
+  const hero = buildHero(seasonPhase, onboarding, latestRecommendation, defaultCrop, profitability, market);
   const farm = buildFarmStatus(farmForVm, onboarding);
   const timeline = buildTimeline(seasonPhase, onboarding);
   const actions = buildActions(seasonPhase, weather, market, onboarding);

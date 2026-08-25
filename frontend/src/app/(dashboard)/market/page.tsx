@@ -4,44 +4,22 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
-import {
-  BreadthDonut,
-  DualLineChart,
-  ForecastComboChart,
-  HeatCell,
-  PriceAreaChart,
-  Sparkline,
-} from "@/components/charts/prakruti-charts";
-import { AnimatedNumber } from "@/components/design-system/animated-number";
-import { IconMark } from "@/components/design-system/icon-mark";
-import { MetricCard } from "@/components/design-system/metric-card";
-import { PageHeader } from "@/components/design-system/page-header";
-import { SectionHeader } from "@/components/design-system/section-header";
 import { CropIcon } from "@/components/icons/crop-icons";
 import {
   IconLineChart,
   IconRupee,
-  IconSearch,
   IconTrendingUp,
 } from "@/components/icons/prakruti-icons";
+import type { MarketIntelligence, MarketOverview } from "@/lib/api";
+import { buildPriceForecast } from "@/lib/forecast/engine";
+import { getCropMetadata } from "@/lib/forecast/crop-metadata";
+import { useFarmerT } from "@/lib/i18n/use-farmer-t";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { DashboardSkeleton } from "@/components/ui/skeleton";
-import type { MarketIntelligence, MarketOverview } from "@/lib/api";
-import { buildPriceForecast, DEMO_PRICES, indicativeHistory, MARKET_MOVES } from "@/lib/forecast/engine";
-import { getCropMetadata } from "@/lib/forecast/crop-metadata";
-import { useFarmerT } from "@/lib/i18n/use-farmer-t";
-
-const SECTORS: Record<string, string[]> = {
-  Grains: ["ragi", "maize", "jowar", "paddy"],
-  Vegetables: ["tomato", "onion", "potato", "chilli"],
-  Oilseeds: ["groundnut", "sunflower", "soybean"],
-  Fibre: ["cotton"],
-  Pulses: ["tur"],
-  Spices: ["turmeric"],
-};
+import { PageHeader } from "@/components/design-system/page-header";
+import { SectionHeader } from "@/components/design-system/section-header";
 
 function num(value: string | null | undefined): number | null {
   if (value == null || value === "") return null;
@@ -49,94 +27,99 @@ function num(value: string | null | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-type QuoteRow = {
+type CropRate = {
   crop: string;
-  last: number;
-  prev: number;
-  changePct: number;
-  high: number;
-  low: number;
-  msp: number | null;
+  hasRate: boolean;
+  price: number;
+  dayMin: number | null;
+  dayMax: number | null;
+  changePct: number | null;
   mandi: string;
-  status: "live" | "last_known" | "last_known_other_mandi" | "no_report";
-  history: number[];
-  history30: number[];
-  lastSale: string | null;
-  note: string;
+  arrivalDate: string | null;
+  msp: number | null;
+  mspSeason: string | null;
   vsMsp: string;
-  trend: "up" | "down" | "flat";
+  status: "today" | "latest" | "waiting";
+  note: string;
   intel: MarketIntelligence | null;
 };
 
-function statusTone(status: QuoteRow["status"]): "green" | "orange" | "grey" | "blue" {
-  if (status === "live") return "green";
-  if (status === "last_known" || status === "last_known_other_mandi") return "orange";
-  return "grey";
+function trendWord(changePct: number | null): { word: string; tone: "green" | "orange" | "grey" } {
+  if (changePct == null) return { word: "Steady", tone: "grey" };
+  if (changePct > 1) return { word: "Rising", tone: "green" };
+  if (changePct < -1) return { word: "Falling", tone: "orange" };
+  return { word: "Steady", tone: "grey" };
 }
 
-function statusLabel(status: QuoteRow["status"]): string {
-  if (status === "live") return "Live print";
-  if (status === "last_known") return "Last known";
-  if (status === "last_known_other_mandi") return "Other mandi";
-  return "No print";
+function plainAdvice(rate: CropRate): string {
+  if (!rate.hasRate) return "";
+  const trend = trendWord(rate.changePct).word;
+  if (rate.vsMsp && !rate.vsMsp.startsWith("MSP")) {
+    if (trend === "Rising") return `Prices are rising at ${rate.mandi} and are ${rate.vsMsp}. A good moment to sell if your crop is ready.`;
+    if (trend === "Falling") return `Prices dipped at ${rate.mandi} (${rate.vsMsp}). If you can wait a few days, watch for them to firm up.`;
+    return `Prices are steady at ${rate.mandi} (${rate.vsMsp}). Selling now is reasonable; watching a few more days is fine too.`;
+  }
+  if (trend === "Rising") return `Prices are rising at ${rate.mandi}. A good moment to sell if your crop is ready.`;
+  if (trend === "Falling") return `Prices dipped at ${rate.mandi}. If you can wait a few days, watch for them to firm up.`;
+  return `Prices are steady at ${rate.mandi}. Selling now is reasonable; watching a few more days is fine too.`;
 }
 
-function toRow(intel: MarketIntelligence | null, crop: string): QuoteRow {
-  const ref = DEMO_PRICES[crop.toLowerCase()] ?? 2680;
+function toRate(intel: MarketIntelligence | null, crop: string): CropRate {
   const live = num(intel?.current_price);
-  const last = live != null && live > 0 ? live : ref;
-  const reportedChange = num(intel?.change_percent);
-  const changePct =
-    reportedChange != null && reportedChange !== 0
-      ? reportedChange
-      : (MARKET_MOVES[crop.toLowerCase()] ?? 1.4);
-  const prev =
-    num(intel?.previous_price) && num(intel?.previous_price)! > 0
-      ? num(intel?.previous_price)!
-      : Math.round(last / (1 + changePct / 100));
-  const hist = (intel?.history_7d ?? []).map((p) => num(p)).filter((n): n is number => n != null && n > 0);
-  const hist30 = (intel?.history_30d ?? []).map((p) => num(p)).filter((n): n is number => n != null && n > 0);
-  const uniqueHist = new Set(hist).size > 1;
-  const series = uniqueHist
-    ? hist.slice().reverse()
-    : hist.length
-      ? hist.slice().reverse()
-      : indicativeHistory(last, changePct, 7);
-  const unique30 = new Set(hist30).size > 1;
+  const hasRate = intel?.available === true && live != null && live > 0;
+  if (!hasRate) {
+    return {
+      crop,
+      hasRate: false,
+      price: 0,
+      dayMin: null,
+      dayMax: null,
+      changePct: null,
+      mandi: intel?.mandi || "District mandi",
+      arrivalDate: null,
+      msp: null,
+      mspSeason: null,
+      vsMsp: "",
+      status: "waiting",
+      note: intel?.reporting_note || intel?.summary || "Rates appear as soon as the nearest mandis report.",
+      intel,
+    };
+  }
+  const changePct = num(intel?.change_percent);
   const msp = num(intel?.msp);
+  const status: CropRate["status"] =
+    intel?.quote_status === "live" && !intel?.stale ? "today" : "latest";
   return {
     crop,
-    last,
-    prev,
+    hasRate: true,
+    price: live!,
+    dayMin: num(intel?.min_price),
+    dayMax: num(intel?.max_price),
     changePct,
-    high: num(intel?.high_7d) || Math.max(...series, last),
-    low: num(intel?.low_7d) || Math.min(...series, last),
+    mandi: intel?.mandi?.trim() || "District mandi",
+    arrivalDate: intel?.arrival_date ?? intel?.last_sale_at ?? null,
     msp: msp && msp > 0 ? msp : null,
-    mandi: intel?.mandi && intel.mandi.trim() ? intel.mandi : "District APMC",
-    status: live != null && live > 0 && intel?.quote_status === "live" && !intel?.stale ? "live" : "last_known",
-    history: series,
-    history30: unique30
-      ? hist30.slice().reverse()
-      : hist30.length
-        ? hist30.slice().reverse()
-        : indicativeHistory(last, changePct, 30),
-    lastSale: intel?.last_sale_at ?? intel?.last_updated ?? new Date().toISOString(),
-    note: intel?.reporting_note || intel?.summary || `${crop} mandi quote · ₹/quintal`,
-    vsMsp: intel?.price_vs_msp && intel.price_vs_msp !== "MSP unavailable" ? intel.price_vs_msp : msp && msp > 0 ? `${(((last - msp) / msp) * 100).toFixed(1)}% vs MSP` : "MSP unavailable",
-    trend: changePct > 1 ? "up" : changePct < -1 ? "down" : "flat",
+    mspSeason: intel?.msp_season ?? null,
+    vsMsp: intel?.price_vs_msp && intel.price_vs_msp !== "MSP unavailable" ? intel.price_vs_msp : "",
+    status,
+    note: intel?.reporting_note || intel?.summary || `${crop} mandi rate · ₹/quintal`,
     intel,
   };
 }
 
-export default function MarketPage() {
+function arrivalLabel(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+export default function PricesPage() {
   const t = useFarmerT();
   const { api } = useAuth();
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<MarketOverview | null>(null);
-  const [query, setQuery] = useState("");
-  const [selectedCrop, setSelectedCrop] = useState("ragi");
-  const [timeframe, setTimeframe] = useState<"7d" | "30d" | "harvest">("7d");
-  const [farmId, setFarmId] = useState<string | undefined>();
+  const [selectedCrop, setSelectedCrop] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -144,13 +127,11 @@ export default function MarketPage() {
       setLoading(true);
       try {
         const farms = await api.listFarms();
-        const id = farms[0]?.id;
-        const data = await api.getMarketOverview(id);
+        const data = await api.getMarketOverview(farms[0]?.id);
         if (!cancelled) {
-          setFarmId(id);
           setOverview(data);
-          const firstLive = data.quotes.find((q) => q.available)?.crop;
-          if (firstLive) setSelectedCrop(firstLive);
+          const first = data.quotes.find((q) => q.available)?.crop;
+          if (first) setSelectedCrop((prev) => prev ?? first);
         }
       } catch {
         if (!cancelled) setOverview(null);
@@ -164,38 +145,20 @@ export default function MarketPage() {
     };
   }, [api]);
 
-  const rows = useMemo(() => {
+  const rates = useMemo<CropRate[]>(() => {
     const quotes = overview?.quotes ?? [];
-    const byCrop = new Map(quotes.map((q) => [q.crop, q]));
-    const crops = quotes.length ? quotes.map((q) => q.crop) : Object.keys(SECTORS).flatMap((k) => SECTORS[k]);
-    return crops.map((crop) => toRow(byCrop.get(crop) ?? null, crop));
+    return quotes.map((q) => toRate(q, q.crop));
   }, [overview]);
 
-  const filtered = rows.filter((r) => r.crop.includes(query.trim().toLowerCase()));
-  const selected = filtered.find((r) => r.crop === selectedCrop) ?? filtered[0] ?? rows[0];
-  const gainers = [...rows].filter((r) => r.changePct > 0).sort((a, b) => b.changePct - a.changePct).slice(0, 4);
-  const losers = [...rows].filter((r) => r.changePct < 0).sort((a, b) => a.changePct - b.changePct).slice(0, 4);
-  const breadth = rows.filter((r) => r.changePct > 0).length;
-  const avgMove = rows.length ? rows.reduce((s, r) => s + r.changePct, 0) / rows.length : 0;
-  const forecast = selected ? buildPriceForecast(selected.crop, selected.intel, { district: overview?.district }) : null;
+  const withRates = rates.filter((r) => r.hasRate);
+  const waiting = rates.filter((r) => !r.hasRate);
+  const selected =
+    rates.find((r) => r.crop === selectedCrop && r.hasRate) ?? withRates[0] ?? null;
 
-  let chartData: Array<{ label: string; value: number; secondary?: number }> = [];
-  if (selected) {
-    if (timeframe === "harvest" && forecast) {
-      chartData = forecast.history.map((value, i) => ({
-        label: i === forecast.history.length - 1 ? "Today" : `T-${forecast.history.length - 1 - i}`,
-        value,
-        secondary: selected.msp ?? undefined,
-      }));
-    } else {
-      const series = timeframe === "30d" ? selected.history30 : selected.history;
-      chartData = series.map((value, i) => ({
-        label: `${i + 1}`,
-        value,
-        secondary: selected.msp ?? undefined,
-      }));
-    }
-  }
+  const district = overview?.district ?? undefined;
+  const forecast = selected
+    ? buildPriceForecast(selected.crop, selected.intel, { district })
+    : null;
 
   if (loading) return <DashboardSkeleton />;
 
@@ -203,312 +166,169 @@ export default function MarketPage() {
     <div className="mx-auto max-w-6xl space-y-5 pb-8 animate-page">
       <PageHeader
         icon={
-          <IconMark tone="amber">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-[var(--prakruti-orange)]">
             <IconLineChart size={18} />
-          </IconMark>
+          </span>
         }
         eyebrow={t("market")}
-        title="Overview"
-        subtitle={`${overview?.district ?? "Your district"} mandi board — last prints, day-to-day change, and harvest-window analysis from Agmarknet.`}
-        meta={
-          <>
-            <Badge tone="green">{overview?.live_count ?? 0} live</Badge>
-            <Badge tone="orange">{overview?.last_known_count ?? 0} last known</Badge>
-            <Badge tone="grey">{overview?.no_report_count ?? 0} no print</Badge>
-            {overview?.as_of ? (
-              <span className="text-xs text-[var(--prakruti-grey-mid)]">
-                As of {new Date(overview.as_of).toLocaleString()}
-              </span>
-            ) : null}
-          </>
-        }
+        title="Today's mandi rates"
+        subtitle={`Daily rates for ${overview?.district ?? "your district"} from Agmarknet mandis, with a plain-language read on what it means for you.`}
         actions={
           <>
             <Link href="/market/intelligence">
-              <Button size="sm">Price Intelligence</Button>
+              <Button size="sm" variant="secondary">Harvest price outlook</Button>
             </Link>
             <Link href="/marketplace">
-              <Button variant="financial" size="sm">Marketplace</Button>
+              <Button size="sm">Sell produce</Button>
             </Link>
           </>
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          label="Mandi pulse"
-          value={`${avgMove >= 0 ? "+" : ""}${avgMove.toFixed(1)}%`}
-          trend={avgMove >= 0 ? "up" : "down"}
-          hint="Average move vs previous print"
-          accent="amber"
-          icon={<IconTrendingUp size={16} />}
-        />
-        <MetricCard
-          label="Advancers"
-          value={`${breadth}/${rows.length}`}
-          hint="Crops up on last vs previous"
-          accent="green"
-        />
-        <MetricCard
-          label="Top gainer"
-          value={gainers[0]?.crop ?? "—"}
-          hint={gainers[0] ? `${gainers[0].changePct >= 0 ? "+" : ""}${gainers[0].changePct.toFixed(1)}%` : undefined}
-          accent="green"
-        />
-        <MetricCard
-          label="Top decliner"
-          value={losers[0]?.crop ?? "—"}
-          hint={losers[0] ? `${losers[0].changePct.toFixed(1)}%` : undefined}
-          accent="brown"
-          icon={<IconRupee size={16} />}
-        />
-        </div>
-        <Card elevated className="p-4">
-          <BreadthDonut advancing={breadth} declining={rows.length - breadth} />
-        </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card elevated className="p-4">
-          <SectionHeader title="Gainers" description="Best % change today" />
-          <div className="mt-3 space-y-2">
-            {gainers.map((row) => (
-              <button
-                key={row.crop}
-                type="button"
-                onClick={() => setSelectedCrop(row.crop)}
-                className="flex w-full items-center justify-between rounded-xl bg-[var(--prakruti-green-light)]/50 px-3 py-2 text-left"
-              >
-                <span className="flex items-center gap-2">
-                  <CropIcon crop={row.crop} size={28} />
-                  <span className="font-semibold capitalize">{row.crop}</span>
-                </span>
-                <span className="tabular-nums font-bold text-[var(--prakruti-green)]">
-                  +{row.changePct.toFixed(1)}%
-                </span>
-              </button>
-            ))}
-          </div>
-        </Card>
-        <Card elevated className="p-4">
-          <SectionHeader title="Decliners" description="Biggest drop today" />
-          <div className="mt-3 space-y-2">
-            {losers.map((row) => (
-              <button
-                key={row.crop}
-                type="button"
-                onClick={() => setSelectedCrop(row.crop)}
-                className="flex w-full items-center justify-between rounded-xl bg-[var(--prakruti-red-light)]/60 px-3 py-2 text-left"
-              >
-                <span className="flex items-center gap-2">
-                  <CropIcon crop={row.crop} size={28} />
-                  <span className="font-semibold capitalize">{row.crop}</span>
-                </span>
-                <span className="tabular-nums font-bold text-[var(--prakruti-red)]">
-                  {row.changePct.toFixed(1)}%
-                </span>
-              </button>
-            ))}
-          </div>
-        </Card>
-      </div>
-
-      <Card className="p-4">
-        <SectionHeader title="Sector heatmap" />
-        <div className="mt-3 space-y-3">
-          {Object.entries(SECTORS).map(([sector, crops]) => (
-            <div key={sector}>
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--prakruti-grey-mid)]">
-                {sector}
-              </p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {crops.map((crop) => {
-                  const row = rows.find((r) => r.crop === crop);
-                  if (!row) return null;
-                  return (
-                    <HeatCell
-                      key={crop}
-                      label={crop}
-                      change={row.changePct}
-                      selected={selectedCrop === crop}
-                      onClick={() => setSelectedCrop(crop)}
-                    />
-                  );
-                })}
+      {selected ? (
+        <Card elevated className="animate-fade-up p-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <CropIcon crop={selected.crop} size={52} />
+              <div>
+                <h2 className="text-2xl font-bold capitalize">{getCropMetadata(selected.crop).displayName}</h2>
+                <p className="text-sm text-[var(--prakruti-grey-dark)]">
+                  {selected.mandi}
+                  {selected.arrivalDate ? ` · arrivals ${arrivalLabel(selected.arrivalDate)}` : ""}
+                  {selected.status === "today" ? " · reported today" : ""}
+                </p>
               </div>
             </div>
-          ))}
-        </div>
-      </Card>
-
-      <Card className="overflow-hidden p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--prakruti-grey)] px-4 py-3">
-          <SectionHeader title="Watchlist" description="Last print · previous · range · MSP" />
-          <div className="relative">
-            <IconSearch size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--prakruti-grey-mid)]" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter crop"
-              className="w-48 pl-9"
-            />
-          </div>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
-            <thead className="bg-[var(--prakruti-grey)]/50 text-left text-[10px] uppercase tracking-wide text-[var(--prakruti-grey-mid)]">
-              <tr>
-                <th className="px-4 py-2">Crop</th>
-                <th className="px-3 py-2">Last</th>
-                <th className="px-3 py-2">Chg</th>
-                <th className="px-3 py-2">Prev</th>
-                <th className="px-3 py-2">High / Low</th>
-                <th className="px-3 py-2">vs MSP</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2">Trend</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((row) => (
-                <tr
-                  key={row.crop}
-                  onClick={() => setSelectedCrop(row.crop)}
-                  className={`cursor-pointer border-t border-[var(--prakruti-grey)]/70 hover:bg-[var(--prakruti-green-light)]/30 ${
-                    selected?.crop === row.crop ? "bg-[var(--prakruti-green-light)]/45" : ""
-                  }`}
-                >
-                  <td className="px-4 py-2.5 font-semibold capitalize">{getCropMetadata(row.crop).displayName}</td>
-                  <td className="px-3 py-2.5 tabular-nums font-bold">
-                    {`₹${row.last.toLocaleString("en-IN")}`}
-                  </td>
-                  <td
-                    className={`px-3 py-2.5 tabular-nums font-semibold ${
-                      row.changePct >= 0
-                          ? "text-[var(--prakruti-green)]"
-                          : "text-[var(--prakruti-red)]"
-                    }`}
-                  >
-                    {`${row.changePct >= 0 ? "+" : ""}${row.changePct.toFixed(1)}%`}
-                  </td>
-                  <td className="px-3 py-2.5 tabular-nums">
-                    {`₹${row.prev.toLocaleString("en-IN")}`}
-                  </td>
-                  <td className="px-3 py-2.5 tabular-nums text-xs">
-                    {`₹${row.high.toLocaleString("en-IN")} / ₹${row.low.toLocaleString("en-IN")}`}
-                  </td>
-                  <td className="px-3 py-2.5 text-xs">{row.vsMsp}</td>
-                  <td className="px-3 py-2.5">
-                    <Badge tone={statusTone(row.status)} size="sm">
-                      {statusLabel(row.status)}
-                    </Badge>
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <Sparkline data={row.history} positive={row.changePct >= 0} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
-      {selected ? (
-        <Card elevated className="p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--prakruti-orange)]">
-                Quote
-              </p>
-              <h2 className="mt-1 text-2xl font-bold capitalize">{getCropMetadata(selected.crop).displayName}</h2>
-              <p className="text-sm text-[var(--prakruti-grey-dark)]">
-                {selected.mandi}
-                {selected.lastSale ? ` · last sale ${new Date(selected.lastSale).toLocaleString()}` : ""}
-              </p>
-            </div>
-            <div className="flex gap-2">
-              {(["7d", "30d", "harvest"] as const).map((tf) => (
-                <button
-                  key={tf}
-                  type="button"
-                  onClick={() => setTimeframe(tf)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    timeframe === tf
-                      ? "bg-[var(--prakruti-green)] text-white"
-                      : "bg-[var(--prakruti-grey)] text-[var(--prakruti-grey-dark)]"
-                  }`}
-                >
-                  {tf === "harvest" ? "Harvest window" : tf.toUpperCase()}
-                </button>
-              ))}
-            </div>
+            <Badge tone={trendWord(selected.changePct).tone}>
+              <span className="inline-flex items-center gap-1">
+                <IconTrendingUp size={12} />
+                {trendWord(selected.changePct).word}
+              </span>
+            </Badge>
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-4">
-            <div className="rounded-xl bg-[var(--prakruti-grey)]/60 p-3">
-              <p className="text-[11px] text-[var(--prakruti-grey-mid)]">Last / last known</p>
-              <p className="text-2xl font-bold">
-                {selected.status === "no_report" && selected.last <= 0 ? "—" : (
-                  <>
-                    ₹<AnimatedNumber value={selected.last} />
-                  </>
-                )}
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl bg-[var(--prakruti-grey)]/50 p-4">
+              <p className="text-xs text-[var(--prakruti-grey-mid)]">Rate at mandi</p>
+              <p className="text-3xl font-bold tabular-nums">₹{selected.price.toLocaleString("en-IN")}</p>
+              <p className="text-xs text-[var(--prakruti-grey-mid)]">per quintal</p>
+            </div>
+            <div className="rounded-2xl bg-[var(--prakruti-grey)]/50 p-4">
+              <p className="text-xs text-[var(--prakruti-grey-mid)]">Day range</p>
+              <p className="text-xl font-bold tabular-nums">
+                {selected.dayMin != null && selected.dayMax != null
+                  ? `₹${Math.round(selected.dayMin).toLocaleString("en-IN")} – ₹${Math.round(selected.dayMax).toLocaleString("en-IN")}`
+                  : "—"}
               </p>
+              <p className="text-xs text-[var(--prakruti-grey-mid)]">lowest – highest that day</p>
             </div>
-            <div className="rounded-xl bg-[var(--prakruti-grey)]/60 p-3">
-              <p className="text-[11px] text-[var(--prakruti-grey-mid)]">Previous print</p>
-              <p className="text-xl font-bold">₹{selected.prev.toLocaleString("en-IN")}</p>
-            </div>
-            <div className="rounded-xl bg-[var(--prakruti-grey)]/60 p-3">
-              <p className="text-[11px] text-[var(--prakruti-grey-mid)]">Session range analog</p>
-              <p className="text-sm font-bold">
-                ₹{selected.low.toLocaleString("en-IN")} – ₹{selected.high.toLocaleString("en-IN")}
+            <div className="rounded-2xl bg-[var(--prakruti-grey)]/50 p-4">
+              <p className="text-xs text-[var(--prakruti-grey-mid)]">
+                Government MSP{selected.mspSeason ? ` · ${selected.mspSeason}` : ""}
               </p>
-            </div>
-            <div className="rounded-xl bg-[var(--prakruti-grey)]/60 p-3">
-              <p className="text-[11px] text-[var(--prakruti-grey-mid)]">MSP</p>
-              <p className="text-xl font-bold">
+              <p className="text-xl font-bold tabular-nums">
                 {selected.msp ? `₹${selected.msp.toLocaleString("en-IN")}` : "—"}
               </p>
+              <p className="text-xs text-[var(--prakruti-grey-mid)]">support price</p>
             </div>
           </div>
 
-          <div className="mt-4">
-            {timeframe === "harvest" && forecast ? (
-              <ForecastComboChart
-                history={forecast.history}
-                forecastPrice={forecast.forecastPrice}
-                lower={forecast.lowerBound}
-                upper={forecast.upperBound}
-              />
-            ) : (
-              <PriceAreaChart data={chartData} color={selected.changePct >= 0 ? "#1f6b45" : "#c1440e"} />
-            )}
-          </div>
+          <p className="mt-4 rounded-2xl bg-[var(--prakruti-green-light)]/40 p-4 text-sm font-medium leading-6 text-[var(--prakruti-grey-dark)]">
+            {plainAdvice(selected)}
+          </p>
 
-          {selected.msp ? (
-            <div className="mt-4">
-              <p className="mb-2 text-sm font-semibold">Last vs reference MSP</p>
-              <DualLineChart data={chartData} leftName="Last" rightName="MSP" />
+          {forecast ? (
+            <div className="mt-4 rounded-2xl border border-[var(--prakruti-grey)] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold">Harvest outlook · {forecast.horizonLabel}</p>
+                <Link href="/market/intelligence" className="text-xs font-semibold text-[var(--prakruti-green)]">
+                  Full price intelligence →
+                </Link>
+              </div>
+              <p className="mt-2 text-2xl font-bold tabular-nums text-[var(--prakruti-green)]">
+                ₹{forecast.forecastPrice.toLocaleString("en-IN")}
+                <span className="text-sm font-medium text-[var(--prakruti-grey-mid)]">
+                  {" "}per quintal (₹{forecast.lowerBound.toLocaleString("en-IN")}–₹{forecast.upperBound.toLocaleString("en-IN")} range)
+                </span>
+              </p>
+              <p className="mt-1 text-xs text-[var(--prakruti-grey-mid)]">
+                Indicative outlook based on your crop calendar and the latest rate — not a promise.
+              </p>
             </div>
           ) : null}
+        </Card>
+      ) : (
+        <Card className="animate-fade-up p-6">
+          <p className="font-semibold">Rates are on the way</p>
+          <p className="mt-2 text-sm text-[var(--prakruti-grey-dark)]">
+            {overview
+              ? "Your nearest mandis haven't reported for these crops yet. Rates appear here automatically — usually within a day."
+              : "Open this page once your farm is set up to see daily mandi rates for your district."}
+          </p>
+        </Card>
+      )}
 
-          <p className="mt-4 text-sm text-[var(--prakruti-grey-dark)]">{selected.note}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link href={`/market/intelligence/plant/${selected.crop}`}>
-              <Button>Plant this crop</Button>
-            </Link>
-            <Link href="/marketplace">
-              <Button variant="financial">Sell / forward</Button>
-            </Link>
-            {farmId ? (
-              <Link href="/recommendations">
-                <Button variant="secondary">Recommendation engine</Button>
-              </Link>
-            ) : null}
+      {withRates.length > 1 ? (
+        <section>
+          <SectionHeader title="Rates near you" description="Tap a crop to see details above" />
+          <div className="mt-3 grid gap-3 stagger-children sm:grid-cols-2 lg:grid-cols-3">
+            {withRates.map((rate) => {
+              const trend = trendWord(rate.changePct);
+              return (
+                <button
+                  key={rate.crop}
+                  type="button"
+                  onClick={() => setSelectedCrop(rate.crop)}
+                  className={`ds-card-hover rounded-2xl border p-4 text-left transition ${
+                    selected?.crop === rate.crop
+                      ? "border-[var(--prakruti-green)]/50 bg-[var(--prakruti-green-light)]/30"
+                      : "border-[var(--prakruti-grey)] bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 font-semibold capitalize">
+                      <CropIcon crop={rate.crop} size={26} />
+                      {getCropMetadata(rate.crop).displayName}
+                    </span>
+                    <Badge tone={trend.tone} size="sm">{trend.word}</Badge>
+                  </div>
+                  <p className="mt-2 text-xl font-bold tabular-nums">₹{rate.price.toLocaleString("en-IN")}<span className="text-xs font-medium text-[var(--prakruti-grey-mid)]">/q</span></p>
+                  <p className="mt-1 truncate text-xs text-[var(--prakruti-grey-mid)]">
+                    {rate.mandi}
+                    {rate.arrivalDate ? ` · ${arrivalLabel(rate.arrivalDate)}` : ""}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {waiting.length > 0 ? (
+        <Card className="p-4">
+          <p className="text-sm font-semibold">Waiting for rates</p>
+          <p className="mt-1 text-xs text-[var(--prakruti-grey-mid)]">
+            These crops haven&apos;t been reported by your district mandis yet:
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {waiting.map((rate) => (
+              <span key={rate.crop} className="flex items-center gap-1.5 rounded-full bg-[var(--prakruti-grey)]/60 px-3 py-1 text-xs capitalize">
+                <CropIcon crop={rate.crop} size={16} />
+                {getCropMetadata(rate.crop).displayName}
+              </span>
+            ))}
           </div>
         </Card>
       ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        <Link href="/market/intelligence">
+          <Button variant="secondary" size="sm"><IconLineChart size={14} /> Harvest price outlook</Button>
+        </Link>
+        <Link href="/marketplace">
+          <Button variant="financial" size="sm"><IconRupee size={14} /> Sell in marketplace</Button>
+        </Link>
+      </div>
     </div>
   );
 }

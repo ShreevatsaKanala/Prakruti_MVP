@@ -3,6 +3,7 @@ import {
   MARKETPLACE_CURRENT_FEE_RATE,
   MARKETPLACE_FORWARD_FEE_RATE,
 } from "@/lib/constants";
+import { getCategoryIdForCrop } from "@/lib/marketplace/categories";
 import type { MarketplaceListing } from "@/lib/marketplace/listings";
 
 const KEYS = {
@@ -158,7 +159,64 @@ export function setPriceWatchlist(crops: string[]): void {
 }
 
 export function getFarmerListings(): MarketplaceListing[] {
-  return readJson<MarketplaceListing[]>(KEYS.farmerListings, []);
+  const raw = readJson<Record<string, unknown>[]>(KEYS.farmerListings, []);
+  return raw
+    .map(normalizeFarmerListing)
+    .filter((listing): listing is MarketplaceListing => listing !== null);
+}
+
+/**
+ * Farmer listings were stored across a few form revisions. Normalize any known
+ * field spelling into the canonical MarketplaceListing so every card shows the
+ * details the farmer entered (crop, quantity, price, location, window...).
+ */
+function normalizeFarmerListing(entry: Record<string, unknown>): MarketplaceListing | null {
+  if (!entry || typeof entry !== "object") return null;
+  const str = (...keys: string[]): string | undefined => {
+    for (const key of keys) {
+      const value = entry[key];
+      if (typeof value === "string" && value.trim()) return value.trim();
+      if (typeof value === "number" && Number.isFinite(value)) return String(value);
+    }
+    return undefined;
+  };
+  const num = (...keys: string[]): number | undefined => {
+    for (const key of keys) {
+      const value = entry[key];
+      const parsed = typeof value === "number" ? value : typeof value === "string" ? Number.parseFloat(value) : NaN;
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+    return undefined;
+  };
+
+  const crop = (str("crop", "cropName", "commodity", "name", "title") ?? "").toLowerCase();
+  if (!crop) return null;
+
+  const quantity = num("quantityQuintals", "quantity", "qty", "totalQuintals") ?? 0;
+  const price = num("pricePerQuintal", "price", "askPrice", "rate") ?? 0;
+  const available = num("availableQuintals", "available", "remainingQuintals") ?? quantity;
+  const listingType: "current" | "forward" =
+    str("listingType", "type") === "forward" ? "forward" : "current";
+
+  return {
+    id: str("id") ?? `farm-list-${String(entry.postedAt ?? crop)}`,
+    crop,
+    title: str("title") ?? `${listingType === "forward" ? "Forward" : "Spot"} ${crop}`,
+    seller: str("seller") ?? "Your farm",
+    sellerType: "farmer",
+    location: str("location", "village", "district", "mandi") ?? "Your district",
+    quantityQuintals: quantity,
+    availableQuintals: available > 0 ? available : quantity,
+    pricePerQuintal: price,
+    grade: str("grade") ?? "A",
+    quality: str("quality", "notes", "description") ?? "Farm lot",
+    harvestOrDelivery: str("harvestOrDelivery", "window", "delivery", "availability") ?? "—",
+    listingType,
+    verified: entry.verified !== false,
+    categoryId: str("categoryId") ?? getCategoryIdForCrop(crop),
+    source: "listed",
+    postedAt: str("postedAt") ?? new Date().toISOString(),
+  };
 }
 
 export function setFarmerListings(listings: MarketplaceListing[]): void {

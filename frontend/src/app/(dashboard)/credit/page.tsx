@@ -17,9 +17,9 @@ import { buildPriceForecast } from "@/lib/forecast/engine";
 import { getEnwrCertificate } from "@/lib/profile/enwr";
 import { type CreditLoanState } from "@/lib/prototype-state";
 
-const PARTNER_BANK = "Partner Bank";
-const LOAN_RATE = 4;
-const LOAN_LTV = 0.75;
+const PARTNER_COMPANY = "Partner Company";
+const CREDIT_RATE = 4;
+const CREDIT_LTV = 0.75;
 
 const DEMO_PLEDGES = [
   { crop: "ragi", quantityQuintals: 20, warehouse: "Mysuru WDRA Warehouse", grade: "FAQ" },
@@ -73,9 +73,9 @@ export default function CreditPage() {
   const forecast = useMemo(() => buildPriceForecast(pledge.crop, null), [pledge.crop]);
   const mandiPrice = forecast.currentPrice;
   const collateralValue = Math.round(mandiPrice * pledge.quantityQuintals);
-  const loanOffer = Math.round(collateralValue * LOAN_LTV);
-  const creditFee = calcFee(loanOffer, CREDIT_FEE_RATE);
-  const netCredit = loanOffer - creditFee;
+  const creditAmount = Math.round(collateralValue * CREDIT_LTV);
+  const creditFee = calcFee(creditAmount, CREDIT_FEE_RATE);
+  const netCredit = creditAmount - creditFee;
   const enwrNumber = enwrOnFile.filename.replace(/\.pdf$/i, "") || `ENWR-KA-${pledge.crop.slice(0, 3).toUpperCase()}-001`;
 
   const persistLoan = useCallback(async (next: CreditLoanState | null) => {
@@ -93,17 +93,17 @@ export default function CreditPage() {
         crop: pledge.crop,
         quantityQuintals: pledge.quantityQuintals,
         mandiPricePerQuintal: mandiPrice,
-        loanAmount: loanOffer,
-        ratePercent: LOAN_RATE,
+        loanAmount: creditAmount,
+        ratePercent: CREDIT_RATE,
         enwrNumber,
         status: "active",
         disbursedAt: new Date().toISOString(),
-        partnerBank: PARTNER_BANK,
+        partnerBank: PARTNER_COMPANY,
       };
       void persistLoan(active).then(() => setStep("active"));
     }, 2800);
     return () => window.clearTimeout(timer);
-  }, [step, pledge, mandiPrice, loanOffer, enwrNumber, persistLoan]);
+  }, [step, pledge, mandiPrice, creditAmount, enwrNumber, persistLoan]);
 
   function startApplication() {
     setStep("enwr");
@@ -122,8 +122,8 @@ export default function CreditPage() {
     <div className="mx-auto max-w-3xl space-y-6 animate-fade-up">
       <PageHeader
         eyebrow="Finance"
-        title="Warehouse pledge loan"
-        subtitle={`Pledge stored produce via e-NWR and access working capital from ${PARTNER_BANK}.`}
+        title="Warehouse pledge credit"
+        subtitle={`Pledge stored produce via e-NWR and access working capital from ${PARTNER_COMPANY}.`}
         meta={<SourceLabel source="demo" />}
       />
 
@@ -131,13 +131,13 @@ export default function CreditPage() {
         <Card className="space-y-4 p-5">
           <h2 className="font-semibold">Select pledged stock</h2>
           <p className="text-sm text-[var(--prakruti-grey-dark)]">
-            Loan offer is 75% of current mandi value at {LOAN_RATE}% annual rate.
+            Credit offer is 75% of current mandi value at {CREDIT_RATE}% annual rate.
           </p>
           <div className="space-y-3">
             {DEMO_PLEDGES.map((p, idx) => {
               const fc = buildPriceForecast(p.crop, null);
               const value = Math.round(fc.currentPrice * p.quantityQuintals);
-              const offer = Math.round(value * LOAN_LTV);
+              const offer = Math.round(value * CREDIT_LTV);
               return (
                 <button
                   key={p.crop + p.warehouse}
@@ -202,10 +202,10 @@ export default function CreditPage() {
             </dl>
           </div>
           <Card className="bg-[var(--prakruti-green-light)]/30 p-4">
-            <p className="text-sm font-semibold">{PARTNER_BANK} loan offer</p>
-            <p className="mt-1 text-3xl font-bold text-[var(--prakruti-green)]">₹{loanOffer.toLocaleString("en-IN")}</p>
+            <p className="text-sm font-semibold">{PARTNER_COMPANY} credit offer</p>
+            <p className="mt-1 text-3xl font-bold text-[var(--prakruti-green)]">₹{creditAmount.toLocaleString("en-IN")}</p>
             <p className="mt-1 text-sm text-[var(--prakruti-grey-mid)]">
-              {LOAN_LTV * 100}% of collateral · {LOAN_RATE}% p.a. · Tenure 90 days
+              {CREDIT_LTV * 100}% of collateral · {CREDIT_RATE}% p.a. · Tenure 90 days
               · Platform fee {CREDIT_FEE_RATE * 100}%
             </p>
           </Card>
@@ -234,11 +234,11 @@ export default function CreditPage() {
       {step === "bank" ? (
         payMode === "disburse" ? (
           <PaymentCheckout
-            payee={`${PARTNER_BANK} warehouse pledge`}
+            payee={`${PARTNER_COMPANY} warehouse pledge`}
             amount={netCredit}
             feeRate={CREDIT_FEE_RATE}
             feeAmount={creditFee}
-            lines={[{ label: "Loan offer", amount: loanOffer }]}
+            lines={[{ label: "Credit offer", amount: creditAmount }]}
             totalLabel="Net credit"
             confirmLabel="Confirm disbursement"
             onConfirm={async () => setStep("approving")}
@@ -246,7 +246,7 @@ export default function CreditPage() {
         ) : (
         <Card className="space-y-4 p-5">
           <h2 className="font-semibold">Disbursement account</h2>
-          <p className="text-sm text-[var(--prakruti-grey-dark)]">Funds will be credited to your account via {PARTNER_BANK} (simulated).</p>
+          <p className="text-sm text-[var(--prakruti-grey-dark)]">Funds will be credited to your account via {PARTNER_COMPANY} (simulated).</p>
           <Input placeholder="Account number" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
           <Input placeholder="IFSC code" value={ifsc} onChange={(e) => setIfsc(e.target.value.toUpperCase())} />
           <p className="text-sm text-[var(--prakruti-grey-dark)]">
@@ -265,7 +265,7 @@ export default function CreditPage() {
       {step === "approving" ? (
         <Card className="p-10 text-center">
           <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-[var(--prakruti-grey)] border-t-[var(--prakruti-green)]" />
-          <p className="mt-6 font-semibold">{PARTNER_BANK} is reviewing your pledge</p>
+          <p className="mt-6 font-semibold">{PARTNER_COMPANY} is reviewing your pledge</p>
           <p className="mt-2 text-sm text-[var(--prakruti-grey-mid)]">Verifying e-NWR and mandi reference price…</p>
         </Card>
       ) : null}
@@ -273,12 +273,12 @@ export default function CreditPage() {
       {step === "active" && loan ? (
         <Card className="space-y-4 p-5">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Loan disbursed</h2>
+            <h2 className="font-semibold">Credit active</h2>
             <Badge tone="green" className="normal-case tracking-normal">Active</Badge>
           </div>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            <div><dt className="text-[var(--prakruti-grey-mid)]">Loan ID</dt><dd className="font-mono">{loan.id}</dd></div>
-            <div><dt className="text-[var(--prakruti-grey-mid)]">Lender</dt><dd>{loan.partnerBank}</dd></div>
+            <div><dt className="text-[var(--prakruti-grey-mid)]">Credit ID</dt><dd className="font-mono">{loan.id}</dd></div>
+            <div><dt className="text-[var(--prakruti-grey-mid)]">Provider</dt><dd>{loan.partnerBank}</dd></div>
             <div><dt className="text-[var(--prakruti-grey-mid)]">Amount</dt><dd className="text-lg font-bold">₹{loan.loanAmount.toLocaleString("en-IN")}</dd></div>
             <div><dt className="text-[var(--prakruti-grey-mid)]">Rate</dt><dd>{loan.ratePercent}% p.a.</dd></div>
             <div><dt className="text-[var(--prakruti-grey-mid)]">e-NWR</dt><dd className="font-mono text-xs">{loan.enwrNumber}</dd></div>
@@ -289,7 +289,7 @@ export default function CreditPage() {
           </p>
           {payMode === "repay" ? (
             <PaymentCheckout
-              payee={`${PARTNER_BANK} loan repayment`}
+              payee={`${PARTNER_COMPANY} credit repayment`}
               amount={
                 loan.loanAmount
                 + Math.round(loan.loanAmount * (loan.ratePercent / 100) * (90 / 365))
@@ -305,7 +305,7 @@ export default function CreditPage() {
               confirmLabel="Repay now"
             />
           ) : (
-            <Button onClick={() => setPayMode("repay")}>Repay loan</Button>
+            <Button onClick={() => setPayMode("repay")}>Repay credit</Button>
           )}
           <SourceLabel source="demo" />
         </Card>
@@ -316,7 +316,7 @@ export default function CreditPage() {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--prakruti-green-light)] text-2xl">
             ✓
           </div>
-          <h2 className="text-xl font-bold text-[var(--prakruti-green)]">Loan repaid</h2>
+          <h2 className="text-xl font-bold text-[var(--prakruti-green)]">Credit repaid</h2>
           <p className="text-sm text-[var(--prakruti-grey-dark)]">
             e-NWR {loan.enwrNumber} released from pledge. Your {loan.quantityQuintals} q {loan.crop} stock is free to withdraw.
           </p>
@@ -326,7 +326,7 @@ export default function CreditPage() {
               void persistLoan(null).then(() => setStep("select"));
             }}
           >
-            Apply for another loan
+            Apply for another credit
           </Button>
         </Card>
       ) : null}

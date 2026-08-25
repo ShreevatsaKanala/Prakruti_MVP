@@ -127,7 +127,28 @@ export default function RecommendationsPageContent() {
         ) : null}
       </Card>
 
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {error ? (
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-[var(--prakruti-orange)]/40 bg-[var(--prakruti-orange-light)]/30 p-4">
+          <div>
+            <p className="text-sm font-semibold text-[var(--prakruti-orange)]">
+              Couldn&apos;t reach the recommendation engine just now.
+            </p>
+            <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">
+              Check your internet connection and try again — your farm data is safe.
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            disabled={generating}
+            onClick={() => {
+              setError(null);
+              void handleGenerate();
+            }}
+          >
+            Try again
+          </Button>
+        </Card>
+      ) : null}
 
       {latestResult ? (
         <Card className="border-[var(--prakruti-green-light)] bg-[var(--prakruti-green-light)] p-4 text-sm text-[var(--prakruti-green)]">

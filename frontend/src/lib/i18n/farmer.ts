@@ -1,10 +1,10 @@
-import type { Locale } from "./locale";
+﻿import type { Locale } from "./locale";
 
 export const farmerStrings = {
   en: {
     home: "Home",
     dashboard: "Dashboard",
-    market: "Market",
+    market: "Prices",
     priceIntelligence: "Price Intelligence",
     marketplace: "Marketplace",
     season: "My Season",
@@ -205,7 +205,7 @@ export const farmerStrings = {
   kn: {
     home: "ಮುಖಪುಟ",
     dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
-    market: "ಮಾರುಕಟ್ಟೆ",
+    market: "ಬೆಲೆಗಳು",
     priceIntelligence: "ಬೆಲೆ ಬುದ್ಧಿಮತ್ತೆ",
     marketplace: "ಮಾರುಕಟ್ಟೆ ಸ್ಥಳ",
     season: "ನನ್ನ ಸೀಸನ್",

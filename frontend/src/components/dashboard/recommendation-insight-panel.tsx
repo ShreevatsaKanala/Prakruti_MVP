@@ -32,7 +32,7 @@ export function RecommendationInsightPanel({
           <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">Why Prakruti recommends this crop</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Badge tone="green">Confidence {formatConfidencePercent(insight.confidence)}</Badge>
+          <Badge tone="green">Strength {formatConfidencePercent(insight.confidence)}</Badge>
         </div>
       </div>
 

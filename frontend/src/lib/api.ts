@@ -19,6 +19,15 @@ function resolveApiBaseUrl(): string {
 
 export const apiBaseUrl = resolveApiBaseUrl();
 
+function isCrossOriginBase(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return new URL(apiBaseUrl, window.location.origin).origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 export function apiUrl(path: string): string {
   return `${apiBaseUrl}${path.startsWith("/") ? path : `/${path}`}`;
 }
@@ -69,6 +78,7 @@ export interface LogoutRequest {
 export interface UserUpdateRequest {
   full_name?: string | null;
   preferred_language?: string | null;
+  phone?: string | null;
 }
 
 export interface OnboardingPlot {
@@ -275,6 +285,10 @@ export interface WeatherIntelligence {
   et0_mm?: string | null;
   soil_moisture?: string | null;
   vpd?: string | null;
+  et0_source?: "live" | "calculated" | "unavailable";
+  vpd_source?: "live" | "calculated" | "unavailable";
+  soil_moisture_source?: "live" | "estimated" | "unavailable";
+  rainfall_confidence_source?: "calculated" | "estimated" | "unavailable";
   trend: string;
   interpretation: string;
   spraying_window: string | null;
@@ -339,9 +353,17 @@ export interface MarketIntelligence {
   district: string | null;
   mandi: string | null;
   current_price: string | null;
+  min_price?: string | null;
+  max_price?: string | null;
+  variety?: string | null;
+  grade?: string | null;
+  arrival_date?: string | null;
+  /** Which data.gov.in dataset served the quote, e.g. agmarknet_variety. */
+  dataset_source?: string | null;
   previous_price: string | null;
   msp: string | null;
-  msp_source: "live" | "estimated" | "unavailable";
+  msp_source: "live" | "estimated" | "reference" | "unavailable";
+  msp_season?: string | null;
   price_vs_msp: string;
   trend_7d: string;
   trend_30d: string;
@@ -419,6 +441,29 @@ export interface DiagnosisReportCreateRequest {
   farm_id?: string | null;
 }
 
+export interface SeasonTask {
+  id: string;
+  farm_id: string;
+  title: string;
+  description?: string | null;
+  due_date?: string | null;
+  status: string;
+  completed_at?: string | null;
+  created_at: string;
+}
+
+export interface SeasonJournalEntry {
+  id: string;
+  farm_id: string;
+  entry_date: string;
+  note: string;
+  crop?: string | null;
+  season?: string | null;
+  image_url?: string | null;
+  stage_label?: string | null;
+  created_at: string;
+}
+
 export interface CreditLoanApi {
   id: string;
   crop: string;
@@ -466,13 +511,106 @@ export interface Recommendation {
   farm: FarmSnapshot;
   engine_type: string;
   rule_version: string;
+  /** Legacy name; semantics = rule-score strength of the top-3 matches (0-1). */
   confidence: string;
+  recommendation_strength?: string | null;
   generated_at: string;
   top_crops: CropRecommendationItem[];
   alternatives: string[];
   notes: string;
   weather: WeatherContext | null;
   market: MarketContext | null;
+}
+
+export interface TwinForecastDay {
+  day: string;
+  high?: number | null;
+  low?: number | null;
+  rain_probability?: number | null;
+  rainfall_mm?: number | null;
+  condition?: string;
+}
+
+export interface TwinSatellite {
+  ndvi?: number | null;
+  ndwi?: number | null;
+  label?: string | null;
+  available: boolean;
+  source: string;
+  observation_date?: string | null;
+  history: { date: string; ndvi: number | null; label?: string | null }[];
+  disclaimer: string;
+}
+
+export interface TwinWeather {
+  available: boolean;
+  source: string;
+  temperature?: number | null;
+  humidity?: number | null;
+  rainfall_mm?: number | null;
+  wind_speed?: number | null;
+  rain_probability?: number | null;
+  soil_moisture?: number | null;
+  et0_mm?: number | null;
+  vpd?: number | null;
+  trend: string;
+  interpretation: string;
+  spraying_window?: string | null;
+  forecast: TwinForecastDay[];
+}
+
+export interface TwinMarket {
+  available: boolean;
+  source: string;
+  crop?: string | null;
+  mandi?: string | null;
+  current_price?: number | null;
+  min_price?: number | null;
+  max_price?: number | null;
+  msp?: number | null;
+  price_vs_msp: string;
+  trend_7d: string;
+  trend_indicator: string;
+  quote_status: string;
+  summary: string;
+}
+
+export interface TwinHealth {
+  score?: number | null;
+  label: string;
+  summary: string;
+  factors: Record<string, unknown>;
+}
+
+export interface TwinAlert {
+  alert_type: string;
+  severity: string;
+  title: string;
+  message: string;
+  created_at: string;
+}
+
+export interface DigitalTwinData {
+  farm_id: string;
+  farm_name: string;
+  district?: string | null;
+  taluk?: string | null;
+  village?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  area?: number | null;
+  unit?: string | null;
+  soil_type?: string | null;
+  water_source?: string | null;
+  irrigation?: string | null;
+  current_crop?: string | null;
+  crop_age?: string | null;
+  crop_condition?: string | null;
+  satellite: TwinSatellite;
+  weather: TwinWeather;
+  market: TwinMarket;
+  health: TwinHealth;
+  alerts: TwinAlert[];
 }
 
 export class ApiError extends Error {
@@ -491,11 +629,14 @@ interface RequestOptions extends Omit<RequestInit, "body" | "headers"> {
   headers?: HeadersInit;
   requiresAuth?: boolean;
   _retried?: boolean;
+  _proxyRetried?: boolean;
   timeoutMs?: number;
 }
 
 export class PrakrutiApiClient {
   private accessToken: string | null = null;
+  /** Set after a successful same-origin proxy retry, so later requests skip the dead direct URL. */
+  private preferProxyFallback = false;
 
   setAccessToken(accessToken: string): void {
     this.accessToken = accessToken;
@@ -608,8 +749,12 @@ export class PrakrutiApiClient {
     await this.request<void>(`/api/v1/farms/${encodeURIComponent(farmId)}`, { method: "DELETE", requiresAuth: true });
   }
 
+  async getFarmTwin(farmId: string): Promise<DigitalTwinData> {
+    return this.request(`/api/v1/farms/${encodeURIComponent(farmId)}/twin`, { requiresAuth: true, timeoutMs: 30000 });
+  }
+
   async createRecommendation(payload: RecommendationRequest): Promise<Recommendation> {
-    return this.request("/api/v1/recommendation", { method: "POST", body: payload, requiresAuth: true });
+    return this.request("/api/v1/recommendation", { method: "POST", body: payload, requiresAuth: true, timeoutMs: 45000 });
   }
 
   async listRecommendations(limit?: number): Promise<Recommendation[]> {
@@ -619,6 +764,34 @@ export class PrakrutiApiClient {
 
   async getRecommendation(recommendationId: string): Promise<Recommendation> {
     return this.request(`/api/v1/recommendation/${encodeURIComponent(recommendationId)}`, { requiresAuth: true });
+  }
+
+  async listSeasonTasks(farmId: string): Promise<SeasonTask[]> {
+    return this.request(`/api/v1/season/tasks?farm_id=${encodeURIComponent(farmId)}`, { requiresAuth: true });
+  }
+
+  async createSeasonTask(payload: { farm_id: string; title: string; description?: string; due_date?: string }): Promise<SeasonTask> {
+    return this.request("/api/v1/season/tasks", { method: "POST", body: payload, requiresAuth: true });
+  }
+
+  async completeSeasonTask(taskId: string): Promise<SeasonTask> {
+    return this.request(`/api/v1/season/tasks/${encodeURIComponent(taskId)}/complete`, { method: "PATCH", requiresAuth: true });
+  }
+
+  async deleteSeasonTask(taskId: string): Promise<void> {
+    await this.request<void>(`/api/v1/season/tasks/${encodeURIComponent(taskId)}`, { method: "DELETE", requiresAuth: true });
+  }
+
+  async listSeasonJournal(farmId: string): Promise<SeasonJournalEntry[]> {
+    return this.request(`/api/v1/season/journal?farm_id=${encodeURIComponent(farmId)}`, { requiresAuth: true });
+  }
+
+  async createSeasonJournalEntry(payload: { farm_id: string; entry_date: string; note: string; crop?: string; season?: string; image_url?: string; stage_label?: string }): Promise<SeasonJournalEntry> {
+    return this.request("/api/v1/season/journal", { method: "POST", body: payload, requiresAuth: true });
+  }
+
+  async deleteSeasonJournalEntry(entryId: string): Promise<void> {
+    await this.request<void>(`/api/v1/season/journal/${encodeURIComponent(entryId)}`, { method: "DELETE", requiresAuth: true });
   }
 
   async getWeatherIntelligence(farmId?: string): Promise<WeatherIntelligence> {
@@ -792,7 +965,7 @@ export class PrakrutiApiClient {
   }
 
   private async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-    const { body, headers, requiresAuth = false, _retried = false, timeoutMs = 12000, ...init } = options;
+    const { body, headers, requiresAuth = false, _retried = false, _proxyRetried = false, timeoutMs = 12000, ...init } = options;
     const requestHeaders = new Headers(headers);
 
     if (body !== undefined && !(body instanceof FormData)) {
@@ -808,9 +981,17 @@ export class PrakrutiApiClient {
       requestHeaders.set("Authorization", `Bearer ${this.accessToken}`);
     }
 
+    // Same-origin proxy fallback: when the direct backend URL is unreachable
+    // (wrong host, blocked port, LAN testing) route through the Next.js server,
+    // which forwards to the backend server-side.
+    const canProxy =
+      !_proxyRetried && typeof window !== "undefined" && isCrossOriginBase();
+    const requestUrl =
+      this.preferProxyFallback && canProxy ? path : apiUrl(path);
+
     let response: Response;
     try {
-      response = await fetch(apiUrl(path), {
+      response = await fetch(requestUrl, {
         ...init,
         signal: init.signal ?? AbortSignal.timeout(timeoutMs),
         body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
@@ -822,11 +1003,23 @@ export class PrakrutiApiClient {
         (error instanceof DOMException && error.name === "TimeoutError")
         || message.toLowerCase().includes("abort")
         || message.toLowerCase().includes("timeout");
+      if (!timedOut && canProxy && error instanceof TypeError) {
+        this.preferProxyFallback = true;
+        return this.request<T>(path, { ...options, _proxyRetried: true });
+      }
       if (timedOut) {
-        throw new ApiError("Cannot reach Prakruti backend. Start the API on port 8000 and try again.", 0, null);
+        throw new ApiError(
+          "The Prakruti service is taking too long to respond. Check your connection and try again.",
+          0,
+          null,
+        );
       }
       if (error instanceof TypeError && message.toLowerCase().includes("fetch")) {
-        throw new ApiError("Cannot reach Prakruti backend. Check API URL and network connection.", 0, null);
+        throw new ApiError(
+          "Could not reach the Prakruti service. Check your internet connection and try again.",
+          0,
+          null,
+        );
       }
       throw new ApiError(message, 0, null);
     }

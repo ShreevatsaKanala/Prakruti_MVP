@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 
-import { SourceLabel } from "@/components/farmer/source-label";
-import { PaymentCheckout } from "@/components/payments/payment-checkout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,8 +11,14 @@ import { updateContractInterest } from "@/lib/prototype-state";
 
 const PARTNER_BANK = "Partner Bank";
 
-function demoImpsReference(): string {
-  return `IMPS${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+function payoutReference(): string {
+  return `ADV${Date.now().toString(36).toUpperCase().slice(-8)}`;
+}
+
+function maskAccount(accountNumber: string): string {
+  const digits = accountNumber.replace(/\s+/g, "");
+  if (digits.length <= 4) return digits;
+  return `•••• ${digits.slice(-4)}`;
 }
 
 export function AdvancePaymentPanel({
@@ -38,72 +42,85 @@ export function AdvancePaymentPanel({
 }) {
   const [accountName, setAccountName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
-  const [ifsc, setIfsc] = useState("HDFC0001234");
+  const [confirmAccount, setConfirmAccount] = useState("");
+  const [ifsc, setIfsc] = useState("");
   const [advancePercent, setAdvancePercent] = useState(30);
-  const [paid, setPaid] = useState(alreadyPaid ?? false);
+  const [requested, setRequested] = useState(alreadyPaid ?? false);
   const [ref, setRef] = useState(paymentRef ?? "");
-  const [checkout, setCheckout] = useState(false);
+  const [submittedAmount, setSubmittedAmount] = useState(paidAmount ?? 0);
 
   const contractValue = estimatedValue(agreedPricePerQuintal, quantityQuintals);
   const advanceAmount = Math.round(contractValue * (advancePercent / 100));
   const platformFee = calcFee(advanceAmount, CREDIT_FEE_RATE);
-  const total = advanceAmount + platformFee;
-  const bankReady = accountName.trim().length > 0 && accountNumber.trim().length > 0;
+  const youReceive = advanceAmount;
+  const accountDigits = accountNumber.replace(/\s+/g, "");
+  const ifscValid = /^[A-Za-z]{4}0[A-Za-z0-9]{6}$/.test(ifsc.trim());
+  const accountsMatch =
+    accountDigits.length >= 8 && confirmAccount.replace(/\s+/g, "") === accountDigits;
+  const ready =
+    accountName.trim().length > 1 && accountsMatch && ifscValid;
 
-  async function payImps() {
-    const paymentReference = demoImpsReference();
+  function submitRequest() {
+    const reference = payoutReference();
     updateContractInterest(opportunityId, {
       advancePaymentPaid: true,
-      advancePaymentAmount: total,
-      advancePaymentRef: paymentReference,
+      advancePaymentAmount: youReceive,
+      advancePaymentRef: reference,
     });
-    setRef(paymentReference);
-    setPaid(true);
+    setSubmittedAmount(youReceive);
+    setRef(reference);
+    setRequested(true);
   }
 
-  if (paid) {
+  if (requested) {
     return (
-      <Card className="space-y-3 border-2 border-[var(--prakruti-green)]/30 p-5">
-        <p className="font-semibold text-[var(--prakruti-green)]">Advance payment received</p>
+      <Card className="space-y-4 border-2 border-[var(--prakruti-green)]/30 p-5 animate-fade-up">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--prakruti-green)] text-lg text-white">
+            ✓
+          </span>
+          <div>
+            <p className="text-lg font-bold text-[var(--prakruti-green)]">
+              Advance payment requested
+            </p>
+            <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">
+              Your request for <strong>₹{submittedAmount.toLocaleString("en-IN")}</strong> is
+              underway. The amount will be credited to your account{" "}
+              <strong>{maskAccount(accountNumber || "••••")}</strong> once our banking partner
+              completes verification — usually within 1–2 working days.
+            </p>
+          </div>
+        </div>
+        <p className="rounded-xl bg-[var(--prakruti-green-light)]/50 p-3 text-sm text-[var(--prakruti-grey-dark)]">
+          You will receive a notification and an email at every step — verification, transfer, and
+          credit. No action is needed from you until then.
+        </p>
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <dt className="text-[var(--prakruti-grey-mid)]">Amount</dt>
-            <dd className="font-bold">₹{(paidAmount ?? total).toLocaleString("en-IN")}</dd>
+            <dt className="text-[var(--prakruti-grey-mid)]">Contract</dt>
+            <dd className="font-medium capitalize">{crop} · {buyer}</dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-[var(--prakruti-grey-mid)]">Method</dt>
-            <dd>IMPS · {PARTNER_BANK}</dd>
+            <dt className="text-[var(--prakruti-grey-mid)]">Payout to</dt>
+            <dd className="font-mono text-xs">{PARTNER_BANK} · IMPS</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-[var(--prakruti-grey-mid)]">Reference</dt>
             <dd className="font-mono text-xs">{ref}</dd>
           </div>
         </dl>
-        <SourceLabel source="demo" />
       </Card>
     );
   }
 
-  if (checkout) {
-    return (
-      <PaymentCheckout
-        payee={`${crop} advance · ${buyer}`}
-        amount={total}
-        feeRate={CREDIT_FEE_RATE}
-        feeAmount={platformFee}
-        lines={[{ label: `Advance (${advancePercent}%)`, amount: advanceAmount }]}
-        onConfirm={payImps}
-        confirmLabel={`Pay advance ₹${total.toLocaleString("en-IN")}`}
-      />
-    );
-  }
-
   return (
-    <Card className="space-y-4 border-2 border-dashed border-[var(--prakruti-orange)] p-5">
+    <Card className="space-y-4 border-2 border-dashed border-[var(--prakruti-green)]/50 p-5">
       <div>
-        <h2 className="font-semibold">Advance payment</h2>
+        <h2 className="font-semibold">Request advance payment</h2>
         <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">
-          Choose 20–40% of contract value. Bank details are required before payment.
+          Get part of your contract value now. Choose the share you&apos;d like to{" "}
+          <strong>receive</strong> — Prakruti&apos;s banking partner transfers it to your account after
+          a quick verification.
         </p>
       </div>
 
@@ -121,22 +138,22 @@ export function AdvancePaymentPanel({
           <dd>₹{contractValue.toLocaleString("en-IN")}</dd>
         </div>
         <div>
-          <dt className="text-[var(--prakruti-grey-mid)]">Advance ({advancePercent}%)</dt>
-          <dd className="text-lg font-bold text-[var(--prakruti-orange)]">
-            ₹{advanceAmount.toLocaleString("en-IN")}
+          <dt className="text-[var(--prakruti-grey-mid)]">You receive ({advancePercent}%)</dt>
+          <dd className="text-lg font-bold text-[var(--prakruti-green)]">
+            ₹{youReceive.toLocaleString("en-IN")}
           </dd>
         </div>
       </dl>
 
       <div>
-        <label className="text-sm font-medium">Advance share</label>
+        <label className="text-sm font-medium">Advance share you want to receive</label>
         <input
           type="range"
           min={20}
           max={40}
           value={advancePercent}
           onChange={(e) => setAdvancePercent(Number(e.target.value))}
-          className="mt-2 w-full"
+          className="mt-2 w-full accent-[var(--prakruti-green)]"
         />
         <div className="flex justify-between text-xs text-[var(--prakruti-grey-mid)]">
           <span>20%</span>
@@ -146,7 +163,7 @@ export function AdvancePaymentPanel({
       </div>
 
       <div className="space-y-3 rounded-xl bg-[var(--prakruti-grey)]/40 p-4">
-        <p className="text-sm font-semibold">Beneficiary account</p>
+        <p className="text-sm font-semibold">Payout account (your bank)</p>
         <Input
           placeholder="Account holder name"
           value={accountName}
@@ -154,21 +171,41 @@ export function AdvancePaymentPanel({
         />
         <Input
           placeholder="Account number"
+          inputMode="numeric"
           value={accountNumber}
           onChange={(e) => setAccountNumber(e.target.value)}
         />
-        <Input placeholder="IFSC code" value={ifsc} onChange={(e) => setIfsc(e.target.value)} />
-        <p className="text-xs text-[var(--prakruti-grey-mid)]">Via {PARTNER_BANK} · IMPS (simulated)</p>
+        <Input
+          placeholder="Re-enter account number"
+          inputMode="numeric"
+          value={confirmAccount}
+          onChange={(e) => setConfirmAccount(e.target.value)}
+        />
+        <Input
+          placeholder="IFSC code (e.g. HDFC0001234)"
+          value={ifsc}
+          onChange={(e) => setIfsc(e.target.value.toUpperCase())}
+        />
+        {confirmAccount && !accountsMatch ? (
+          <p className="text-xs text-[var(--prakruti-red)]">Account numbers do not match.</p>
+        ) : null}
+        {ifsc && !ifscValid ? (
+          <p className="text-xs text-[var(--prakruti-red)]">Enter a valid 11-character IFSC code.</p>
+        ) : null}
+        <p className="text-xs text-[var(--prakruti-grey-mid)]">
+          Transfer via {PARTNER_BANK} · IMPS. Money is credited only after verification — you never
+          pay anything to receive an advance.
+        </p>
       </div>
 
       <p className="text-sm text-[var(--prakruti-grey-dark)]">
-        Platform fee ({CREDIT_FEE_RATE * 100}%): ₹{platformFee.toLocaleString("en-IN")} · Total ₹{total.toLocaleString("en-IN")}
+        Platform service fee ({(CREDIT_FEE_RATE * 100).toFixed(0)}%): ₹{platformFee.toLocaleString("en-IN")} ·
+        You receive ₹{youReceive.toLocaleString("en-IN")}
       </p>
 
-      <Button className="w-full" disabled={!bankReady} onClick={() => setCheckout(true)}>
-        Continue to Prakruti Pay
+      <Button className="w-full" disabled={!ready} onClick={submitRequest}>
+        Request ₹{youReceive.toLocaleString("en-IN")} advance
       </Button>
-      <SourceLabel source="demo" />
     </Card>
   );
 }

@@ -23,6 +23,8 @@ from app.services.weather import WeatherService
 
 logger = logging.getLogger(__name__)
 
+# PROVENANCE: DEMO — sample dealers shown in the app prototype. Not a live
+# partner network; never describe these as live listings.
 PARTNER_DEALERS = [
     {
         "name": "Sri Venkateswara Agro",
@@ -31,6 +33,7 @@ PARTNER_DEALERS = [
         "verified": True,
         "categories": ["Seeds", "Pesticides", "Fertilizer"],
         "phone": "+91 98765 43210",
+        "sample": True,
     },
     {
         "name": "Krishna Seeds & Inputs",
@@ -39,9 +42,11 @@ PARTNER_DEALERS = [
         "verified": True,
         "categories": ["Seeds", "Fertilizer", "Tools"],
         "phone": "+91 98765 11122",
+        "sample": True,
     },
 ]
 
+# PROVENANCE: DEMO — sample forward-contract opportunities. No real buyers.
 FORWARD_CONTRACTS = [
     {
         "id": "fc-tomato-1",
@@ -50,6 +55,7 @@ FORWARD_CONTRACTS = [
         "quantity_quintals": 18,
         "offered_price_per_quintal": 3150,
         "delivery": "15–25 Nov",
+        "sample": True,
     },
     {
         "id": "fc-ragi-1",
@@ -58,6 +64,7 @@ FORWARD_CONTRACTS = [
         "quantity_quintals": 24,
         "offered_price_per_quintal": 3400,
         "delivery": "1–15 Dec",
+        "sample": True,
     },
     {
         "id": "fc-groundnut-1",
@@ -66,6 +73,7 @@ FORWARD_CONTRACTS = [
         "quantity_quintals": 12,
         "offered_price_per_quintal": 6200,
         "delivery": "20 Oct–5 Nov",
+        "sample": True,
     },
 ]
 
@@ -196,7 +204,7 @@ OPENAI_TOOLS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "get_input_plan",
-            "description": "Recommended inputs (seed, fertilizer, sprays) and typical unit prices for a crop.",
+            "description": "Generic reference input plan (seed, fertilizer, sprays) with indicative unit prices for a crop. Not farm-specific.",
             "parameters": {
                 "type": "object",
                 "properties": {"crop": {"type": "string"}},
@@ -208,7 +216,7 @@ OPENAI_TOOLS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "get_nearby_dealers",
-            "description": "Verified input dealers farmers can buy from in Prakruti.",
+            "description": "Sample input dealers shown in the Prakruti prototype — not a live partner network.",
             "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
         },
     },
@@ -216,7 +224,7 @@ OPENAI_TOOLS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "get_forward_contracts",
-            "description": "Open forward-sale opportunities listed in Prakruti.",
+            "description": "Sample forward-sale opportunities shown in the Prakruti prototype — no live buyers yet.",
             "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
         },
     },
@@ -436,6 +444,9 @@ class AnkurToolbelt:
         chosen = (crop or self._current_crop() or "your crop").strip()
         return {
             "crop": chosen,
+            # PROVENANCE: REFERENCE — generic typical input plan, not farm-specific.
+            "reference": True,
+            "note": "Generic typical input plan and indicative prices, not farm-specific advice.",
             "plan": [
                 {"name": "Recommended seed variety", "timing": "Before sowing", "qty": "5 kg/acre", "unit_price_inr": 190},
                 {"name": "SSP", "timing": "At sowing", "qty": "50 kg/acre", "unit_price_inr": 25},
@@ -448,10 +459,20 @@ class AnkurToolbelt:
 
     def tool_get_nearby_dealers(self) -> dict[str, Any]:
         loc = self._location()
-        return {"district": loc.district if loc else None, "dealers": PARTNER_DEALERS}
+        return {
+            "district": loc.district if loc else None,
+            "dealers": PARTNER_DEALERS,
+            "sample": True,
+            "note": "These are sample dealer listings shown in the app prototype, not a live partner network.",
+        }
 
     def tool_get_forward_contracts(self) -> dict[str, Any]:
-        return {"opportunities": FORWARD_CONTRACTS, "open_in_app": "/contracts"}
+        return {
+            "opportunities": FORWARD_CONTRACTS,
+            "open_in_app": "/contracts",
+            "sample": True,
+            "note": "Sample forward-contract opportunities shown in the app; no live buyers are connected yet.",
+        }
 
     def tool_explain_prakruti(self, topic: str = "product") -> dict[str, Any]:
         key = topic.strip().lower().replace(" ", "_")

@@ -41,6 +41,14 @@ export function PhotoAttachMenu({
     return stopStream;
   }, [stopStream]);
 
+  useEffect(() => {
+    if (!cameraOpen || !streamRef.current) return;
+    const video = videoRef.current;
+    if (!video) return;
+    video.srcObject = streamRef.current;
+    void video.play().catch(() => undefined);
+  }, [cameraOpen]);
+
   function pick(file: File | undefined) {
     if (file) onFile(file);
     setOpen(false);
@@ -60,19 +68,12 @@ export function PhotoAttachMenu({
       });
       streamRef.current = stream;
       setCameraOpen(true);
-      await new Promise<void>((resolve) => {
-        const video = videoRef.current;
-        if (!video) {
-          resolve();
-          return;
-        }
-        video.onloadedmetadata = () => {
-          void video.play().catch(() => undefined);
-          resolve();
-        };
-      });
     } catch {
-      setCameraError(t("voiceError"));
+      setCameraError(
+        navigator.mediaDevices
+          ? "Camera permission denied. Please allow camera access in your browser settings."
+          : "Camera not available on this device."
+      );
       captureRef.current?.click();
     }
   }

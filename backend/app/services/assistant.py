@@ -129,7 +129,9 @@ class AssistantService:
             "You MAY use general agronomy knowledge (how to grow a crop, pest symptoms, irrigation practice) "
             "when tools are not needed. Be practical and concise (usually under 160 words). "
             "When explaining the product, use explain_prakruti.\n"
-            "Do not mention being a demo, prototype, or placeholder. Speak as a production farm advisor."
+            "Be honest about data provenance: if a tool result is marked unavailable, estimated, or sample, "
+            "say so (e.g. 'live mandi price is not available right now', 'this is a reference value'). "
+            "Never present unavailable, estimated, or sample figures as live readings."
         )
 
     def _run_agent(self, *, messages: list[dict[str, Any]], tools: AnkurToolbelt) -> str | None:

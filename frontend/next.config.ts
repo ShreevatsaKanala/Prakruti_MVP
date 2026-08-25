@@ -1,6 +1,7 @@
 ﻿import type { NextConfig } from "next";
 
-const backendUrl = (process.env.BACKEND_URL ?? "").replace(/\/$/, "");
+const isDev = process.env.NODE_ENV !== "production";
+const backendUrl = (process.env.BACKEND_URL ?? (isDev ? "http://localhost:8000" : "")).replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["172.20.10.3"],

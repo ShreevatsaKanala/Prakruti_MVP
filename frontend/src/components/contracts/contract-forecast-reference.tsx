@@ -38,7 +38,7 @@ export function ContractForecastReference({
           <span className="text-base font-medium">/q</span>
         </p>
         <p className="mt-1 text-xs text-[var(--prakruti-grey-mid)]">
-          {forecast.harvestWindowLabel} · {forecast.confidence} confidence
+          {forecast.harvestWindowLabel} · {forecast.confidence} indicative confidence
         </p>
       </div>
 

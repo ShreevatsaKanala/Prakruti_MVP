@@ -9,6 +9,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.repositories.farms import FarmRepository
+from app.providers.msp_reference import MSP_SEASON_LABEL
 from app.repositories.recommendation import RecommendationRepository
 from app.schemas.recommendation import (
     CropRecommendationItem,
@@ -210,6 +211,7 @@ class RecommendationService:
             engine_type=str(payload.get("engine_type") or ENGINE_TYPE),
             rule_version=str(payload.get("rule_version") or record.recommendation_version),
             confidence=record.confidence if record.confidence is not None else Decimal(str(payload.get("confidence", "0.00"))),
+            recommendation_strength=record.confidence if record.confidence is not None else Decimal(str(payload.get("confidence", "0.00"))),
             generated_at=record.created_at,
             top_crops=[
                 CropRecommendationItem.model_validate(item)
@@ -251,19 +253,74 @@ class RecommendationService:
         farm = farm_snapshot.model_dump(mode="json")
         weather_summary = weather_context.summary if weather_context.available else "Weather data unavailable."
         market_summary = market_context.summary if market_context.available else "Market data unavailable."
+
+        weather_snapshot = {}
+        if weather_context.snapshot and isinstance(weather_context.snapshot, dict):
+            weather_snapshot = weather_context.snapshot
+
+        market_snapshot = {}
+        if market_context.snapshot and isinstance(market_context.snapshot, dict):
+            market_snapshot = market_context.snapshot
+
+        temp = weather_snapshot.get("temperature") or weather_snapshot.get("temp")
+        rainfall = weather_snapshot.get("rainfall") or weather_snapshot.get("rain")
+        humidity = weather_snapshot.get("humidity")
+
+        market_prices = []
+        if isinstance(market_snapshot, dict):
+            for crop_name, record in market_snapshot.items():
+                if isinstance(record, dict):
+                    price = record.get("price") or record.get("modal_price")
+                    msp = record.get("msp")
+                    if price:
+                        market_prices.append(f"  {crop_name}: ₹{price}/q" + (f" (MSP ₹{msp})" if msp else ""))
+
         system = (
-            "You are Prakruti's crop-advisory engine. Produce a concise, specific recommendation summary "
-            "for one farmer, in plain English, under 180 words, as a single paragraph. "
-            "Do not mention being an AI, demo, prototype, or placeholder. "
-            "Do not use headings, lists, or markdown tables."
+            "You are Prakruti's crop-advisory engine for Indian farmers. "
+            "Produce a concise, DATA-DRIVEN recommendation summary for one farmer, "
+            "in plain English, under 200 words.\n\n"
+            "Structure your response as:\n"
+            "1. TOP RECOMMENDATION: The single best crop to plant and why (2-3 sentences).\n"
+            "2. KEY FACTORS: Bullet the 3-4 most important reasons (soil fit, water needs, "
+            "weather suitability, market outlook). Each bullet: one sentence.\n"
+            "3. ALTERNATIVES: One sentence naming the runner-up crop and when it would be better.\n"
+            "4. NEXT ACTION: One specific, concrete step the farmer should take this week.\n\n"
+            "Be specific to THIS farm's conditions. Reference actual soil type, water source, "
+            "local weather, and market prices when available. "
+            "If weather or market data was unavailable, say so plainly. "
+            "Do not invent prices or measurements. "
+            "Do not produce generic advice that could apply to any farm."
         )
+        location_parts = [
+            farm.get("village"),
+            farm.get("taluk"),
+            farm.get("district"),
+        ]
+        location_str = ", ".join(p for p in location_parts if p) or "location not specified"
+
         user = (
-            f"Farm: {farm.get('farm_name')}, soil {farm.get('soil_type')}, water {farm.get('water_source')}, "
-            f"irrigation {farm.get('irrigation')}, area {farm.get('area')} {farm.get('unit') or 'acres'}.\n"
-            f"Weather: {weather_summary}\n"
-            f"Market: {market_summary}\n"
-            f"Ranked crops:\n{chr(10).join(crop_lines)}\n"
-            "Give a 2–3 sentence summary, then one short specific next action for each ranked crop."
+            f"FARM DETAILS:\n"
+            f"  Name: {farm.get('farm_name')}\n"
+            f"  Location: {location_str}\n"
+            f"  Soil type: {farm.get('soil_type')}\n"
+            f"  Water source: {farm.get('water_source')}\n"
+            f"  Irrigation: {farm.get('irrigation')}\n"
+            f"  Area: {farm.get('area')} {farm.get('unit') or 'acres'}\n"
+            f"\nWEATHER:\n  {weather_summary}\n"
+        )
+        if temp is not None:
+            user += f"  Current temperature: {temp}°C\n"
+        if rainfall is not None:
+            user += f"  Rainfall: {rainfall} mm\n"
+        if humidity is not None:
+            user += f"  Humidity: {humidity}%\n"
+        user += f"\nMARKET PRICES:\n  {market_summary}\n"
+        if market_prices:
+            user += "\n".join(market_prices[:7]) + "\n"
+        user += (
+            f"\nRANKED CROPS (by rule engine score):\n"
+            + "\n".join(crop_lines)
+            + "\n\nProvide your structured recommendation now."
         )
         text = run_completion(system=system, user=user, temperature=0.4)
         if not text:
@@ -446,7 +503,7 @@ class RecommendationService:
             return 1, "limited", f"price {price} available; MSP is reference-only ({msp_source})"
 
         spread = (price - msp) / msp
-        msp_note = "reference MSP" if msp_source == "estimated" else "MSP"
+        msp_note = f"reference MSP ({MSP_SEASON_LABEL})" if msp_source in {"estimated", "reference"} else "MSP"
         if spread >= Decimal("0.20"):
             return 6, "supportive", f"price {price} is well above {msp_note} {msp}"
         if spread >= Decimal("0.05"):
@@ -482,11 +539,17 @@ class RecommendationService:
         return "current"
 
     def _confidence_from_scores(self, top_three: list[dict[str, object]]) -> Decimal:
+        """Recommendation STRENGTH (not statistical confidence).
+
+        This is the mean rule-score of the top-3 crops on a 0–1 scale. It
+        expresses how strongly the farm profile matches the ranked crops —
+        it is not a probability that the advice is correct.
+        """
         if not top_three:
             return Decimal("0.00")
         average_score = sum(int(item["score"]) for item in top_three) / len(top_three)
-        confidence = Decimal(str(average_score / 100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        return confidence
+        strength = Decimal(str(average_score / 100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        return strength
 
     def _normalize(self, value: object) -> str | None:
         if value is None:

@@ -37,6 +37,11 @@ class MarketRepository:
         arrival: Decimal | None,
         msp: Decimal | None,
         source: str,
+        min_price: Decimal | None = None,
+        max_price: Decimal | None = None,
+        variety: str | None = None,
+        grade: str | None = None,
+        price_date=None,
     ) -> MarketPrice:
         record = MarketPrice(
             crop=crop,
@@ -46,6 +51,11 @@ class MarketRepository:
             arrival=arrival,
             msp=msp,
             source=source,
+            min_price=min_price,
+            max_price=max_price,
+            variety=variety,
+            grade=grade,
+            price_date=price_date,
         )
         self.db.add(record)
         self.db.flush()
@@ -53,7 +63,12 @@ class MarketRepository:
 
     def upsert(self, *, crop: str, mandi: str | None, district: str | None,
                price: Decimal | None, arrival: Decimal | None, msp: Decimal | None,
-               source: str) -> MarketPrice:
+               source: str,
+               min_price: Decimal | None = None,
+               max_price: Decimal | None = None,
+               variety: str | None = None,
+               grade: str | None = None,
+               price_date=None) -> MarketPrice:
         return self.insert_price(
             crop=crop,
             mandi=mandi,
@@ -62,6 +77,11 @@ class MarketRepository:
             arrival=arrival,
             msp=msp,
             source=source,
+            min_price=min_price,
+            max_price=max_price,
+            variety=variety,
+            grade=grade,
+            price_date=price_date,
         )
 
     def history_for_crop(self, *, crop: str, district: str | None, limit: int = 30) -> list[MarketPrice]:
