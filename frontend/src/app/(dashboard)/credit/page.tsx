@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
-import { PaymentCheckout } from "@/components/payments/payment-checkout";
 import { SourceLabel } from "@/components/farmer/source-label";
 import { PageHeader } from "@/components/design-system/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +49,7 @@ export default function CreditPage() {
   const [aadhaar, setAadhaar] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [ifsc, setIfsc] = useState("HDFC0001234");
-  const [payMode, setPayMode] = useState<"none" | "disburse" | "repay">("none");
+  const [payMode, setPayMode] = useState<"none" | "repay">("none");
   const [enwrOnFile] = useState(() => getEnwrCertificate());
 
   useEffect(() => {
@@ -232,18 +231,6 @@ export default function CreditPage() {
       ) : null}
 
       {step === "bank" ? (
-        payMode === "disburse" ? (
-          <PaymentCheckout
-            payee={`${PARTNER_COMPANY} warehouse pledge`}
-            amount={netCredit}
-            feeRate={CREDIT_FEE_RATE}
-            feeAmount={creditFee}
-            lines={[{ label: "Credit offer", amount: creditAmount }]}
-            totalLabel="Net credit"
-            confirmLabel="Confirm disbursement"
-            onConfirm={async () => setStep("approving")}
-          />
-        ) : (
         <Card className="space-y-4 p-5">
           <h2 className="font-semibold">Disbursement account</h2>
           <p className="text-sm text-[var(--prakruti-grey-dark)]">Funds will be credited to your account via {PARTNER_COMPANY} (simulated).</p>
@@ -254,12 +241,11 @@ export default function CreditPage() {
           </p>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => setStep("kyc")}>Back</Button>
-            <Button disabled={accountNumber.length < 8} onClick={() => setPayMode("disburse")}>
-              Continue to Prakruti Pay
+            <Button disabled={accountNumber.length < 8} onClick={() => setStep("approving")}>
+              Submit Credit Application
             </Button>
           </div>
         </Card>
-        )
       ) : null}
 
       {step === "approving" ? (
@@ -287,26 +273,7 @@ export default function CreditPage() {
           <p className="text-sm text-[var(--prakruti-grey-dark)]">
             Interest due (90 days): ₹{Math.round(loan.loanAmount * (loan.ratePercent / 100) * (90 / 365)).toLocaleString("en-IN")}
           </p>
-          {payMode === "repay" ? (
-            <PaymentCheckout
-              payee={`${PARTNER_COMPANY} credit repayment`}
-              amount={
-                loan.loanAmount
-                + Math.round(loan.loanAmount * (loan.ratePercent / 100) * (90 / 365))
-                + calcFee(loan.loanAmount, CREDIT_FEE_RATE)
-              }
-              feeRate={CREDIT_FEE_RATE}
-              feeAmount={calcFee(loan.loanAmount, CREDIT_FEE_RATE)}
-              lines={[
-                { label: "Principal", amount: loan.loanAmount },
-                { label: "Interest (90 days)", amount: Math.round(loan.loanAmount * (loan.ratePercent / 100) * (90 / 365)) },
-              ]}
-              onConfirm={repayLoan}
-              confirmLabel="Repay now"
-            />
-          ) : (
-            <Button onClick={() => setPayMode("repay")}>Repay credit</Button>
-          )}
+          <Button onClick={() => repayLoan()}>Simulate Repayment</Button>
           <SourceLabel source="demo" />
         </Card>
       ) : null}

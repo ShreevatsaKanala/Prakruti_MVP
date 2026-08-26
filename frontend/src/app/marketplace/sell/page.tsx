@@ -26,6 +26,9 @@ export default function MarketplaceSellPage() {
   const [location, setLocation] = useState("Mysuru");
   const [grade, setGrade] = useState("A");
   const [quality, setQuality] = useState("Fresh, well dried");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactMethod, setContactMethod] = useState("phone");
   const [listingType, setListingType] = useState<ListingType>("current");
   const saved = getFarmerListings();
   const myListingCount = saved.length;
@@ -75,6 +78,9 @@ export default function MarketplaceSellPage() {
       categoryId: getCategoryIdForCrop(crop),
       source: "listed" as const,
       postedAt: new Date().toISOString(),
+      contactPhone: contactPhone.trim() || undefined,
+      contactEmail: contactEmail.trim() || undefined,
+      contactMethod,
     };
     setFarmerListings([next, ...getFarmerListings()]);
     syncEntryCookiesFromStorage();
@@ -129,6 +135,26 @@ export default function MarketplaceSellPage() {
           <label className="block sm:col-span-2">
             <span className="text-sm font-medium text-[var(--prakruti-grey-dark)]">Quality notes</span>
             <Input className="mt-1" placeholder="e.g. Firm, uniform colour, machine cleaned" value={quality} onChange={(e) => setQuality(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="text-sm font-medium text-[var(--prakruti-grey-dark)]">Contact phone</span>
+            <Input className="mt-1" placeholder="Your phone number" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="text-sm font-medium text-[var(--prakruti-grey-dark)]">Contact email (optional)</span>
+            <Input className="mt-1" placeholder="your@email.com" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="text-sm font-medium text-[var(--prakruti-grey-dark)]">Preferred contact method</span>
+            <select
+              className="mt-1 w-full rounded-xl border border-[var(--prakruti-grey)] bg-white px-3 py-2 text-sm"
+              value={contactMethod}
+              onChange={(e) => setContactMethod(e.target.value)}
+            >
+              <option value="phone">Phone call</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="email">Email</option>
+            </select>
           </label>
         </div>
         <div className="flex gap-2">

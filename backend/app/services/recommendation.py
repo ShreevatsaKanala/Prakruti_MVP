@@ -45,6 +45,16 @@ CROP_PROFILES: tuple[CropProfile, ...] = (
     CropProfile("millet", frozenset({"sandy", "red", "loam"}), "low", "medium", small_area_bonus=4),
     CropProfile("pulses", frozenset({"red", "loam", "black", "sandy"}), "low", "medium", small_area_bonus=3),
     CropProfile("vegetables", frozenset({"loam", "alluvial", "sandy"}), "medium", "high", small_area_bonus=5),
+    CropProfile("banana", frozenset({"loam", "alluvial", "red"}), "high", "high", large_area_bonus=5),
+    CropProfile("sugarcane", frozenset({"loam", "alluvial", "black"}), "high", "high", large_area_bonus=6),
+    CropProfile("ragi", frozenset({"red", "loam", "sandy"}), "low", "medium", small_area_bonus=4),
+    CropProfile("coffee", frozenset({"red", "loam", "black"}), "medium", "high", large_area_bonus=3),
+    CropProfile("tomato", frozenset({"loam", "alluvial", "sandy"}), "medium", "high", small_area_bonus=3),
+    CropProfile("onion", frozenset({"loam", "red", "sandy"}), "medium", "medium", small_area_bonus=3),
+    CropProfile("chilli", frozenset({"red", "loam", "black"}), "medium", "high", small_area_bonus=3),
+    CropProfile("turmeric", frozenset({"loam", "red", "alluvial"}), "medium", "high", small_area_bonus=3),
+    CropProfile("sunflower", frozenset({"red", "loam", "sandy"}), "low", "medium", small_area_bonus=3),
+    CropProfile("soybean", frozenset({"black", "loam", "red"}), "medium", "medium", small_area_bonus=3),
 )
 
 
@@ -78,7 +88,10 @@ class RecommendationService:
             weather_context,
             market_context,
         )
-        llm_fields = self._llm_enrich(farm_snapshot, weather_context, market_context, structured_result)
+        try:
+            llm_fields = self._llm_enrich(farm_snapshot, weather_context, market_context, structured_result)
+        except Exception:
+            llm_fields = {}
         if llm_fields:
             structured_result["llm"] = llm_fields
         record = self.repo.create(

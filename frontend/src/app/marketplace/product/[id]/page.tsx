@@ -152,6 +152,34 @@ export default function MarketplaceProductPage() {
         </div>
         </div>
       </Card>
+
+      {(listing.contactPhone || listing.contactEmail) ? (
+        <Card className="space-y-3 p-5">
+          <h2 className="font-semibold">Contact Seller</h2>
+          <p className="text-sm text-[var(--prakruti-grey-dark)]">
+            Reach out to {listing.seller} about this listing.
+          </p>
+          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            {listing.contactPhone ? (
+              <div><dt className="text-[var(--prakruti-grey-mid)]">Phone</dt><dd>{listing.contactPhone}</dd></div>
+            ) : null}
+            {listing.contactEmail ? (
+              <div><dt className="text-[var(--prakruti-grey-mid)]">Email</dt><dd>{listing.contactEmail}</dd></div>
+            ) : null}
+            <div><dt className="text-[var(--prakruti-grey-mid)]">Preferred method</dt><dd className="capitalize">{listing.contactMethod ?? "phone"}</dd></div>
+          </dl>
+          {listing.contactPhone ? (
+            <a href={`tel:${listing.contactPhone}`}>
+              <Button variant="secondary">Call seller</Button>
+            </a>
+          ) : null}
+          {listing.contactEmail ? (
+            <a href={`mailto:${listing.contactEmail}`}>
+              <Button variant="secondary">Email seller</Button>
+            </a>
+          ) : null}
+        </Card>
+      ) : null}
     </div>
   );
 }

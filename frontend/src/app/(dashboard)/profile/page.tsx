@@ -57,7 +57,27 @@ export default function ProfilePage() {
       <Card elevated className="p-6">
         <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--prakruti-green)]">{t("profile")}</p>
         <h1 className="mt-2 text-3xl font-bold text-[var(--foreground)]">{user?.full_name ?? "Farmer"}</h1>
-        {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+        {error ? (
+          <div className="mt-4 rounded-xl border border-[var(--prakruti-orange)]/30 bg-[var(--prakruti-orange-light)]/30 p-4">
+            <p className="text-sm font-semibold text-[var(--prakruti-orange)]">{error}</p>
+            <Button size="sm" variant="secondary" className="mt-2" onClick={() => {
+              setError(null);
+              setLoading(true);
+              let cancelled = false;
+              async function retry() {
+                try {
+                  const status = await api.getOnboardingStatus();
+                  if (!cancelled) setOnboarding(status);
+                } catch (err) {
+                  if (!cancelled) setError(err instanceof ApiError ? err.message : "Unable to load profile.");
+                } finally {
+                  if (!cancelled) setLoading(false);
+                }
+              }
+              void retry();
+            }}>Retry</Button>
+          </div>
+        ) : null}
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href="/settings">
             <Button size="sm" variant="ghost">Settings</Button>

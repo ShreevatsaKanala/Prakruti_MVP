@@ -159,8 +159,8 @@ export function LocationFields({
                   }
                 }}
               />
-              <Button type="button" variant="secondary" onClick={() => void searchPlace()} disabled={lookupBusy}>
-                Find
+              <Button type="button" variant="secondary" onClick={() => void searchPlace()} disabled={lookupBusy} className="min-w-[80px] shrink-0">
+                {lookupBusy ? "Finding…" : "Find"}
               </Button>
             </div>
           </label>
@@ -189,8 +189,8 @@ export function LocationFields({
                 onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 placeholder="570001"
               />
-              <Button type="button" variant="secondary" onClick={() => void searchPin()} disabled={lookupBusy}>
-                Lookup
+              <Button type="button" variant="secondary" onClick={() => void searchPin()} disabled={lookupBusy} className="min-w-[80px] shrink-0">
+                {lookupBusy ? "Looking…" : "Lookup"}
               </Button>
             </div>
           </label>

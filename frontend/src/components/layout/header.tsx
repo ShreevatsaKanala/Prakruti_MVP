@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { useAuth } from "@/components/auth/auth-provider";
-import { IconBell, IconMapPin } from "@/components/icons/prakruti-icons";
+import { IconMapPin } from "@/components/icons/prakruti-icons";
 import { Button } from "@/components/ui/button";
 import { clearSelectedRole } from "@/lib/entry-state";
 import { useFarmerT } from "@/lib/i18n/use-farmer-t";
@@ -46,13 +46,9 @@ export function Header() {
                 .catch(() => undefined);
             }}
           />
-          <button
-            type="button"
-            className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--prakruti-grey-mid)] transition hover:bg-[var(--prakruti-grey)]"
-            aria-label={t("notifications")}
-          >
-            <IconBell size={18} />
-          </button>
+          <Link href="/help" className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--prakruti-grey-mid)] transition hover:bg-[var(--prakruti-grey)]" aria-label="Help">
+            <span className="text-lg font-bold">?</span>
+          </Link>
           <Link href="/profile" className="hidden sm:block">
             <Button variant="ghost" size="sm">{t("profile")}</Button>
           </Link>

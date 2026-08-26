@@ -131,10 +131,12 @@ export default function RecommendationsPageContent() {
         <Card className="flex flex-wrap items-center justify-between gap-3 border-[var(--prakruti-orange)]/40 bg-[var(--prakruti-orange-light)]/30 p-4">
           <div>
             <p className="text-sm font-semibold text-[var(--prakruti-orange)]">
-              Couldn&apos;t reach the recommendation engine just now.
+              {error.includes("timeout") || error.includes("too long")
+                ? "The recommendation engine is taking longer than usual."
+                : "Couldn&apos;t reach the recommendation engine just now."}
             </p>
             <p className="mt-1 text-sm text-[var(--prakruti-grey-dark)]">
-              Check your internet connection and try again — your farm data is safe.
+              {error}
             </p>
           </div>
           <Button

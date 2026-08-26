@@ -76,6 +76,7 @@ export default function SeasonPage() {
   const [newJournalDate, setNewJournalDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [taskError, setTaskError] = useState<string | null>(null);
   const [journalError, setJournalError] = useState<string | null>(null);
+  const [generatingPlan, setGeneratingPlan] = useState(false);
 
   const [weather, setWeather] = useState<WeatherIntelligence | null>(null);
   const [market, setMarket] = useState<MarketIntelligence | null>(null);
@@ -157,6 +158,64 @@ export default function SeasonPage() {
     await api.deleteSeasonTask(taskId);
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
   }, [api]);
+
+  const generateWeeklyPlan = useCallback(async () => {
+    if (!farmId) return;
+    setGeneratingPlan(true);
+    try {
+      const cropInfo = crop ? `Growing ${crop}` : "No crop selected yet";
+      const weatherInfo = weather ? `Weather: ${weather.temperature}°C, ${weather.trend}, humidity ${weather.humidity}%` : "Weather data unavailable";
+      const marketInfo = market ? `Market: ${crop} at ₹${market.current_price}/q, trend ${market.trend_indicator}` : "Market data unavailable";
+
+      const prompt = `Generate a practical weekly farming checklist for a Karnataka farmer. ${cropInfo}. Location district context available. ${weatherInfo}. ${marketInfo}. Return a JSON array of 5-8 tasks. Each task: {"title": "short task title", "description": "one sentence", "priority": "high|medium|low", "category": "irrigation|pest|market|soil|general"}. Return ONLY valid JSON array, no markdown formatting, no code blocks.`;
+
+      const response = await api.chatAssistant({
+        message: prompt,
+        farm_id: farmId,
+        language: "en",
+      });
+
+      let tasks: Array<{ title: string; description?: string; priority?: string; category?: string }> = [];
+      try {
+        let text = response.text.trim();
+        text = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+        const start = text.indexOf("[");
+        const end = text.lastIndexOf("]");
+        if (start >= 0 && end > start) {
+          tasks = JSON.parse(text.substring(start, end + 1));
+        }
+      } catch {
+        const lines = response.text.split("\n").filter(l => l.trim().length > 5);
+        tasks = lines.slice(0, 8).map((line, i) => ({
+          title: line.replace(/^[\d\-\*\•]+\.?\s*/, "").trim().slice(0, 80),
+          priority: i < 2 ? "high" : "medium",
+          category: "general",
+        }));
+      }
+
+      for (const task of tasks) {
+        if (task.title) {
+          try {
+            const saved = await api.createSeasonTask({
+              farm_id: farmId,
+              title: task.title,
+              description: task.description || undefined,
+            });
+            setTasks(prev => {
+              if (prev.some(t => t.id === saved.id)) return prev;
+              return [saved, ...prev];
+            });
+          } catch {
+            // skip failed tasks
+          }
+        }
+      }
+    } catch {
+      // AI generation failed - user can add manually
+    } finally {
+      setGeneratingPlan(false);
+    }
+  }, [api, farmId, crop, weather, market]);
 
   const addJournalEntry = useCallback(async () => {
     if (!newJournalNote.trim() || !farmId) return;
@@ -251,7 +310,12 @@ export default function SeasonPage() {
           <Card className="p-5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--prakruti-green)]">This Week&apos;s Plan</p>
-              <span className="text-xs text-[var(--prakruti-grey-mid)]">{pendingTasks.length} pending</span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[var(--prakruti-grey-mid)]">{pendingTasks.length} pending</span>
+                <Button size="sm" variant="secondary" onClick={() => void generateWeeklyPlan()} disabled={generatingPlan || !farmId}>
+                  {generatingPlan ? "Generating..." : "Generate AI Plan"}
+                </Button>
+              </div>
             </div>
             <div className="mt-3 flex gap-2">
               <Input

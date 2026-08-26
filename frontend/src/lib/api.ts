@@ -964,6 +964,10 @@ export class PrakrutiApiClient {
     return this.request("/api/v1/farmer/subscription", { requiresAuth: true });
   }
 
+  async generateWeeklyPlan(): Promise<{ tasks: Array<{ title: string; description?: string; priority?: string; category?: string }>; error?: string }> {
+    return this.request("/api/v1/season/generate", { method: "POST", requiresAuth: true, timeoutMs: 30000 });
+  }
+
   private async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
     const { body, headers, requiresAuth = false, _retried = false, _proxyRetried = false, timeoutMs = 12000, ...init } = options;
     const requestHeaders = new Headers(headers);

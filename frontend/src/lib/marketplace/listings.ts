@@ -23,6 +23,9 @@ export interface MarketplaceListing {
   source: "listed";
   imageUrl?: string;
   postedAt?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  contactMethod?: string;
 }
 
 export const DEMO_LISTINGS: MarketplaceListing[] = [

@@ -22,6 +22,7 @@ from app.api.v1.onboarding.router import router as onboarding_router
 from app.api.v1.recommendation.router import router as recommendation_router
 from app.api.v1.season.router import router as season_router
 from app.api.v1.weather.router import router as weather_router
+from app.api.v1.help.router import router as help_router
 from app.core.config import settings
 
 app = FastAPI(title="Prakruti Backend", version="0.1.0")
@@ -65,3 +66,4 @@ app.include_router(farmer_router, prefix="/api/v1/farmer", tags=["farmer"])
 app.include_router(forward_contract_router, prefix="/api/v1/forward-interest", tags=["forward-contract"])
 app.include_router(admin_router, prefix="/api/v1/admin", tags=["admin"])
 app.include_router(season_router, prefix="/api/v1/season", tags=["season"])
+app.include_router(help_router, prefix="/api/v1/help", tags=["help"])

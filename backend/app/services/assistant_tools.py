@@ -238,7 +238,25 @@ OPENAI_TOOLS: list[dict[str, Any]] = [
                 "properties": {
                     "topic": {
                         "type": "string",
-                        "description": "dashboard, market, marketplace, contracts, recommendations, diagnose, credit, dealers, season, ankur, or a free-text task",
+                        "description": "dashboard, market, marketplace, contracts, recommendations, diagnose, credit, dealers, season, ankur, or a free-text task"
+                    }
+                },
+                "required": ["topic"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_help",
+            "description": "Get detailed help content for a specific Prakruti feature or topic. Use this when users ask how to use a feature or need help with the app.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "topic": {
+                        "type": "string",
+                        "description": "The help topic: getting_started, farm_location, weekly_plan, season_journal, recommendations, marketplace, credit, forward_contracts, ankur"
                     }
                 },
                 "required": ["topic"],
@@ -490,6 +508,18 @@ class AnkurToolbelt:
             "explanation": match or PRAKRUTI_GUIDE["how_to_ask"],
             "screens": screens,
         }
+
+    def tool_get_help(self, topic: str) -> dict[str, Any]:
+        from app.api.v1.help.router import HELP_CONTENT
+
+        key = topic.strip().lower().replace(" ", "_")
+        section = HELP_CONTENT.get(key)
+        if not section:
+            return {
+                "error": f"Topic '{topic}' not found",
+                "available_topics": list(HELP_CONTENT.keys()),
+            }
+        return section
 
     def _recommendation_payload(self, rec: RecommendationResponse) -> dict[str, Any]:
         return rec.model_dump(mode="json")
