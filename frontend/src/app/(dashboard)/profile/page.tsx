@@ -63,15 +63,14 @@ export default function ProfilePage() {
             <Button size="sm" variant="secondary" className="mt-2" onClick={() => {
               setError(null);
               setLoading(true);
-              const cancelled = false;
               async function retry() {
                 try {
                   const status = await api.getOnboardingStatus();
-                  if (!cancelled) setOnboarding(status);
+                  setOnboarding(status);
                 } catch (err) {
-                  if (!cancelled) setError(err instanceof ApiError ? err.message : "Unable to load profile.");
+                  setError(err instanceof ApiError ? err.message : "Unable to load profile.");
                 } finally {
-                  if (!cancelled) setLoading(false);
+                  setLoading(false);
                 }
               }
               void retry();

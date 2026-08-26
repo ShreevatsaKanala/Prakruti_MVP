@@ -16,9 +16,9 @@ import { buildPriceForecast } from "@/lib/forecast/engine";
 import { getEnwrCertificate } from "@/lib/profile/enwr";
 import { type CreditLoanState } from "@/lib/prototype-state";
 
-const PARTNER_COMPANY = "Partner Company";
+const PARTNER_COMPANY = "Prakruti Finance Partner";
 const CREDIT_RATE = 4;
-const CREDIT_LTV = 0.75;
+const CREDIT_LTV_MAX = 0.75;
 
 const DEMO_PLEDGES = [
   { crop: "ragi", quantityQuintals: 20, warehouse: "Mysuru WDRA Warehouse", grade: "FAQ" },
@@ -26,7 +26,7 @@ const DEMO_PLEDGES = [
   { crop: "tur", quantityQuintals: 12, warehouse: "Hassan Agri Storage", grade: "FAQ" },
 ];
 
-type Step = "select" | "enwr" | "kyc" | "bank" | "approving" | "active" | "repayment";
+type Step = "select" | "apply" | "kyc" | "bank" | "approving" | "active" | "repayment";
 
 function initialStepFromLoan(loan: CreditLoanState | null): Step {
   if (loan?.status === "active") return "active";
@@ -45,11 +45,11 @@ export default function CreditPage() {
   const [loan, setLoan] = useState<CreditLoanState | null>(null);
   const [step, setStep] = useState<Step>("select");
   const [selectedIdx, setSelectedIdx] = useState(0);
+  const [creditPercent, setCreditPercent] = useState(75);
   const [pan, setPan] = useState("");
   const [aadhaar, setAadhaar] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [ifsc, setIfsc] = useState("HDFC0001234");
-  const [payMode, setPayMode] = useState<"none" | "repay">("none");
   const [enwrOnFile] = useState(() => getEnwrCertificate());
 
   useEffect(() => {
@@ -72,10 +72,12 @@ export default function CreditPage() {
   const forecast = useMemo(() => buildPriceForecast(pledge.crop, null), [pledge.crop]);
   const mandiPrice = forecast.currentPrice;
   const collateralValue = Math.round(mandiPrice * pledge.quantityQuintals);
-  const creditAmount = Math.round(collateralValue * CREDIT_LTV);
+  const maxCredit = Math.round(collateralValue * CREDIT_LTV_MAX);
+  const creditAmount = Math.round(collateralValue * (creditPercent / 100));
   const creditFee = calcFee(creditAmount, CREDIT_FEE_RATE);
   const netCredit = creditAmount - creditFee;
   const enwrNumber = enwrOnFile.filename.replace(/\.pdf$/i, "") || `ENWR-KA-${pledge.crop.slice(0, 3).toUpperCase()}-001`;
+  const monthlyInterest = Math.round(creditAmount * (CREDIT_RATE / 100) * (30 / 365));
 
   const persistLoan = useCallback(async (next: CreditLoanState | null) => {
     const res = await api.upsertCreditLoan(next);
@@ -105,7 +107,7 @@ export default function CreditPage() {
   }, [step, pledge, mandiPrice, creditAmount, enwrNumber, persistLoan]);
 
   function startApplication() {
-    setStep("enwr");
+    setStep("apply");
   }
 
   async function repayLoan() {
@@ -121,22 +123,22 @@ export default function CreditPage() {
     <div className="mx-auto max-w-3xl space-y-6 animate-fade-up">
       <PageHeader
         eyebrow="Finance"
-        title="Warehouse pledge credit"
-        subtitle={`Pledge stored produce via e-NWR and access working capital from ${PARTNER_COMPANY}.`}
+        title="Apply for credit"
+        subtitle="Pledge stored produce via e-NWR and access working capital from Prakruti Finance Partner."
         meta={<SourceLabel source="demo" />}
       />
 
       {step === "select" ? (
         <Card className="space-y-4 p-5">
-          <h2 className="font-semibold">Select pledged stock</h2>
+          <h2 className="font-semibold">Select your pledged stock</h2>
           <p className="text-sm text-[var(--prakruti-grey-dark)]">
-            Credit offer is 75% of current mandi value at {CREDIT_RATE}% annual rate.
+            Choose which warehouse receipt to pledge. Credit offer up to {CREDIT_LTV_MAX * 100}% of current mandi value at {CREDIT_RATE}% annual rate.
           </p>
           <div className="space-y-3">
             {DEMO_PLEDGES.map((p, idx) => {
               const fc = buildPriceForecast(p.crop, null);
               const value = Math.round(fc.currentPrice * p.quantityQuintals);
-              const offer = Math.round(value * CREDIT_LTV);
+              const offer = Math.round(value * CREDIT_LTV_MAX);
               return (
                 <button
                   key={p.crop + p.warehouse}
@@ -150,7 +152,7 @@ export default function CreditPage() {
                 >
                   <div className="flex justify-between gap-2">
                     <p className="font-semibold capitalize">{p.crop}</p>
-                    <Badge tone="green" className="normal-case tracking-normal">₹{offer.toLocaleString("en-IN")} offer</Badge>
+                    <Badge tone="green" className="normal-case tracking-normal">Up to ₹{offer.toLocaleString("en-IN")}</Badge>
                   </div>
                   <p className="mt-1 text-sm text-[var(--prakruti-grey-mid)]">
                     {p.quantityQuintals} q · {p.warehouse} · {p.grade}
@@ -177,14 +179,18 @@ export default function CreditPage() {
             )}
           </div>
           <Button className="w-full" disabled={!enwrOnFile.uploaded} onClick={startApplication}>
-            Continue with selected pledge
+            Apply for credit
           </Button>
         </Card>
       ) : null}
 
-      {step === "enwr" ? (
-        <Card className="space-y-4 p-5">
-          <h2 className="font-semibold">Electronic Warehouse Receipt (e-NWR)</h2>
+      {step === "apply" ? (
+        <Card className="space-y-5 p-5">
+          <h2 className="font-semibold">Select credit amount</h2>
+          <p className="text-sm text-[var(--prakruti-grey-dark)]">
+            Choose how much credit you need. Up to {CREDIT_LTV_MAX * 100}% of your collateral value.
+          </p>
+
           <div className="rounded-xl border-2 border-[var(--prakruti-brown)]/30 bg-[var(--prakruti-brown-light)]/30 p-5 font-mono text-sm">
             <div className="flex justify-between border-b border-[var(--prakruti-brown)]/20 pb-3">
               <span className="text-xs uppercase tracking-widest text-[var(--prakruti-grey-mid)]">WDRA e-NWR</span>
@@ -200,17 +206,46 @@ export default function CreditPage() {
               <div><dt className="text-xs text-[var(--prakruti-grey-mid)]">Collateral value</dt><dd>₹{collateralValue.toLocaleString("en-IN")}</dd></div>
             </dl>
           </div>
-          <Card className="bg-[var(--prakruti-green-light)]/30 p-4">
-            <p className="text-sm font-semibold">{PARTNER_COMPANY} credit offer</p>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label htmlFor="credit-slider" className="text-sm font-medium">Credit amount</label>
+              <span className="text-2xl font-bold text-[var(--prakruti-green)]">₹{creditAmount.toLocaleString("en-IN")}</span>
+            </div>
+            <input
+              id="credit-slider"
+              type="range"
+              min={0}
+              max={75}
+              step={5}
+              value={creditPercent}
+              onChange={(e) => setCreditPercent(Number(e.target.value))}
+              className="w-full accent-[var(--prakruti-green)]"
+            />
+            <div className="flex justify-between text-xs text-[var(--prakruti-grey-mid)]">
+              <span>₹0</span>
+              <span>{creditPercent}% of collateral</span>
+              <span>₹{maxCredit.toLocaleString("en-IN")} (75%)</span>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-[var(--prakruti-green-light)]/30 p-4 text-sm">
+            <p className="font-semibold">{PARTNER_COMPANY} credit offer</p>
             <p className="mt-1 text-3xl font-bold text-[var(--prakruti-green)]">₹{creditAmount.toLocaleString("en-IN")}</p>
-            <p className="mt-1 text-sm text-[var(--prakruti-grey-mid)]">
-              {CREDIT_LTV * 100}% of collateral · {CREDIT_RATE}% p.a. · Tenure 90 days
-              · Platform fee {CREDIT_FEE_RATE * 100}%
-            </p>
-          </Card>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-[var(--prakruti-grey-dark)]">
+              <div>Rate: {CREDIT_RATE}% p.a.</div>
+              <div>Tenure: 90 days</div>
+              <div>Platform fee ({CREDIT_FEE_RATE * 100}%): ₹{creditFee.toLocaleString("en-IN")}</div>
+              <div>Net credit: ₹{netCredit.toLocaleString("en-IN")}</div>
+              <div>Est. monthly interest: ₹{monthlyInterest.toLocaleString("en-IN")}</div>
+            </div>
+          </div>
+
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => setStep("select")}>Back</Button>
-            <Button onClick={() => setStep("kyc")}>Proceed to KYC</Button>
+            <Button disabled={creditAmount === 0} onClick={() => setStep("kyc")}>
+              Proceed to KYC
+            </Button>
           </div>
         </Card>
       ) : null}
@@ -222,7 +257,7 @@ export default function CreditPage() {
           <Input placeholder="PAN (e.g. ABCDE1234F)" value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} />
           <Input placeholder="Aadhaar last 4 digits" value={aadhaar} onChange={(e) => setAadhaar(e.target.value)} maxLength={4} />
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setStep("enwr")}>Back</Button>
+            <Button variant="secondary" onClick={() => setStep("apply")}>Back</Button>
             <Button disabled={pan.length < 10 || aadhaar.length < 4} onClick={() => setStep("bank")}>
               Verify & continue
             </Button>
@@ -236,9 +271,10 @@ export default function CreditPage() {
           <p className="text-sm text-[var(--prakruti-grey-dark)]">Funds will be credited to your account via {PARTNER_COMPANY} (simulated).</p>
           <Input placeholder="Account number" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
           <Input placeholder="IFSC code" value={ifsc} onChange={(e) => setIfsc(e.target.value.toUpperCase())} />
-          <p className="text-sm text-[var(--prakruti-grey-dark)]">
-            Platform fee ({CREDIT_FEE_RATE * 100}%): ₹{creditFee.toLocaleString("en-IN")} · Net ₹{netCredit.toLocaleString("en-IN")}
-          </p>
+          <div className="rounded-xl bg-[var(--prakruti-green-light)]/30 p-3 text-sm">
+            <p>Net credit: <strong>₹{netCredit.toLocaleString("en-IN")}</strong></p>
+            <p className="text-xs text-[var(--prakruti-grey-mid)]">Platform fee ₹{creditFee.toLocaleString("en-IN")} deducted upfront</p>
+          </div>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => setStep("kyc")}>Back</Button>
             <Button disabled={accountNumber.length < 8} onClick={() => setStep("approving")}>

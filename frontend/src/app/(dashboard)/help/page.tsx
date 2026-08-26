@@ -4,8 +4,6 @@ import Link from "next/link";
 
 import { PageHeader } from "@/components/design-system/page-header";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { useFarmerT } from "@/lib/i18n/use-farmer-t";
 
 const HELP_SECTIONS = [
   {
@@ -152,8 +150,6 @@ const HELP_SECTIONS = [
 ];
 
 export default function HelpPage() {
-  const t = useFarmerT();
-
   return (
     <div className="mx-auto max-w-3xl space-y-6 animate-fade-up">
       <PageHeader

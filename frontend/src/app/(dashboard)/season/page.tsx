@@ -82,6 +82,44 @@ export default function SeasonPage() {
   const [market, setMarket] = useState<MarketIntelligence | null>(null);
   const [twin, setTwin] = useState<DigitalTwinData | null>(null);
 
+  async function generateWeeklyPlanQuiet(fid: string, cropName: string, w: WeatherIntelligence | null, m: MarketIntelligence | null) {
+    try {
+      const cropInfo = `Growing ${cropName}`;
+      const weatherInfo = w ? `Weather: ${w.temperature}°C, ${w.trend}, humidity ${w.humidity}%` : "Weather data unavailable";
+      const marketInfo = m ? `Market: ${cropName} at ₹${m.current_price}/q, trend ${m.trend_indicator}` : "Market data unavailable";
+      const prompt = `Generate a practical weekly farming checklist for a Karnataka farmer. ${cropInfo}. ${weatherInfo}. ${marketInfo}. Return a JSON array of 5-8 tasks. Each task: {"title": "short task title", "description": "one sentence", "priority": "high|medium|low", "category": "irrigation|pest|market|soil|general"}. Return ONLY valid JSON array, no markdown formatting, no code blocks.`;
+      const response = await api.chatAssistant({ message: prompt, farm_id: fid, language: "en" });
+      let parsed: Array<{ title: string; description?: string; priority?: string; category?: string }> = [];
+      try {
+        let text = response.text.trim();
+        text = text.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+        const start = text.indexOf("[");
+        const end = text.lastIndexOf("]");
+        if (start >= 0 && end > start) parsed = JSON.parse(text.substring(start, end + 1));
+      } catch {
+        const lines = response.text.split("\n").filter(l => l.trim().length > 5);
+        parsed = lines.slice(0, 8).map((line, i) => ({
+          title: line.replace(/^[\d\-\*\•]+\.?\s*/, "").trim().slice(0, 80),
+          priority: i < 2 ? "high" : "medium",
+          category: "general",
+        }));
+      }
+      const valid = parsed.filter(t => t.title);
+      if (valid.length > 0) {
+        const saved = await Promise.all(valid.map(task =>
+          api.createSeasonTask({ farm_id: fid, title: task.title, description: task.description || undefined }).catch(() => null)
+        ));
+        const newTasks = saved.filter(Boolean) as SeasonTask[];
+        setTasks(prev => {
+          const ids = new Set(prev.map(t => t.id));
+          return [...newTasks.filter(t => !ids.has(t.id)), ...prev];
+        });
+      }
+    } catch {
+      // Silent auto-generation - user can add manually
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -122,6 +160,10 @@ export default function SeasonPage() {
         setWeather(weatherData);
         setMarket(marketData);
         setTwin(twinData);
+
+        if (tasksData.length === 0 && fid && cropName && !cancelled) {
+          generateWeeklyPlanQuiet(fid, cropName, weatherData, marketData);
+        }
       } catch {
         /* partial data is fine */
       } finally {
