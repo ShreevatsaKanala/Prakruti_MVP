@@ -77,6 +77,8 @@ export default function SeasonPage() {
   const [taskError, setTaskError] = useState<string | null>(null);
   const [journalError, setJournalError] = useState<string | null>(null);
   const [generatingPlan, setGeneratingPlan] = useState(false);
+  const [planError, setPlanError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [weather, setWeather] = useState<WeatherIntelligence | null>(null);
   const [market, setMarket] = useState<MarketIntelligence | null>(null);
@@ -165,7 +167,7 @@ export default function SeasonPage() {
           generateWeeklyPlanQuiet(fid, cropName, weatherData, marketData);
         }
       } catch {
-        /* partial data is fine */
+        setLoadError("Unable to load season data. Some features may be unavailable.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -194,18 +196,27 @@ export default function SeasonPage() {
   }, [api, farmId, newTaskTitle]);
 
   const toggleTask = useCallback(async (taskId: string) => {
-    const updated = await api.completeSeasonTask(taskId);
-    setTasks((prev) => prev.map((t) => t.id === taskId ? updated : t));
+    try {
+      const updated = await api.completeSeasonTask(taskId);
+      setTasks((prev) => prev.map((t) => t.id === taskId ? updated : t));
+    } catch {
+      // Toggle failed silently - task stays in current state
+    }
   }, [api]);
 
   const removeTask = useCallback(async (taskId: string) => {
-    await api.deleteSeasonTask(taskId);
-    setTasks((prev) => prev.filter((t) => t.id !== taskId));
+    try {
+      await api.deleteSeasonTask(taskId);
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+    } catch {
+      // Delete failed silently - task stays visible
+    }
   }, [api]);
 
   const generateWeeklyPlan = useCallback(async () => {
     if (!farmId) return;
     setGeneratingPlan(true);
+    setPlanError(null);
     try {
       const cropInfo = crop ? `Growing ${crop}` : "No crop selected yet";
       const weatherInfo = weather ? `Weather: ${weather.temperature}°C, ${weather.trend}, humidity ${weather.humidity}%` : "Weather data unavailable";
@@ -255,7 +266,7 @@ export default function SeasonPage() {
         });
       }
     } catch {
-      // AI generation failed - user can add manually
+      setPlanError("AI plan generation failed. Please try again or add tasks manually.");
     } finally {
       setGeneratingPlan(false);
     }
@@ -281,8 +292,12 @@ export default function SeasonPage() {
   }, [api, farmId, newJournalNote, newJournalDate, crop, seasonPhase, currentStageIdx]);
 
   const removeJournalEntry = useCallback(async (entryId: string) => {
-    await api.deleteSeasonJournalEntry(entryId);
-    setJournal((prev) => prev.filter((e) => e.id !== entryId));
+    try {
+      await api.deleteSeasonJournalEntry(entryId);
+      setJournal((prev) => prev.filter((e) => e.id !== entryId));
+    } catch {
+      // Delete failed silently - entry stays visible
+    }
   }, [api]);
 
   if (loading) return <Spinner />;
@@ -298,6 +313,11 @@ export default function SeasonPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 pb-8">
+      {loadError && (
+        <div className="rounded-xl border border-[var(--prakruti-orange)]/30 bg-[var(--prakruti-orange-light)]/30 p-4 text-sm text-[var(--prakruti-orange)]">
+          {loadError}
+        </div>
+      )}
       {/* 1. Season Header */}
       <header className="space-y-1">
         <p className="text-sm font-semibold uppercase tracking-[0.24em] text-[var(--prakruti-green)]">{t("season")}</p>
@@ -375,6 +395,7 @@ export default function SeasonPage() {
               </Button>
             </div>
             {taskError && <p className="mt-1 text-xs text-[var(--prakruti-red)]">{taskError}</p>}
+            {planError && <p className="mt-1 text-xs text-[var(--prakruti-red)]">{planError}</p>}
             {pendingTasks.length === 0 && completedTasks.length === 0 ? (
               <p className="mt-3 text-sm text-[var(--prakruti-grey-mid)]">No tasks yet. Add what you need to do this week.</p>
             ) : (

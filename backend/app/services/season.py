@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.repositories.season import SeasonRepository
@@ -16,6 +17,13 @@ class SeasonService:
     def __init__(self, db: Session) -> None:
         self.db = db
         self.repo = SeasonRepository(db)
+
+    def _safe_commit(self) -> None:
+        try:
+            self.db.commit()
+        except (IntegrityError, OperationalError):
+            self.db.rollback()
+            raise HTTPException(status_code=500, detail="Failed to save changes. Please try again.") from None
 
     # --- Tasks ---
 
@@ -35,7 +43,7 @@ class SeasonService:
             description=payload.description,
             due_date=payload.due_date,
         )
-        self.db.commit()
+        self._safe_commit()
         self.db.refresh(task)
         return self._task_to_response(task)
 
@@ -47,7 +55,7 @@ class SeasonService:
         task = self.repo.complete_task(task_id=tid, user_id=user_id)
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found") from None
-        self.db.commit()
+        self._safe_commit()
         self.db.refresh(task)
         return self._task_to_response(task)
 
@@ -59,7 +67,7 @@ class SeasonService:
         deleted = self.repo.delete_task(task_id=tid, user_id=user_id)
         if not deleted:
             raise HTTPException(status_code=404, detail="Task not found") from None
-        self.db.commit()
+        self._safe_commit()
 
     # --- Journal ---
 
@@ -82,7 +90,7 @@ class SeasonService:
             image_url=payload.image_url,
             stage_label=payload.stage_label,
         )
-        self.db.commit()
+        self._safe_commit()
         self.db.refresh(entry)
         return self._journal_to_response(entry)
 
@@ -94,7 +102,7 @@ class SeasonService:
         deleted = self.repo.delete_journal_entry(entry_id=eid, user_id=user_id)
         if not deleted:
             raise HTTPException(status_code=404, detail="Journal entry not found") from None
-        self.db.commit()
+        self._safe_commit()
 
     # --- Helpers ---
 

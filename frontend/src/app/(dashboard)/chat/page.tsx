@@ -42,6 +42,7 @@ export default function ChatPage() {
   const [conversations, setConversations] = useState<ChatConversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [conversationError, setConversationError] = useState<string | null>(null);
   const messageIdRef = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -113,7 +114,9 @@ export default function ChatPage() {
       .then((list) => {
         if (!cancelled) setConversations(list);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setConversationError("Unable to load conversations.");
+      });
     return () => {
       cancelled = true;
     };
@@ -149,6 +152,7 @@ export default function ChatPage() {
     try {
       await api.deleteChatConversation(conversationId);
     } catch {
+      setConversationError("Failed to delete conversation. Please try again.");
       return;
     }
     setConversations((prev) => prev.filter((c) => c.id !== conversationId));
@@ -186,7 +190,9 @@ export default function ChatPage() {
         api
           .listChatConversations()
           .then((list) => setConversations(list))
-          .catch(() => undefined);
+          .catch(() => {
+            // Conversation list refresh failed silently
+          });
       }
       setMessages((prev) => [...prev, reply]);
     } finally {
@@ -205,7 +211,10 @@ export default function ChatPage() {
         </Button>
       </div>
       <div className="flex-1 space-y-1 overflow-y-auto p-2">
-        {conversations.length === 0 ? (
+        {conversationError && (
+          <p className="px-2 py-2 text-xs text-[var(--prakruti-red)]">{conversationError}</p>
+        )}
+        {conversations.length === 0 && !conversationError ? (
           <p className="px-2 py-6 text-center text-xs text-[var(--prakruti-grey-mid)]">
             No saved conversations yet.
           </p>

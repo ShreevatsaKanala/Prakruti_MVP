@@ -7,6 +7,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -77,7 +78,11 @@ class AssistantService:
 
         if conversation is not None:
             chat_repo.add_message(conversation, role="assistant", content=response.text[:4000])
-            self.db.commit()
+            try:
+                self.db.commit()
+            except (IntegrityError, OperationalError):
+                self.db.rollback()
+                logger.exception("Failed to persist chat messages")
             response.conversation_id = conversation.id
             response.conversation_title = conversation.title
         return response

@@ -51,6 +51,7 @@ export default function CreditPage() {
   const [accountNumber, setAccountNumber] = useState("");
   const [ifsc, setIfsc] = useState("HDFC0001234");
   const [enwrOnFile] = useState(() => getEnwrCertificate());
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,7 +62,10 @@ export default function CreditPage() {
       setStep(initialStepFromLoan(loaded));
       setLoading(false);
     }).catch(() => {
-      if (!cancelled) setLoading(false);
+      if (!cancelled) {
+        setError("Unable to load credit data. Please try again.");
+        setLoading(false);
+      }
     });
     return () => {
       cancelled = true;
@@ -127,6 +131,12 @@ export default function CreditPage() {
         subtitle="Pledge stored produce via e-NWR and access working capital from Prakruti Finance Partner."
         meta={<SourceLabel source="demo" />}
       />
+
+      {error && (
+        <div className="rounded-xl border border-[var(--prakruti-orange)]/30 bg-[var(--prakruti-orange-light)]/30 p-4 text-sm text-[var(--prakruti-orange)]">
+          {error}
+        </div>
+      )}
 
       {step === "select" ? (
         <Card className="space-y-4 p-5">
