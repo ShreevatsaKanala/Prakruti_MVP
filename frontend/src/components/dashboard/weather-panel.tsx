@@ -1,11 +1,20 @@
-import { useEffect, useState } from "react";
+"use client";
 
-import { WeatherTempChart, RainBarChart } from "@/components/charts/prakruti-charts";import { DataSourceBadge } from "@/components/dashboard/data-source-badge";
+import { lazy, Suspense, useEffect, useState } from "react";
+
+import { DataSourceBadge } from "@/components/dashboard/data-source-badge";
 import { WeatherScene } from "@/components/dashboard/weather-scene";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { NasaPowerSummary, WeatherEnsemble, WeatherHistorical } from "@/lib/api";
 import type { WeatherIntelligenceVM } from "@/lib/dashboard/types";
+
+const WeatherTempChart = lazy(() =>
+  import("@/components/charts/prakruti-charts").then((m) => ({ default: m.WeatherTempChart }))
+);
+const RainBarChart = lazy(() =>
+  import("@/components/charts/prakruti-charts").then((m) => ({ default: m.RainBarChart }))
+);
 
 export function WeatherPanel({
   weather,
@@ -157,19 +166,23 @@ export function WeatherPanel({
           ))}
         </div>
         <div className="mt-3 animate-tab">
-          <WeatherTempChart
-            data={weather.forecast.map((d) => ({
-              label: d.day,
-              high: d.high,
-              low: d.low,
-              rain: d.rainProbability,
-            }))}
-          />
+          <Suspense fallback={<div className="h-[200px] animate-pulse rounded-xl bg-[var(--prakruti-grey)]/30" />}>
+            <WeatherTempChart
+              data={weather.forecast.map((d) => ({
+                label: d.day,
+                high: d.high,
+                low: d.low,
+                rain: d.rainProbability,
+              }))}
+            />
+          </Suspense>
         </div>
         <div className="mt-3">
-          <RainBarChart
-            data={weather.forecast.map((d) => ({ label: d.day, rain: d.rainProbability }))}
-          />
+          <Suspense fallback={<div className="h-[120px] animate-pulse rounded-xl bg-[var(--prakruti-grey)]/30" />}>
+            <RainBarChart
+              data={weather.forecast.map((d) => ({ label: d.day, rain: d.rainProbability }))}
+            />
+          </Suspense>
         </div>
           </>
         ) : (

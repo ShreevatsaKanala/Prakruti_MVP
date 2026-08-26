@@ -86,7 +86,10 @@ export default function SeasonPage() {
     let cancelled = false;
     async function load() {
       try {
-        const onboarding = await api.getOnboardingStatus();
+        const [onboarding, farms] = await Promise.all([
+          api.getOnboardingStatus(),
+          api.listFarms(),
+        ]);
         const seasonCrop = onboarding.season_crop;
         const phase = onboarding.season_phase ?? "pre_sowing";
         const cropName = seasonCrop?.crop ?? onboarding.previous_season_crop ?? "";
@@ -100,7 +103,6 @@ export default function SeasonPage() {
         setHasSown(!!seasonCrop?.crop);
         setSeasonPhase(phase);
 
-        const farms = await api.listFarms();
         const primaryFarm = farms[0];
         if (!primaryFarm) { setLoading(false); return; }
         const fid = primaryFarm.id;
@@ -193,22 +195,22 @@ export default function SeasonPage() {
         }));
       }
 
-      for (const task of tasks) {
-        if (task.title) {
-          try {
-            const saved = await api.createSeasonTask({
+      const validTasks = tasks.filter(t => t.title);
+      if (validTasks.length > 0) {
+        const saved = await Promise.all(
+          validTasks.map(task =>
+            api.createSeasonTask({
               farm_id: farmId,
               title: task.title,
               description: task.description || undefined,
-            });
-            setTasks(prev => {
-              if (prev.some(t => t.id === saved.id)) return prev;
-              return [saved, ...prev];
-            });
-          } catch {
-            // skip failed tasks
-          }
-        }
+            }).catch(() => null)
+          )
+        );
+        const newTasks = saved.filter(Boolean) as SeasonTask[];
+        setTasks(prev => {
+          const ids = new Set(prev.map(t => t.id));
+          return [...newTasks.filter(t => !ids.has(t.id)), ...prev];
+        });
       }
     } catch {
       // AI generation failed - user can add manually

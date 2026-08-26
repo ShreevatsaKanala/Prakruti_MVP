@@ -59,25 +59,22 @@ export default function DashboardPage() {
       setLoading(true);
       setError(null);
       try {
-        const [farmList, onboardingStatus, recommendationList] = await Promise.all([
+        const [farmList, onboardingStatus] = await Promise.all([
           api.listFarms(),
           api.getOnboardingStatus(),
-          api.listRecommendations(5),
         ]);
         if (cancelled) return;
         setFarms(farmList);
         setOnboarding(onboardingStatus);
-        setRecommendations(uniqueRecommendations(recommendationList));
-        setLoading(false);
 
         const primaryFarmId = farmList[0]?.id ?? onboardingStatus.farm?.id;
         const defaultCrop =
           onboardingStatus.season_crop?.crop ??
-          recommendationList[0]?.top_crops[0]?.crop_name ??
           onboardingStatus.previous_season_crop ??
           "ragi";
 
-        const [weatherLive, marketLive, aqiLive, floodLive, ndviLive] = await Promise.all([
+        const [recommendationList, weatherLive, marketLive, aqiLive, floodLive, ndviLive] = await Promise.all([
+          api.listRecommendations(5),
           primaryFarmId ? api.getWeatherIntelligence(primaryFarmId).catch(() => null) : Promise.resolve(null),
           primaryFarmId
             ? api.getMarketIntelligence(defaultCrop, primaryFarmId).catch(() => null)
@@ -87,6 +84,9 @@ export default function DashboardPage() {
           primaryFarmId ? api.getNdvi(primaryFarmId).catch(() => null) : Promise.resolve(null),
         ]);
         if (cancelled) return;
+
+        setRecommendations(uniqueRecommendations(recommendationList));
+        setLoading(false);
 
         let weather = weatherLive;
         let market = marketLive;
@@ -132,7 +132,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [api, isLoading, isAuthenticated, locale, t]);
+  }, [api, isLoading, isAuthenticated, locale]);
 
   const viewModel = useMemo((): DashboardViewModel => {
     return buildDashboardViewModel(farms, onboarding, recommendations, weatherIntel, marketIntel);

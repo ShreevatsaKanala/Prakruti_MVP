@@ -63,7 +63,7 @@ export default function ProfilePage() {
             <Button size="sm" variant="secondary" className="mt-2" onClick={() => {
               setError(null);
               setLoading(true);
-              let cancelled = false;
+              const cancelled = false;
               async function retry() {
                 try {
                   const status = await api.getOnboardingStatus();

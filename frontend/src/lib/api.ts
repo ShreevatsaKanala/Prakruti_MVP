@@ -633,6 +633,8 @@ interface RequestOptions extends Omit<RequestInit, "body" | "headers"> {
   timeoutMs?: number;
 }
 
+const inflight = new Map<string, Promise<unknown>>();
+
 export class PrakrutiApiClient {
   private accessToken: string | null = null;
   /** Set after a successful same-origin proxy retry, so later requests skip the dead direct URL. */
@@ -969,6 +971,20 @@ export class PrakrutiApiClient {
   }
 
   private async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const isGet = !options.method || options.method === "GET";
+    if (isGet && options.body === undefined && typeof window !== "undefined") {
+      const key = `GET:${path}:${this.accessToken ?? ""}`;
+      const existing = inflight.get(key);
+      if (existing) return existing as Promise<T>;
+      const promise = this._doRequest<T>(path, options);
+      inflight.set(key, promise);
+      promise.finally(() => inflight.delete(key));
+      return promise;
+    }
+    return this._doRequest<T>(path, options);
+  }
+
+  private async _doRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
     const { body, headers, requiresAuth = false, _retried = false, _proxyRetried = false, timeoutMs = 12000, ...init } = options;
     const requestHeaders = new Headers(headers);
 

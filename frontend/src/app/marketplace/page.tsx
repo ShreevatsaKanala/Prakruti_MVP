@@ -52,11 +52,20 @@ export default function MarketplaceHomePage() {
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
+  const allListings = useMemo(() => [...getFarmerListings(), ...DEMO_LISTINGS], []);
+
   const results = useMemo(() => {
-    const allListings = [...getFarmerListings(), ...DEMO_LISTINGS];
     const base = query.trim() ? searchListings(query.trim(), allListings) : allListings;
     return filterListingsByCategory(base, activeCategory);
-  }, [query, activeCategory]);
+  }, [query, activeCategory, allListings]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const listing of allListings) {
+      counts[listing.categoryId] = (counts[listing.categoryId] || 0) + 1;
+    }
+    return counts;
+  }, [allListings]);
 
   return (
     <div className="space-y-6 animate-fade-up">
@@ -103,7 +112,7 @@ export default function MarketplaceHomePage() {
               {t("allCategories")}
             </button>
             {MARKETPLACE_CATEGORIES.map((cat) => {
-              const count = [...getFarmerListings(), ...DEMO_LISTINGS].filter((l) => l.categoryId === cat.id).length;
+              const count = categoryCounts[cat.id] ?? 0;
               if (count === 0) return null;
               const CatIcon = categoryIcons[cat.id] ?? IconGrid;
               return (

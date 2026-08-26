@@ -39,8 +39,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isEntry = isEntryRoute(pathname);
 
   useEffect(() => {
-    syncEntryCookiesFromStorage();
-  }, [pathname]);
+    if (isEntry) {
+      syncEntryCookiesFromStorage();
+    }
+  }, [isEntry]);
 
   if (isEntry) {
     return (
@@ -102,7 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="relative flex min-h-[calc(100vh-4rem)]">
             <Sidebar />
             <div className="flex min-w-0 flex-1 flex-col">
-              <main key={pathname} className="flex-1 px-4 py-6 pb-24 md:px-8 md:pb-8 animate-page">{children}</main>
+              <main className="flex-1 px-4 py-6 pb-24 md:px-8 md:pb-8 animate-page">{children}</main>
               <Footer />
             </div>
           </div>

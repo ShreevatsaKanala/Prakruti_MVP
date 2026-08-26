@@ -117,7 +117,7 @@ export default function ChatPage() {
     return () => {
       cancelled = true;
     };
-  }, [api, signedIn, activeConversationId]);
+  }, [api, signedIn]);
 
   async function openConversation(conversationId: string) {
     setActiveConversationId(conversationId);

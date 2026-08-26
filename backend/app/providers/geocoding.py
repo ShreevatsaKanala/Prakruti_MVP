@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from functools import lru_cache
 
 import httpx
 
@@ -32,13 +33,32 @@ def _get(client: httpx.Client | None, url: str, params: dict[str, object] | None
         return owned.get(url, params=params)
 
 
+@lru_cache(maxsize=256)
+def _geocode_cached(query: str) -> list[GeoPlace]:
+    """Cached geocoding lookup (ignores client parameter)."""
+    for fn in (_locationiq_geocode, _open_meteo_geocode, _photon_geocode, _nominatim_geocode):
+        try:
+            places = fn(query, None)
+            if places:
+                return places
+        except (httpx.HTTPError, ValueError, TypeError, KeyError) as exc:
+            logger.warning("Geocoder %s failed: %s", fn.__name__, exc)
+    return []
+
+
 def geocode_place(query: str, *, client: httpx.Client | None = None) -> list[GeoPlace]:
     cleaned = query.strip()
     if len(cleaned) < 2:
         return []
+    if client is not None:
+        return _geocode_uncached(cleaned, client)
+    return _geocode_cached(cleaned)
+
+
+def _geocode_uncached(query: str, client: httpx.Client | None) -> list[GeoPlace]:
     for fn in (_locationiq_geocode, _open_meteo_geocode, _photon_geocode, _nominatim_geocode):
         try:
-            places = fn(cleaned, client)
+            places = fn(query, client)
             if places:
                 return places
         except (httpx.HTTPError, ValueError, TypeError, KeyError) as exc:

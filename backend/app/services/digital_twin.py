@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -144,9 +145,13 @@ class DigitalTwinService:
         crop_age = season_crop.crop_age_band if season_crop else None
         crop_condition = season_crop.crop_condition if season_crop else None
 
-        satellite = self._get_satellite(farm_id, lat, lon)
-        weather = self._get_weather(farm.district, farm.taluk, lat, lon)
-        market = self._get_market(current_crop, farm.district)
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            satellite_future = pool.submit(self._get_satellite, farm_id, lat, lon)
+            weather_future = pool.submit(self._get_weather, farm.district, farm.taluk, lat, lon)
+            market_future = pool.submit(self._get_market, current_crop, farm.district)
+            satellite = satellite_future.result()
+            weather = weather_future.result()
+            market = market_future.result()
         health = self._compute_health(satellite, weather, market, crop_condition)
         alerts = self._get_alerts(farm_id, satellite, weather, market, health)
 
@@ -459,6 +464,7 @@ class DigitalTwinService:
         )
         existing_keys = {(a.alert_type, a.title) for a in existing}
 
+        new_alerts = []
         for spec in alert_specs:
             key = (spec["alert_type"], spec["title"])
             if key not in existing_keys:
@@ -471,15 +477,13 @@ class DigitalTwinService:
                     data_json=None,
                 )
                 self.db.add(alert)
-        self.db.commit()
+                new_alerts.append(alert)
+        if new_alerts:
+            self.db.commit()
 
-        alerts = (
-            self.db.query(FarmAlert)
-            .filter(FarmAlert.farm_id == farm_id, FarmAlert.acknowledged_at.is_(None))
-            .order_by(FarmAlert.created_at.desc())
-            .limit(10)
-            .all()
-        )
+        combined = existing + new_alerts
+        combined.sort(key=lambda a: a.created_at or now, reverse=True)
+        combined = combined[:10]
         return [
             TwinAlert(
                 alert_type=a.alert_type,
@@ -488,5 +492,5 @@ class DigitalTwinService:
                 message=a.message,
                 created_at=a.created_at.isoformat() if a.created_at else "",
             )
-            for a in alerts
+            for a in combined
         ]

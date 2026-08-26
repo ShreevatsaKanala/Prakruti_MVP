@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
@@ -72,16 +73,21 @@ class RecommendationService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Farm not found")
 
         farm_snapshot = self._build_farm_snapshot(farm)
-        weather_context = self.weather_service.build_context(
-            district=farm.district,
-            taluk=farm.taluk,
-            latitude=farm.latitude,
-            longitude=farm.longitude,
-        )
-        market_context = self.market_service.build_context(
-            district=farm.district,
-            crop_names=[profile.name for profile in CROP_PROFILES],
-        )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            weather_future = pool.submit(
+                self.weather_service.build_context,
+                district=farm.district,
+                taluk=farm.taluk,
+                latitude=farm.latitude,
+                longitude=farm.longitude,
+            )
+            market_future = pool.submit(
+                self.market_service.build_context,
+                district=farm.district,
+                crop_names=[profile.name for profile in CROP_PROFILES],
+            )
+            weather_context = weather_future.result()
+            market_context = market_future.result()
         structured_result, confidence = self._build_structured_result(
             farm_snapshot,
             farm,
