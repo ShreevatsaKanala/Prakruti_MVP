@@ -43,16 +43,16 @@ export default function MarketIntelligencePage() {
         const soil = onboardingStatus.farm?.soil_type;
         const irrigation = onboardingStatus.farm?.irrigation;
 
-        const intelList = await Promise.all(
-          TICKER_CROPS.map((crop) =>
-            farmId
-              ? api.getMarketIntelligence(crop, farmId).catch(() => null)
-              : Promise.resolve(null),
-          ),
+        const intelList = await (farmId
+          ? api.getMarketOverview(farmId).catch(() => null)
+          : Promise.resolve(null)
+        );
+        const intelMap = new Map(
+          (intelList?.quotes ?? []).map((q) => [q.crop?.toLowerCase() ?? "", q])
         );
 
-        const built = TICKER_CROPS.map((crop, i) =>
-          buildPriceForecast(crop, intelList[i], {
+        const built = TICKER_CROPS.map((crop) =>
+          buildPriceForecast(crop, intelMap.get(crop) ?? null, {
             cropAgeBand: ageBand,
             district,
             acres,

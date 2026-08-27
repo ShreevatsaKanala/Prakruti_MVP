@@ -900,19 +900,23 @@ export class PrakrutiApiClient {
   }
 
   async listChatConversations(): Promise<ChatConversation[]> {
+    this.hydrateAccessTokenFromStorage();
     return this.request("/api/v1/chat/conversations", { requiresAuth: true });
   }
 
   async createChatConversation(payload: { farm_id?: string | null; title?: string }): Promise<ChatConversation> {
+    this.hydrateAccessTokenFromStorage();
     return this.request("/api/v1/chat/conversations", { method: "POST", body: payload, requiresAuth: true });
   }
 
   async listChatConversationMessages(conversationId: string): Promise<ChatMessageItem[]> {
+    this.hydrateAccessTokenFromStorage();
     return this.request(`/api/v1/chat/conversations/${conversationId}/messages`, { requiresAuth: true });
   }
 
   async deleteChatConversation(conversationId: string): Promise<void> {
-    return this.request(`/api/v1/chat/conversations/${conversationId}`, { method: "DELETE", requiresAuth: true });
+    this.hydrateAccessTokenFromStorage();
+    await this.request<void>(`/api/v1/chat/conversations/${conversationId}`, { method: "DELETE", requiresAuth: true });
   }
 
   async transcribeSpeech(

@@ -73,6 +73,8 @@ class RecommendationService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Farm not found")
 
         farm_snapshot = self._build_farm_snapshot(farm)
+        crop_names = [profile.name for profile in CROP_PROFILES]
+
         with ThreadPoolExecutor(max_workers=2) as pool:
             weather_future = pool.submit(
                 self.weather_service.build_context,
@@ -84,20 +86,26 @@ class RecommendationService:
             market_future = pool.submit(
                 self.market_service.build_context,
                 district=farm.district,
-                crop_names=[profile.name for profile in CROP_PROFILES],
+                crop_names=crop_names,
             )
             weather_context = weather_future.result()
             market_context = market_future.result()
+
         structured_result, confidence = self._build_structured_result(
-            farm_snapshot,
-            farm,
-            weather_context,
-            market_context,
+            farm_snapshot, farm, weather_context, market_context,
         )
-        try:
-            llm_fields = self._llm_enrich(farm_snapshot, weather_context, market_context, structured_result)
-        except Exception:
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            llm_future = pool.submit(
+                self._llm_enrich,
+                farm_snapshot, weather_context, market_context, structured_result,
+            )
             llm_fields = {}
+            try:
+                llm_fields = llm_future.result(timeout=15)
+            except Exception:
+                llm_fields = {}
+
         if llm_fields:
             structured_result["llm"] = llm_fields
         record = self.repo.create(
