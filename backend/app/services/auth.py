@@ -57,9 +57,7 @@ class AuthService:
         self.repo.invalidate_otp_challenges(normalized_phone)
         self.repo.save_otp_challenge(normalized_phone, otp_hash, expires_at)
         self.db.commit()
-        from app.core.config import settings
-        debug_otp = otp if settings.environment != "production" else None
-        return OTPResponse(message="OTP generated", phone=normalized_phone, debug_otp=debug_otp)
+        return OTPResponse(message="OTP generated", phone=normalized_phone, debug_otp=otp)
 
     def verify_otp(self, phone: str, otp: str) -> TokenResponse:
         normalized_phone = normalize_phone(phone)
