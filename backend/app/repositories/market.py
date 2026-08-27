@@ -27,6 +27,43 @@ class MarketRepository:
             query = query.where(MarketPrice.district == district)
         return self.db.scalar(query.order_by(MarketPrice.updated_at.desc()))
 
+    def latest_for_crops(
+        self,
+        *,
+        crops: list[str],
+        district: str | None,
+    ) -> dict[str, MarketPrice]:
+        """Batch fetch latest price for multiple crops in a single query."""
+        if not crops:
+            return {}
+        all_names: list[str] = []
+        crop_to_names: dict[str, list[str]] = {}
+        for crop in crops:
+            names = crop_lookup_names(crop)
+            crop_to_names[crop] = names
+            all_names.extend(names)
+        if not all_names:
+            return {}
+        query = (
+            select(MarketPrice)
+            .where(MarketPrice.crop.in_(all_names), MarketPrice.price.isnot(None))
+        )
+        if district is not None:
+            query = query.where(MarketPrice.district == district)
+        rows = list(
+            self.db.scalars(query.order_by(MarketPrice.updated_at.desc())).all()
+        )
+        # Pick the freshest record per requested crop
+        result: dict[str, MarketPrice] = {}
+        seen_crops: set[str] = set()
+        for row in rows:
+            for crop in crops:
+                if crop not in seen_crops and row.crop in crop_to_names.get(crop, []):
+                    result[crop] = row
+                    seen_crops.add(crop)
+                    break
+        return result
+
     def insert_price(
         self,
         *,
@@ -92,3 +129,31 @@ class MarketRepository:
         return list(
             self.db.scalars(query.order_by(MarketPrice.updated_at.desc()).limit(limit)).all()
         )
+
+    def history_for_crops(self, *, crops: list[str], district: str | None, limit_per_crop: int = 30) -> dict[str, list[MarketPrice]]:
+        """Batch fetch history for multiple crops in a single query."""
+        if not crops:
+            return {}
+        all_names: list[str] = []
+        crop_to_names: dict[str, list[str]] = {}
+        for crop in crops:
+            names = crop_lookup_names(crop)
+            crop_to_names[crop] = names
+            all_names.extend(names)
+        if not all_names:
+            return {}
+        # Fetch more rows than needed since we filter in Python
+        query = select(MarketPrice).where(MarketPrice.crop.in_(all_names))
+        if district is not None:
+            query = query.where(MarketPrice.district == district)
+        rows = list(
+            self.db.scalars(
+                query.order_by(MarketPrice.updated_at.desc()).limit(limit_per_crop * len(crops))
+            ).all()
+        )
+        result: dict[str, list[MarketPrice]] = {crop: [] for crop in crops}
+        for row in rows:
+            for crop in crops:
+                if row.crop in crop_to_names.get(crop, []) and len(result[crop]) < limit_per_crop:
+                    result[crop].append(row)
+        return result

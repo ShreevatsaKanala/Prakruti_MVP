@@ -756,7 +756,7 @@ export class PrakrutiApiClient {
   }
 
   async createRecommendation(payload: RecommendationRequest): Promise<Recommendation> {
-    return this.request("/api/v1/recommendation", { method: "POST", body: payload, requiresAuth: true, timeoutMs: 45000 });
+    return this.request("/api/v1/recommendation", { method: "POST", body: payload, requiresAuth: true, timeoutMs: 60000 });
   }
 
   async listRecommendations(limit?: number): Promise<Recommendation[]> {
@@ -880,7 +880,7 @@ export class PrakrutiApiClient {
     const params = new URLSearchParams();
     if (farmId) params.set("farm_id", farmId);
     const query = params.toString();
-    return this.request(`/api/v1/market/overview${query ? `?${query}` : ""}`, { requiresAuth: true, timeoutMs: 20000 });
+    return this.request(`/api/v1/market/overview${query ? `?${query}` : ""}`, { requiresAuth: true, timeoutMs: 30000 });
   }
 
   async getMarketIntelligence(crop: string, farmId?: string): Promise<MarketIntelligence> {

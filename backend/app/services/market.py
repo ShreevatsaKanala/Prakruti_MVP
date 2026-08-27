@@ -38,8 +38,10 @@ class MarketService:
 
     def build_context(self, *, district: str | None, crop_names: list[str]) -> MarketContext:
         records: dict[str, dict[str, object]] = {}; stale_records = {}; missing = []
+        # Batch fetch all crops in a single DB query instead of 17 individual queries
+        cached_map = self.repo.latest_for_crops(crops=crop_names, district=district)
         for crop in crop_names:
-            cached = self.repo.latest_for_crop(crop=crop, district=district)
+            cached = cached_map.get(crop)
             if cached is not None and self._fresh(cached.updated_at):
                 records[crop] = self._record_snapshot(cached, stale=False)
             else:
@@ -303,8 +305,19 @@ class MarketService:
             return self._get_overview(district=district, crops=crops)
 
     def _get_overview(self, *, district: str | None, crops: list[str]) -> MarketOverviewResponse:
-        self.build_context(district=district, crop_names=crops)
-        quotes = [self.get_intelligence(district=district, crop=crop, refresh=False) for crop in crops]
+        context = self.build_context(district=district, crop_names=crops)
+        # Build intelligence responses directly from the already-fetched context
+        # instead of calling get_intelligence 14 times (which re-queries DB each time)
+        quotes = []
+        history_map = self.repo.history_for_crops(crops=crops, district=district, limit_per_crop=30) if district else {}
+        for crop in crops:
+            quote = self._intelligence_from_context(
+                district=district,
+                crop=crop,
+                context=context,
+                history_rows=history_map.get(crop, []),
+            )
+            quotes.append(quote)
         live_count = sum(1 for q in quotes if q.quote_status == "live" and q.available)
         last_known_count = sum(
             1 for q in quotes if q.available and q.quote_status in {"last_known", "last_known_other_mandi"}
@@ -317,6 +330,129 @@ class MarketService:
             last_known_count=last_known_count,
             no_report_count=no_report_count,
             quotes=quotes,
+        )
+
+    def _intelligence_from_context(
+        self,
+        *,
+        district: str | None,
+        crop: str,
+        context: MarketContext,
+        history_rows: list,
+    ) -> MarketIntelligenceResponse:
+        """Build MarketIntelligenceResponse from an already-fetched context,
+        avoiding redundant DB queries."""
+        normalized_crop = crop.strip().lower()
+        if not context.available or not isinstance(context.snapshot, dict):
+            return self._unavailable_intelligence(crop=normalized_crop, district=district)
+
+        records_map = context.snapshot.get("records")
+        record = None
+        if isinstance(records_map, dict):
+            for name in crop_lookup_names(normalized_crop):
+                candidate = records_map.get(name)
+                if isinstance(candidate, dict):
+                    record = candidate
+                    break
+        if not isinstance(record, dict):
+            return self._unavailable_intelligence(crop=normalized_crop, district=district)
+
+        stale = context.stale
+        source: str = "estimated" if stale else "live"
+        current_price = self._decimal(record.get("price"))
+        if current_price is None or current_price <= 0:
+            return self._unavailable_intelligence(crop=normalized_crop, district=district)
+        msp = self._decimal(record.get("msp"))
+        msp_source = str(record.get("msp_source") or "unavailable")
+        if msp is None:
+            ref_msp, ref_source = reference_msp_for_crop(normalized_crop)
+            msp = ref_msp
+            msp_source = ref_source if ref_msp is not None else "unavailable"
+
+        min_price = self._decimal(record.get("min_price"))
+        max_price = self._decimal(record.get("max_price"))
+        variety = record.get("variety") or None
+        grade = record.get("grade") or None
+        dataset_source = str(record.get("dataset_source") or record.get("source") or "")
+        arrival_date = self._datetime(record.get("arrival_date"))
+
+        history_prices = [row.price for row in history_rows if row.price is not None]
+        history_7d = [Decimal(str(p)) for p in history_prices[:7]]
+        history_30d = [Decimal(str(p)) for p in history_prices[:30]]
+        if len(history_7d) < 2 and current_price is not None:
+            history_7d = [current_price]
+        if len(history_30d) < 2 and current_price is not None:
+            history_30d = [current_price]
+
+        previous_price = history_7d[1] if len(history_7d) > 1 else current_price
+        trend_indicator = self._trend_indicator(current_price, previous_price)
+        trend_7d = self._trend_label(trend_indicator)
+        trend_30d = self._long_trend_label(history_30d)
+
+        price_vs_msp = self._price_vs_msp_label(current_price, msp, msp_source)
+
+        latest = history_rows[0] if history_rows else None
+        change_percent = None
+        if current_price is not None and previous_price is not None and previous_price > 0:
+            change_percent = ((current_price - previous_price) / previous_price * Decimal("100")).quantize(Decimal("0.1"))
+        hist_vals = history_7d or ([current_price] if current_price is not None else [])
+        high_7d = max(hist_vals) if hist_vals else None
+        low_7d = min(hist_vals) if hist_vals else None
+
+        arrival_today = arrival_date is not None and arrival_date.date() == datetime.now(timezone.utc).date()
+        quote_status = "last_known" if stale or not arrival_today else "live"
+        other_mandi = str(record.get("district") or "")
+        if district and other_mandi and other_mandi.lower() != district.lower():
+            quote_status = "last_known_other_mandi"
+        variety_note = f" ({variety}, grade {grade})" if variety and grade else (f" ({variety})" if variety else "")
+        reporting_note = {
+            "live": f"Today's mandi print from Agmarknet{variety_note} — daily government data.",
+            "last_known": (
+                f"Latest available mandi print{variety_note}"
+                + (f" (arrivals {arrival_date.strftime('%d/%m/%Y')})" if arrival_date else "")
+                + " — no fresher arrival recorded."
+            ),
+            "last_known_other_mandi": f"Latest available print from {other_mandi} — your district has no recent arrival for this crop.",
+        }.get(quote_status, "")
+
+        return MarketIntelligenceResponse(
+            available=True,
+            source=source,
+            stale=stale,
+            crop=normalized_crop,
+            district=district,
+            mandi=str(record.get("mandi") or latest.mandi if latest else None) or None,
+            current_price=current_price,
+            min_price=min_price,
+            max_price=max_price,
+            variety=str(variety) if variety else None,
+            grade=str(grade) if grade else None,
+            arrival_date=arrival_date,
+            dataset_source=dataset_source or None,
+            previous_price=previous_price,
+            msp=msp,
+            msp_source=msp_source if msp_source in {"live", "estimated", "reference"} else "unavailable",
+            msp_season=MSP_SEASON_LABEL if msp is not None else None,
+            price_vs_msp=price_vs_msp,
+            trend_7d=trend_7d,
+            trend_30d=trend_30d,
+            trend_indicator=trend_indicator,
+            summary=context.summary,
+            history_7d=history_7d,
+            history_30d=history_30d,
+            last_updated=latest.updated_at if latest is not None else None,
+            quote_status=quote_status,
+            change_percent=change_percent,
+            high_7d=high_7d,
+            low_7d=low_7d,
+            last_sale_at=arrival_date or (latest.updated_at if latest is not None else None),
+            reporting_note=reporting_note,
+            distance_km=self._mandi_distance_km(
+                mandi=str(record.get("mandi") or ""),
+                district=district,
+                farm_latitude=None,
+                farm_longitude=None,
+            ),
         )
 
     def _mandi_distance_km(self, *, mandi: str, district: str | None, farm_latitude, farm_longitude):

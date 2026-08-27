@@ -83,6 +83,8 @@ class AssistantService:
             except (IntegrityError, OperationalError):
                 self.db.rollback()
                 logger.exception("Failed to persist chat messages")
+                # Don't silently swallow — log and still return the response
+                # so the user sees the reply, but the conversation may not persist
             response.conversation_id = conversation.id
             response.conversation_title = conversation.title
         return response

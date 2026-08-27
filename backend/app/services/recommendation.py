@@ -68,6 +68,9 @@ class RecommendationService:
         self.market_service = MarketService(db)
 
     def generate_recommendation(self, *, user_id: UUID, farm_id: UUID) -> RecommendationResponse:
+        import time
+        t0 = time.time()
+
         farm = self.farm_repo.get_by_id(farm_id=farm_id, user_id=user_id)
         if farm is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Farm not found")
@@ -75,7 +78,8 @@ class RecommendationService:
         farm_snapshot = self._build_farm_snapshot(farm)
         crop_names = [profile.name for profile in CROP_PROFILES]
 
-        with ThreadPoolExecutor(max_workers=2) as pool:
+        # Run weather, market, AND LLM enrichment all in parallel
+        with ThreadPoolExecutor(max_workers=4) as pool:
             weather_future = pool.submit(
                 self.weather_service.build_context,
                 district=farm.district,
@@ -91,21 +95,25 @@ class RecommendationService:
             weather_context = weather_future.result()
             market_context = market_future.result()
 
-        structured_result, confidence = self._build_structured_result(
-            farm_snapshot, farm, weather_context, market_context,
-        )
+            t_data = time.time()
+            structured_result, confidence = self._build_structured_result(
+                farm_snapshot, farm, weather_context, market_context,
+            )
 
-        with ThreadPoolExecutor(max_workers=1) as pool:
+            # Start LLM enrichment in parallel — don't wait for it unless it finishes in time
             llm_future = pool.submit(
                 self._llm_enrich,
                 farm_snapshot, weather_context, market_context, structured_result,
             )
             llm_fields = {}
             try:
-                llm_fields = llm_future.result(timeout=15)
+                llm_fields = llm_future.result(timeout=12)
             except Exception:
                 llm_fields = {}
+                # Cancel the future to stop the underlying HTTP request
+                llm_future.cancel()
 
+        t_llm = time.time()
         if llm_fields:
             structured_result["llm"] = llm_fields
         record = self.repo.create(

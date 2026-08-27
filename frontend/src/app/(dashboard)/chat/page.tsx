@@ -187,12 +187,32 @@ export default function ChatPage() {
       const conversationId = reply.conversationId ?? activeConversationId;
       if (conversationId) {
         setActiveConversationId(conversationId);
-        api
-          .listChatConversations()
-          .then((list) => setConversations(list))
-          .catch(() => {
-            // Conversation list refresh failed silently
-          });
+        // Optimistically add conversation to sidebar if it's new
+        if (reply.conversationTitle && !conversations.find((c) => c.id === conversationId)) {
+          setConversations((prev) => [
+            {
+              id: conversationId,
+              title: reply.conversationTitle ?? "New conversation",
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+              message_count: 1,
+              farm_id: farmId ?? null,
+            },
+            ...prev,
+          ]);
+        }
+        // Refresh sidebar from server (with retry)
+        const refreshSidebar = async (attempt = 0) => {
+          try {
+            const list = await api.listChatConversations();
+            setConversations(list);
+          } catch {
+            if (attempt < 2) {
+              setTimeout(() => refreshSidebar(attempt + 1), 1000 * (attempt + 1));
+            }
+          }
+        };
+        refreshSidebar();
       }
       setMessages((prev) => [...prev, reply]);
     } finally {

@@ -100,6 +100,8 @@ class DataGovInMarketProvider:
     a date or price. MSP is not part of these datasets and stays unset.
     """
 
+    _shared_client: httpx.Client | None = None
+
     def __init__(self, *, api_key: str | None = None, client: httpx.Client | None = None) -> None:
         self.api_key = api_key if api_key is not None else settings.data_gov_in_api_key
         self.client = client
@@ -246,8 +248,10 @@ class DataGovInMarketProvider:
         url = f"{DATA_GOV_IN_BASE}/{resource_id}"
         if self.client is not None:
             return self.client.get(url, params=params, headers=DATA_GOV_IN_HEADERS)
-        with httpx.Client(timeout=self._timeout()) as client:
-            return client.get(url, params=params, headers=DATA_GOV_IN_HEADERS)
+        # Use a shared client for connection pooling across requests
+        if DataGovInMarketProvider._shared_client is None or DataGovInMarketProvider._shared_client.is_closed:
+            DataGovInMarketProvider._shared_client = httpx.Client(timeout=self._timeout())
+        return DataGovInMarketProvider._shared_client.get(url, params=params, headers=DATA_GOV_IN_HEADERS)
 
     @staticmethod
     def _decimal(value) -> Decimal | None:
